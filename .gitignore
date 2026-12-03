@@ -1,0 +1,9 @@
+node_modules
+.next
+out
+.env*
+!.env.example
+.agents/
+data/demo-db.json
+*.tsbuildinfo
+next-env.d.ts

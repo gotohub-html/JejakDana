@@ -1,0 +1,221 @@
+{
+    "schemaVersion":  "awwwards-design-evidence-v1",
+    "requestedUrlHash":  "8a883513015d8c4078172d08def47bdfc4c5d07c14a134fc8ac8f4d64457b7cc",
+    "redactedFinalUrl":  "https://www.weisslameraner.com/en",
+    "capturedAt":  1795949193880,
+    "viewport":  "desktop",
+    "toolVersion":  "awwwards-mcp",
+    "captures":  [
+                     {
+                         "id":  "tokens",
+                         "tool":  "export_design_tokens",
+                         "artifactId":  "tokens",
+                         "capturedAt":  1795949193880,
+                         "sha256":  "a32b6b3de9dadb03aa638e30e9f88d3e96c5b451e151918d2cfc7b5c80f2a919",
+                         "artifactPath":  "tokens.json",
+                         "coverage":  "partial",
+                         "limitations":  [
+                                             "maxNodes 800 cap hit"
+                                         ]
+                     },
+                     {
+                         "id":  "structure",
+                         "tool":  "analyze_page_structure",
+                         "artifactId":  "structure",
+                         "capturedAt":  1795949201809,
+                         "sha256":  "cee3afe266dbd039f1c83efdc3d16145bc801fed86d1d12bf6696b7372f95624",
+                         "artifactPath":  "structure.json",
+                         "coverage":  "complete",
+                         "limitations":  [
+
+                                         ]
+                     },
+                     {
+                         "id":  "component-services",
+                         "tool":  "capture_component",
+                         "artifactId":  "component-services",
+                         "capturedAt":  1795949374851,
+                         "sha256":  "a309e2ea8baa4dd77b262502b429b18354619daec54f4f4e2897c5687c434614",
+                         "artifactPath":  "component-services.json",
+                         "coverage":  "complete",
+                         "limitations":  [
+
+                                         ]
+                     },
+                     {
+                         "id":  "component-about",
+                         "tool":  "capture_component",
+                         "artifactId":  "component-about",
+                         "capturedAt":  1795949403359,
+                         "sha256":  "56c4655f07e201148aa28af1f694a5e2765b8634cca1f53952f8aaf8ff1c22ca",
+                         "artifactPath":  "component-about.json",
+                         "coverage":  "complete",
+                         "limitations":  [
+
+                                         ]
+                     }
+                 ],
+    "claims":  [
+                   {
+                       "id":  "color-1",
+                       "value":  "#000000",
+                       "classification":  "observed",
+                       "artifactId":  "tokens",
+                       "path":  "/tokens/colors/0/value",
+                       "property":  "color",
+                       "viewport":  "desktop",
+                       "state":  "default",
+                       "method":  "computed-style aggregate",
+                       "sampleCount":  445,
+                       "limitations":  [
+
+                                       ]
+                   },
+                   {
+                       "id":  "color-2",
+                       "value":  "#ffffff",
+                       "classification":  "observed",
+                       "artifactId":  "tokens",
+                       "path":  "/tokens/colors/1/value",
+                       "property":  "backgroundColor",
+                       "viewport":  "desktop",
+                       "state":  "default",
+                       "method":  "computed-style aggregate",
+                       "sampleCount":  109,
+                       "limitations":  [
+
+                                       ]
+                   },
+                   {
+                       "id":  "color-3",
+                       "value":  "#1c1917",
+                       "classification":  "observed",
+                       "artifactId":  "tokens",
+                       "path":  "/tokens/colors/2/value",
+                       "property":  "backgroundColor",
+                       "viewport":  "desktop",
+                       "state":  "default",
+                       "method":  "computed-style aggregate",
+                       "sampleCount":  7,
+                       "limitations":  [
+
+                                       ]
+                   },
+                   {
+                       "id":  "type-family-1",
+                       "value":  "figtreeUpright, \"figtreeUpright Fallback\"",
+                       "classification":  "observed",
+                       "artifactId":  "tokens",
+                       "path":  "/tokens/typography/families/0/family",
+                       "property":  "fontFamily",
+                       "viewport":  "desktop",
+                       "state":  "default",
+                       "method":  "computed-style aggregate",
+                       "sampleCount":  798,
+                       "limitations":  [
+
+                                       ]
+                   },
+                   {
+                       "id":  "type-body-size",
+                       "value":  "16",
+                       "classification":  "observed",
+                       "artifactId":  "tokens",
+                       "path":  "/tokens/typography/sizes/0/px",
+                       "property":  "fontSize",
+                       "viewport":  "desktop",
+                       "state":  "default",
+                       "method":  "computed-style aggregate",
+                       "sampleCount":  632,
+                       "limitations":  [
+
+                                       ]
+                   },
+                   {
+                       "id":  "space-1",
+                       "value":  "24",
+                       "classification":  "observed",
+                       "artifactId":  "tokens",
+                       "path":  "/tokens/spacing/0/px",
+                       "property":  "spacing",
+                       "viewport":  "desktop",
+                       "state":  "default",
+                       "method":  "computed-style aggregate",
+                       "sampleCount":  24,
+                       "limitations":  [
+
+                                       ]
+                   },
+                   {
+                       "id":  "border-1",
+                       "value":  "1",
+                       "classification":  "observed",
+                       "artifactId":  "tokens",
+                       "path":  "/tokens/borders/0/widthPx",
+                       "property":  "borderWidth",
+                       "viewport":  "desktop",
+                       "state":  "default",
+                       "method":  "computed-style aggregate",
+                       "sampleCount":  7,
+                       "limitations":  [
+
+                                       ]
+                   },
+                   {
+                       "id":  "layout-height",
+                       "value":  "8878",
+                       "classification":  "observed",
+                       "artifactId":  "structure",
+                       "path":  "/totalHeight",
+                       "property":  "height",
+                       "viewport":  "desktop",
+                       "state":  "default",
+                       "method":  "page-structure band scan",
+                       "sampleCount":  8,
+                       "limitations":  [
+
+                                       ]
+                   },
+                   {
+                       "id":  "comp-services-padding",
+                       "value":  "144px 0px",
+                       "classification":  "observed",
+                       "artifactId":  "component-services",
+                       "path":  "/root/styles/padding",
+                       "property":  "padding",
+                       "viewport":  "desktop",
+                       "state":  "default",
+                       "method":  "component-pack capture",
+                       "sampleCount":  1,
+                       "limitations":  [
+
+                                       ]
+                   },
+                   {
+                       "id":  "comp-about-bg",
+                       "value":  "bg-stone-950",
+                       "classification":  "observed",
+                       "artifactId":  "component-about",
+                       "path":  "/root/classes/2",
+                       "property":  "backgroundColor",
+                       "viewport":  "desktop",
+                       "state":  "default",
+                       "method":  "component-pack capture",
+                       "sampleCount":  1,
+                       "limitations":  [
+
+                                       ]
+                   }
+               ],
+    "omissions":  [
+                      "mobile viewport not captured",
+                      "dark mode not observed",
+                      "focus-visible rings not observed"
+                  ],
+    "validation":  {
+                       "documentBytes":  8901,
+                       "sidecarBytes":  9623,
+                       "localValidator": "pass",
+                       "googleLint":  "not-run"
+                   }
+}

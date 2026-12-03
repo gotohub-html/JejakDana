@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-display: var(--font-bricolage), "Bricolage Grotesque", system-ui, sans-serif;
+
+  --color-canvas: #f2f2ed;
+  --color-surface: #f9f9f5;
+  --color-sage: #dfe9db;
+  --color-sage-border: #cedeca;
+  --color-navy: #0b1f3b;
+  --color-navy-soft: #173052;
+  --color-field-green: #4e9a47;
+  --color-field-green-bright: #53a647;
+  --color-field-green-dark: #256b28;
+  --color-muted: #576271;
+  --color-subtle: #76808f;
+  --color-line: #d5d5cd;
+
+  --color-status-red: #b82323;
+  --color-status-red-bg: #fde8e8;
+  --color-status-amber: #92540c;
+  --color-status-amber-bg: #fdf3d7;
+  --color-status-green: #256b28;
+  --color-status-green-bg: #dcefd8;
+  --color-status-slate: #475569;
+  --color-status-slate-bg: #eaeceb;
+}
+
+html {
+  --home-gutter: clamp(3rem, 6vw, 8rem);
+  scroll-behavior: smooth;
+  scroll-padding-top: 6rem;
+  background-color: #f2f2ed;
+  color: #0b1f3b;
+}
+
+body {
+  background-color: #f2f2ed;
+  color: #0b1f3b;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.font-kpi {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid #4e9a47;
+  outline-offset: 2px;
+}
+
+select.jejak-select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-image: none;
+}
+
+select.jejak-select::picker-icon {
+  display: none;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

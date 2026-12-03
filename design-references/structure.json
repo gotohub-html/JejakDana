@@ -1,0 +1,25 @@
+{
+ "url": "https://www.weisslameraner.com/en",
+ "title": "Weiss & Lameraner Media Group – Lifestyle Media House Vienna",
+ "totalHeight": 8878,
+ "bands": [
+  { "index": 0, "tag": "section", "label": ".relative", "background": "rgb(255, 255, 255)", "offsetTop": 0, "height": 624, "textStart": "Scroll downLifestyle media for your brand.Media Data 2027Med" },
+  { "index": 1, "tag": "div", "label": ".absolute", "background": "lab(9.03835 1.15298 1.92955)", "offsetTop": 624, "height": 776, "textStart": "" },
+  { "index": 2, "tag": "div", "label": ".sticky", "background": "rgb(255, 255, 255)", "offsetTop": 1400, "height": 1512, "textStart": "Lifestyle media for your brand.Media Data 2027Media Data 202" },
+  { "index": 3, "tag": "section", "label": "#about.relative", "background": "lab(2.86037 0.455312 0.568903)", "offsetTop": 2912, "height": 576, "textStart": "Austria's media housefor lifestyle.Since 2009 we have been t" },
+  { "index": 4, "tag": "section", "label": "#services.bg-white", "background": "rgb(255, 255, 255)", "offsetTop": 3488, "height": 1144, "textStart": "Guide for brandsWhat do you want to achieve?Discover how to " },
+  { "index": 5, "tag": "body", "label": "body", "background": "lab(100 0 0)", "offsetTop": 4632, "height": 848, "textStart": "" },
+  { "index": 6, "tag": "section", "label": ".relative", "background": "rgb(255, 255, 255)", "offsetTop": 5480, "height": 2144, "textStart": "Events for brands and companies.We develop events that bring" },
+  { "index": 7, "tag": "section", "label": "#contact.relative", "background": "lab(2.86037 0.455312 0.568903)", "offsetTop": 7624, "height": 1254, "textStart": "Want your brand to be seen?Let’s talk in person.One contact " }
+ ],
+ "scrollMode": "document",
+ "provenance": {
+  "schemaVersion": "awwwards-capture-provenance-v1",
+  "requestedUrlHash": "8a883513015d8c4078172d08def47bdfc4c5d07c14a134fc8ac8f4d64457b7cc",
+  "finalUrl": "https://www.weisslameraner.com/en",
+  "capturedAt": 1795949201809,
+  "viewport": "desktop",
+  "settlePolicy": "structure:load",
+  "extractorVersion": 1
+ }
+}
