@@ -2,7 +2,18 @@ import { NextResponse } from "next/server";
 import { getVillageSnapshot, resetDemoDatabase } from "@/lib/store";
 
 export async function GET() {
-  return NextResponse.json(getVillageSnapshot());
+  try {
+    const snapshot = await getVillageSnapshot();
+    return NextResponse.json(snapshot);
+  } catch (err) {
+    return NextResponse.json(
+      {
+        error:
+          err instanceof Error ? err.message : "Gagal memuat snapshot desa",
+      },
+      { status: 500 },
+    );
+  }
 }
 
 export async function POST(request: Request) {
@@ -10,11 +21,23 @@ export async function POST(request: Request) {
     readonly action?: string;
   };
   if (body.action === "reset") {
-    resetDemoDatabase();
-    return NextResponse.json({
-      reset: true,
-      snapshot: getVillageSnapshot(),
-    });
+    try {
+      const snapshot = await resetDemoDatabase();
+      return NextResponse.json({
+        reset: true,
+        snapshot,
+      });
+    } catch (err) {
+      return NextResponse.json(
+        {
+          error:
+            err instanceof Error
+              ? err.message
+              : "Gagal mereset data demo Supabase",
+        },
+        { status: 500 },
+      );
+    }
   }
   return NextResponse.json({ error: "Aksi tidak dikenali" }, { status: 400 });
 }

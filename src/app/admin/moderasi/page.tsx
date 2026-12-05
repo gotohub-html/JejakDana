@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export default async function ModerationPage() {
   const [snapshot, user] = await Promise.all([
-    Promise.resolve(getVillageSnapshot()),
+    getVillageSnapshot({ includeHidden: true }),
     getSessionUser(),
   ]);
 

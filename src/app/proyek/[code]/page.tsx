@@ -113,13 +113,14 @@ export default async function ProjectDetailPage({
   params,
 }: ProjectDetailPageProps) {
   const { code } = await params;
-  const project = getProjectSnapshot(code);
+  const [project, snapshot, user] = await Promise.all([
+    getProjectSnapshot(code),
+    getVillageSnapshot(),
+    getSessionUser(),
+  ]);
   if (!project) {
     notFound();
   }
-
-  const snapshot = getVillageSnapshot();
-  const user = await getSessionUser();
 
   const switcherProjects: readonly ProjectSwitcherItem[] = snapshot.projects.map(
     (item) => ({

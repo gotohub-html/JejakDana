@@ -30,7 +30,7 @@ function parseInitialTab(raw: string | string[] | undefined): OfficialPanelTab {
 
 export default async function KelolaPage({ searchParams }: KelolaPageProps) {
   const [snapshot, user, resolvedSearchParams] = await Promise.all([
-    Promise.resolve(getVillageSnapshot()),
+    getVillageSnapshot(),
     getSessionUser(),
     searchParams,
   ]);
