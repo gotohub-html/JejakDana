@@ -9,7 +9,13 @@ export async function POST(
 ) {
   const { code } = await context.params;
   const user = await getSessionUser();
-  if (user && user.role !== "perangkat_desa" && user.role !== "admin") {
+  if (!user) {
+    return NextResponse.json(
+      { error: "Silakan masuk sebagai perangkat desa terlebih dahulu." },
+      { status: 401 },
+    );
+  }
+  if (user.role !== "perangkat_desa" && user.role !== "admin") {
     return NextResponse.json(
       { error: "Unggah progres resmi hanya untuk akun perangkat desa" },
       { status: 403 },
@@ -28,17 +34,28 @@ export async function POST(
     );
   }
 
-  const result = submitOfficialProgress({
-    projectCode: code,
-    ...parsed.data,
-  });
+  try {
+    const result = await submitOfficialProgress({
+      projectCode: code,
+      uploadedBy: user,
+      ...parsed.data,
+    });
 
-  if (!result.ok) {
+    if (!result.ok) {
+      return NextResponse.json(
+        { error: result.error, code: result.code },
+        { status: result.status },
+      );
+    }
+
+    return NextResponse.json(result.data, { status: 201 });
+  } catch (err) {
     return NextResponse.json(
-      { error: result.error, code: result.code },
-      { status: result.status },
+      {
+        error:
+          err instanceof Error ? err.message : "Gagal menyimpan progres proyek.",
+      },
+      { status: 500 },
     );
   }
-
-  return NextResponse.json(result.data, { status: 201 });
 }

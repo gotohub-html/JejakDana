@@ -34,7 +34,7 @@ export default async function MasukPage({
 
   const safeNext = sanitizeNextPath(resolvedSearchParams.next);
   const projectCode = safeNext.match(/^\/proyek\/([\w-]+)\/cek(?:[?#]|$)/)?.[1];
-  const project = projectCode ? getProjectSnapshot(projectCode) : null;
+  const project = projectCode ? await getProjectSnapshot(projectCode) : null;
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-navy">

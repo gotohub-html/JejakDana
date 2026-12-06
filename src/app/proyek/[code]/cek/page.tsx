@@ -21,7 +21,7 @@ export default async function ProjectCheckPage({
     getSessionUser(),
   ]);
 
-  const project = getProjectSnapshot(code);
+  const project = await getProjectSnapshot(code);
   if (!project) {
     notFound();
   }

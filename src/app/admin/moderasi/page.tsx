@@ -9,7 +9,7 @@ export const metadata = { title: "Moderasi Laporan | JejakDana" };
 
 export default async function ModerationPage() {
   const [snapshot, user] = await Promise.all([
-    Promise.resolve(getVillageSnapshot()),
+    getVillageSnapshot({ includeHidden: true }),
     getSessionUser(),
   ]);
 

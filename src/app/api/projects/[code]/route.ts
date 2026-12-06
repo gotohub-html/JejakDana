@@ -6,12 +6,22 @@ export async function GET(
   context: { readonly params: Promise<{ readonly code: string }> },
 ) {
   const { code } = await context.params;
-  const project = getProjectSnapshot(code);
-  if (!project) {
+  try {
+    const project = await getProjectSnapshot(code);
+    if (!project) {
+      return NextResponse.json(
+        { error: `Proyek ${code} tidak ditemukan` },
+        { status: 404 },
+      );
+    }
+    return NextResponse.json({ project });
+  } catch (err) {
     return NextResponse.json(
-      { error: `Proyek ${code} tidak ditemukan` },
-      { status: 404 },
+      {
+        error:
+          err instanceof Error ? err.message : "Gagal memuat detail proyek",
+      },
+      { status: 500 },
     );
   }
-  return NextResponse.json({ project });
 }

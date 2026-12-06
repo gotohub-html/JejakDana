@@ -9,6 +9,19 @@ export async function POST(
 ) {
   const { code } = await context.params;
   const user = await getSessionUser();
+  if (!user) {
+    return NextResponse.json(
+      { error: "Silakan masuk sebagai perangkat desa terlebih dahulu." },
+      { status: 401 },
+    );
+  }
+  if (user.role !== "perangkat_desa" && user.role !== "admin") {
+    return NextResponse.json(
+      { error: "Hak jawab resmi hanya dapat diterbitkan oleh akun perangkat desa" },
+      { status: 403 },
+    );
+  }
+
   const json: unknown = await request.json().catch(() => null);
   const parsed = officialResponseSchema.safeParse(json);
   if (!parsed.success) {
@@ -18,16 +31,27 @@ export async function POST(
     );
   }
 
-  const result = addOfficialResponse({
-    projectCode: code,
-    authorName: user?.name.split(" (")[0] ?? "Budi Santoso",
-    authorRole: "Kasi Kesejahteraan Desa Contoh Makmur",
-    message: parsed.data.message,
-  });
+  try {
+    const result = await addOfficialResponse({
+      projectCode: code,
+      uploadedBy: user,
+      authorName: user.name.split(" (")[0] ?? "Budi Santoso",
+      authorRole: "Kasi Kesejahteraan Desa Contoh Makmur",
+      message: parsed.data.message,
+    });
 
-  if (!result.ok) {
-    return NextResponse.json({ error: result.error }, { status: result.status });
+    if (!result.ok) {
+      return NextResponse.json({ error: result.error }, { status: result.status });
+    }
+
+    return NextResponse.json(result.data, { status: 201 });
+  } catch (err) {
+    return NextResponse.json(
+      {
+        error:
+          err instanceof Error ? err.message : "Gagal menyimpan hak jawab resmi.",
+      },
+      { status: 500 },
+    );
   }
-
-  return NextResponse.json(result.data, { status: 201 });
 }

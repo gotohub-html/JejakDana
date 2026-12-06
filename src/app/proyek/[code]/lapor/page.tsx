@@ -20,12 +20,14 @@ export default async function ProjectLaporPage({
   params,
 }: ProjectLaporPageProps) {
   const { code } = await params;
-  const project = getProjectSnapshot(code);
+  const [project, user] = await Promise.all([
+    getProjectSnapshot(code),
+    getSessionUser(),
+  ]);
   if (!project) {
     notFound();
   }
 
-  const user = await getSessionUser();
   const hdrs = await headers();
   const host = hdrs.get("host") ?? "localhost:3000";
   const proto =

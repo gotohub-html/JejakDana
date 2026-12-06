@@ -35,6 +35,57 @@ export const DEMO_USERS: readonly DemoUser[] = [
   },
 ];
 
+export const SEED_HISTORICAL_CITIZENS: readonly DemoUser[] = [
+  {
+    id: "usr-warga-412",
+    name: "Warga #412",
+    email: "warga412@contohmakmur.id",
+    role: "warga",
+    roleLabel: "Warga",
+    accountAgeDays: 48,
+  },
+  {
+    id: "usr-warga-287",
+    name: "Warga #287",
+    email: "warga287@contohmakmur.id",
+    role: "warga",
+    roleLabel: "Warga",
+    accountAgeDays: 91,
+  },
+  {
+    id: "usr-warga-118",
+    name: "Warga #118",
+    email: "warga118@contohmakmur.id",
+    role: "warga",
+    roleLabel: "Warga",
+    accountAgeDays: 63,
+  },
+  {
+    id: "usr-warga-640",
+    name: "Warga #640",
+    email: "warga640@contohmakmur.id",
+    role: "warga",
+    roleLabel: "Warga",
+    accountAgeDays: 30,
+  },
+  {
+    id: "usr-warga-509",
+    name: "Warga #509",
+    email: "warga509@contohmakmur.id",
+    role: "warga",
+    roleLabel: "Warga",
+    accountAgeDays: 22,
+  },
+  {
+    id: "usr-warga-301",
+    name: "Warga #301",
+    email: "warga301@contohmakmur.id",
+    role: "warga",
+    roleLabel: "Warga",
+    accountAgeDays: 55,
+  },
+];
+
 export const ARCHIVE_ROAD_CM02_DHASH = "8e9c9c8c8e86c6c4";
 
 export const SEED_VILLAGE: VillageInfo = {
