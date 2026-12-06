@@ -20,6 +20,7 @@ interface LoginClientProps {
   readonly initialUser: DemoUser | null;
   readonly demoUsers: readonly DemoUser[];
   readonly nextPath: string;
+  readonly verificationProject?: string;
 }
 
 type AuthStep = "w1" | "w2" | "w2b";
@@ -51,6 +52,7 @@ export function LoginClient({
   initialUser,
   demoUsers,
   nextPath,
+  verificationProject,
 }: LoginClientProps) {
   const router = useRouter();
   const { user: currentUser, setUser: setCurrentUser } =
@@ -177,7 +179,7 @@ export function LoginClient({
   const backHref = nextPath || "/";
 
   return (
-    <div className="w-full px-5 py-8 sm:px-8 lg:px-16 xl:px-20 2xl:px-28 md:py-12">
+    <div className="mx-auto w-full max-w-[1000px] px-4 py-5 sm:px-8 md:py-9">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <nav
           aria-label="Breadcrumb"
@@ -189,7 +191,7 @@ export function LoginClient({
           <span aria-hidden="true" className="mx-1.5 text-[#9AA3AE]">
             /
           </span>
-          <span className="font-semibold text-navy">Masuk</span>
+          <span aria-current="page" className="font-semibold text-navy">Masuk</span>
         </nav>
 
         <Link
@@ -197,326 +199,318 @@ export function LoginClient({
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy underline decoration-[#D5D5CD] underline-offset-4 hover:text-field-green-dark"
         >
           <ArrowLeft size={14} aria-hidden="true" />
-          <span>Kembali ke halaman sebelumnya</span>
+          <span>Kembali</span>
         </Link>
       </div>
 
-      <div className="mt-4 max-w-2xl">
-        <h1 className="text-2xl font-bold tracking-tight text-navy md:text-[34px] md:leading-[1.15]">
-          Masuk ke JejakDana
-        </h1>
-        <p className="mt-3 text-sm leading-relaxed text-muted md:text-base">
-          Gunakan tautan email untuk masuk sebagai warga di lapangan, atau pilih peran langsung pada panel akses cepat demo untuk beralih antara akun warga, perangkat desa, dan admin moderasi.
-        </p>
-        {nextPath !== "/" ? (
-          <p className="mt-2 inline-flex items-center rounded-[8px] border border-[#D5D5CD] bg-white px-2.5 py-1 text-xs font-medium text-navy tabular">
-            Tujuan setelah masuk: {nextPath}
-          </p>
-        ) : null}
-      </div>
-
-      {currentUser ? (
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-sage-border bg-sage px-5 py-4">
-          <div className="flex items-start gap-3">
-            <UserCheck size={20} className="mt-0.5 shrink-0 text-field-green-dark" aria-hidden="true" />
-            <div>
-              <p className="text-sm font-bold text-navy">
-                Sesi aktif: {currentUser.name}
-              </p>
-              <p className="mt-0.5 text-xs text-field-green-dark tabular">
-                Peran {currentUser.roleLabel}, usia akun {currentUser.accountAgeDays} hari ({currentUser.email})
-              </p>
-            </div>
+      <div className="mt-4 grid items-start overflow-hidden border border-sage-border bg-white lg:grid-cols-[minmax(15rem,1fr)_minmax(22rem,1.25fr)]">
+        <header className="relative h-full bg-field-green-dark p-5 text-white sm:p-8">
+          <div aria-hidden="true" className="pointer-events-none absolute right-0 top-0 flex">
+            <span className="size-5 bg-field-green-bright" />
+            <span className="size-5 bg-sage-border" />
           </div>
-          <button
-            type="button"
-            disabled={loadingTarget === "logout"}
-            onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 rounded-[8px] border border-[#D5D5CD] bg-white px-3.5 py-2 text-xs font-semibold text-navy hover:bg-canvas disabled:opacity-60"
-          >
-            <LogOut size={14} aria-hidden="true" />
-            <span>{loadingTarget === "logout" ? "Keluar..." : "Keluar"}</span>
-          </button>
-        </div>
-      ) : null}
+          <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl">Masuk ke JejakDana</h1>
+          {verificationProject ? (
+            <p className="mt-2 text-sm leading-relaxed text-white/90">Setelah masuk, lanjutkan verifikasi <strong>{verificationProject}</strong>.</p>
+          ) : (
+            <p className="mt-2 text-sm leading-relaxed text-white/90">Gunakan tautan email untuk masuk dan memverifikasi proyek desa.</p>
+          )}
+        </header>
 
-      {errorMsg ? (
-        <div
-          role="alert"
-          className="mt-6 rounded-xl border border-[#F1C1C1] bg-status-red-bg px-4 py-3 text-sm font-medium text-status-red"
-        >
-          {errorMsg}
-        </div>
-      ) : null}
-
-      {noticeMsg ? (
-        <div
-          role="status"
-          className="mt-6 rounded-xl border border-sage-border bg-status-green-bg px-4 py-3 text-sm font-medium text-status-green"
-        >
-          {noticeMsg}
-        </div>
-      ) : null}
-
-      <div className="mt-8 grid gap-8 lg:grid-cols-12">
-        <section
-          aria-label="Masuk dengan Tautan Email"
-          className="rounded-xl border border-[#D5D5CD] bg-white p-6 md:p-8 lg:col-span-6"
-        >
-          <div className="flex items-center justify-between gap-3 border-b border-[#D5D5CD] pb-4">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <Mail size={18} className="shrink-0 text-navy" aria-hidden="true" />
-              <h2 className="text-lg font-bold tracking-tight text-navy">
-                Masuk dengan Tautan Email
-              </h2>
-            </div>
-            <span className="shrink-0 whitespace-nowrap rounded-[8px] border border-[#D5D5CD] bg-canvas px-2.5 py-1 text-[11px] font-semibold text-muted tabular">
-              {authStep === "w1"
-                ? "Langkah 1 dari 2"
-                : authStep === "w2"
-                  ? "Tautan terkirim"
-                  : "Kedaluwarsa"}
-            </span>
-          </div>
-          <p className="mt-3 text-xs leading-relaxed text-muted">
-            Cocok untuk warga yang ingin masuk menggunakan alamat email pribadi tanpa kata sandi sebelum mengirim verifikasi lokasi proyek.
-          </p>
-
-          {authStep === "w1" ? (
-            <form onSubmit={handleSendMagicLink} className="mt-5 space-y-5">
-              <div>
-                <label
-                  htmlFor="login-email"
-                  className="block text-sm font-semibold text-navy"
-                >
-                  Alamat email warga
-                </label>
-                <p className="mt-1 text-xs text-muted">
-                  Tautan sekali pakai berlaku selama 15 menit dan langsung mengarahkan Anda ke halaman tujuan.
-                </p>
-                <input
-                  id="login-email"
-                  type="email"
-                  required
-                  value={emailInput}
-                  onChange={(e) => setEmailInput(e.target.value)}
-                  placeholder="warga@contohmakmur.id"
-                  className="mt-2.5 w-full rounded-[8px] border border-[#D5D5CD] bg-canvas px-3.5 py-2.5 text-sm text-navy placeholder:text-subtle focus:border-field-green focus:outline-none"
-                />
+        <div className="min-w-0 px-4 sm:px-6">
+          {currentUser ? (
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-sage-border bg-sage px-5 py-4">
+              <div className="flex items-start gap-3">
+                <UserCheck size={20} className="mt-0.5 shrink-0 text-field-green-dark" aria-hidden="true" />
+                <div>
+                  <p className="text-sm font-bold text-navy">
+                    Sesi aktif: {currentUser.name}
+                  </p>
+                  <p className="mt-0.5 text-xs text-field-green-dark tabular">
+                    Peran {currentUser.roleLabel}, usia akun {currentUser.accountAgeDays} hari ({currentUser.email})
+                  </p>
+                </div>
               </div>
-
               <button
-                type="submit"
-                className="w-full rounded-[8px] bg-navy px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-navy-soft"
+                type="button"
+                disabled={loadingTarget === "logout"}
+                onClick={handleLogout}
+                className="inline-flex items-center gap-1.5 rounded-[8px] border border-[#D5D5CD] bg-white px-3.5 py-2 text-xs font-semibold text-navy hover:bg-canvas disabled:opacity-60"
               >
-                Kirim tautan masuk
+                <LogOut size={14} aria-hidden="true" />
+                <span>{loadingTarget === "logout" ? "Keluar..." : "Keluar"}</span>
               </button>
-
-              <div className="rounded-[8px] border border-[#D5D5CD] bg-canvas p-4 text-xs leading-relaxed text-muted">
-                <p className="font-semibold text-navy">
-                  Aturan perlindungan suara lapangan
-                </p>
-                <p className="mt-1">
-                  Nama dan alamat email Anda tidak ditampilkan secara publik. Halaman proyek hanya menampilkan label anonim dan usia akun untuk menjaga objektivitas kuorum 7 hari.
-                </p>
-              </div>
-            </form>
+            </div>
           ) : null}
 
-          {authStep === "w2" ? (
-            <div className="mt-5 space-y-5">
-              <div className="rounded-xl border border-sage-border bg-sage p-4">
-                <div className="flex items-start gap-3">
-                  <CheckCircle2
-                    size={20}
-                    className="mt-0.5 shrink-0 text-field-green-dark"
-                    aria-hidden="true"
+          {errorMsg ? (
+            <div
+              role="alert"
+              className="mt-6 rounded-xl border border-[#F1C1C1] bg-status-red-bg px-4 py-3 text-sm font-medium text-status-red"
+            >
+              {errorMsg}
+            </div>
+          ) : null}
+
+          {noticeMsg ? (
+            <div
+              role="status"
+              className="mt-6 rounded-xl border border-sage-border bg-status-green-bg px-4 py-3 text-sm font-medium text-status-green"
+            >
+              {noticeMsg}
+            </div>
+          ) : null}
+
+          <section
+            aria-label="Masuk dengan Tautan Email"
+            className="py-5 sm:px-2 sm:py-8"
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-[#D5D5CD] pb-4">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <Mail size={18} className="shrink-0 text-navy" aria-hidden="true" />
+                <h2 className="text-lg font-bold tracking-tight text-navy">
+                  Masuk dengan Tautan Email
+                </h2>
+              </div>
+              <span className="shrink-0 whitespace-nowrap rounded-[8px] border border-[#D5D5CD] bg-canvas px-2.5 py-1 text-[11px] font-semibold text-muted tabular">
+                {authStep === "w1"
+                  ? "Langkah 1 dari 2"
+                  : authStep === "w2"
+                    ? "Tautan terkirim"
+                    : "Kedaluwarsa"}
+              </span>
+            </div>
+
+            {authStep === "w1" ? (
+              <form onSubmit={handleSendMagicLink} className="mt-5 space-y-5">
+                <div>
+                  <label
+                    htmlFor="login-email"
+                    className="block text-sm font-semibold text-navy"
+                  >
+                    Alamat email warga
+                  </label>
+                  <p className="mt-1 text-xs text-muted">
+                    Tautan sekali pakai berlaku selama 15 menit dan langsung mengarahkan Anda ke halaman tujuan.
+                  </p>
+                  <input
+                    id="login-email"
+                    type="email"
+                    required
+                    value={emailInput}
+                    onChange={(e) => setEmailInput(e.target.value)}
+                    placeholder="warga@contohmakmur.id"
+                    className="mt-2.5 w-full rounded-[8px] border border-[#D5D5CD] bg-canvas px-3.5 py-2.5 text-sm text-navy placeholder:text-subtle focus:border-field-green focus:outline-none"
                   />
-                  <div>
-                    <h3 className="text-base font-bold text-navy">
-                      Tautan terkirim
-                    </h3>
-                    <p className="mt-1 text-sm text-navy">
-                      Kami mengirim tautan masuk ke{" "}
-                      <strong className="font-semibold">{sentEmail}</strong>. Tautan berlaku selama 15 menit untuk satu kali masuk.
-                    </p>
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full rounded-[8px] bg-navy px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-navy-soft"
+                >
+                  Kirim tautan masuk
+                </button>
+
+                <div className="rounded-[8px] border border-[#D5D5CD] bg-canvas p-4 text-xs leading-relaxed text-muted">
+                  <p className="font-semibold text-navy">
+                    Aturan perlindungan suara lapangan
+                  </p>
+                  <p className="mt-1">
+                    Nama dan alamat email Anda tidak ditampilkan secara publik. Halaman proyek hanya menampilkan label anonim dan usia akun untuk menjaga objektivitas kuorum 7 hari.
+                  </p>
+                </div>
+              </form>
+            ) : null}
+
+            {authStep === "w2" ? (
+              <div className="mt-5 space-y-5">
+                <div className="rounded-xl border border-sage-border bg-sage p-4">
+                  <div className="flex items-start gap-3">
+                    <CheckCircle2
+                      size={20}
+                      className="mt-0.5 shrink-0 text-field-green-dark"
+                      aria-hidden="true"
+                    />
+                    <div>
+                      <h3 className="text-base font-bold text-navy">
+                        Tautan terkirim
+                      </h3>
+                      <p className="mt-1 text-sm text-navy">
+                        Kami mengirim tautan masuk ke{" "}
+                        <strong className="font-semibold">{sentEmail}</strong>. Tautan berlaku selama 15 menit untuk satu kali masuk.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#D5D5CD] bg-canvas px-4 py-3 text-xs">
+                  <span className="inline-flex items-center gap-1.5 text-muted tabular">
+                    <Clock size={14} aria-hidden="true" />
+                    {countdown > 0
+                      ? `Kirim ulang tersedia dalam ${countdown} detik`
+                      : "Belum menerima email di kotak masuk?"}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={countdown > 0}
+                    onClick={handleResendLink}
+                    className="font-semibold text-field-green-dark underline underline-offset-4 disabled:cursor-not-allowed disabled:text-subtle disabled:no-underline"
+                  >
+                    Kirim ulang tautan
+                  </button>
+                </div>
+
+                <div className="space-y-3 pt-1">
+                  <button
+                    type="button"
+                    disabled={loadingTarget === "magic"}
+                    onClick={handleSimulateMagicLinkOpen}
+                    className="flex w-full items-center justify-center rounded-[8px] bg-field-green px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-field-green-dark disabled:opacity-60"
+                  >
+                    {loadingTarget === "magic"
+                      ? "Membuka sesi masuk..."
+                      : "Buka tautan masuk (Simulasi)"}
+                  </button>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setAuthStep("w1")}
+                      className="text-xs font-semibold text-navy underline decoration-[#D5D5CD] underline-offset-4 hover:text-field-green-dark"
+                    >
+                      Ganti alamat email
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAuthStep("w2b")}
+                      className="text-xs text-muted underline decoration-[#D5D5CD] underline-offset-4 hover:text-navy"
+                    >
+                      Uji tautan kedaluwarsa
+                    </button>
                   </div>
                 </div>
               </div>
+            ) : null}
 
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#D5D5CD] bg-canvas px-4 py-3 text-xs">
-                <span className="inline-flex items-center gap-1.5 text-muted tabular">
-                  <Clock size={14} aria-hidden="true" />
-                  {countdown > 0
-                    ? `Kirim ulang tersedia dalam ${countdown} detik`
-                    : "Belum menerima email di kotak masuk?"}
-                </span>
-                <button
-                  type="button"
-                  disabled={countdown > 0}
-                  onClick={handleResendLink}
-                  className="font-semibold text-field-green-dark underline underline-offset-4 disabled:cursor-not-allowed disabled:text-subtle disabled:no-underline"
-                >
-                  Kirim ulang tautan
-                </button>
-              </div>
-
-              <div className="space-y-3 pt-1">
-                <button
-                  type="button"
-                  disabled={loadingTarget === "magic"}
-                  onClick={handleSimulateMagicLinkOpen}
-                  className="flex w-full items-center justify-center rounded-[8px] bg-field-green px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-field-green-dark disabled:opacity-60"
-                >
-                  {loadingTarget === "magic"
-                    ? "Membuka sesi masuk..."
-                    : "Buka tautan masuk (Simulasi)"}
-                </button>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setAuthStep("w1")}
-                    className="text-xs font-semibold text-navy underline decoration-[#D5D5CD] underline-offset-4 hover:text-field-green-dark"
-                  >
-                    Ganti alamat email
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAuthStep("w2b")}
-                    className="text-xs text-muted underline decoration-[#D5D5CD] underline-offset-4 hover:text-navy"
-                  >
-                    Uji tautan kedaluwarsa
-                  </button>
+            {authStep === "w2b" ? (
+              <div className="mt-5 space-y-5">
+                <div className="rounded-xl border border-[#EAD39C] bg-status-amber-bg p-4">
+                  <h3 className="text-base font-bold text-status-amber">
+                    Tautan masuk sudah kedaluwarsa setelah 15 menit
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-navy">
+                    Demi keamanan akses, tautan masuk untuk{" "}
+                    <strong className="font-semibold">{sentEmail}</strong> hanya berlaku selama 15 menit dan tidak dapat dipakai ulang. Minta tautan baru untuk melanjutkan.
+                  </p>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={handleResendLink}
+                  className="w-full rounded-[8px] bg-navy px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-navy-soft"
+                >
+                  Kirim tautan baru
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setAuthStep("w1")}
+                  className="w-full rounded-[8px] border border-[#D5D5CD] bg-canvas px-5 py-2.5 text-sm font-semibold text-navy hover:bg-[#EAEAE3]"
+                >
+                  Kembali ke form email
+                </button>
               </div>
-            </div>
-          ) : null}
+            ) : null}
+          </section>
 
-          {authStep === "w2b" ? (
-            <div className="mt-5 space-y-5">
-              <div className="rounded-xl border border-[#EAD39C] bg-status-amber-bg p-4">
-                <h3 className="text-base font-bold text-status-amber">
-                  Tautan masuk sudah kedaluwarsa setelah 15 menit
-                </h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-navy">
-                  Demi keamanan akses, tautan masuk untuk{" "}
-                  <strong className="font-semibold">{sentEmail}</strong> hanya berlaku selama 15 menit dan tidak dapat dipakai ulang. Minta tautan baru untuk melanjutkan.
-                </p>
-              </div>
+          <details className="my-3 border border-sage-border bg-canvas p-4 sm:mb-6">
+            <summary className="min-h-7 cursor-pointer text-sm font-semibold text-navy">Pilih akun demo</summary>
+            <p className="mt-3 text-xs leading-relaxed text-muted">
+              Cocok untuk pengujian instan tanpa menunggu email. Pilih salah satu akun demo di bawah untuk menguji aturan usia akun 7 hari, panel perangkat desa, atau moderasi laporan warga.
+            </p>
 
-              <button
-                type="button"
-                onClick={handleResendLink}
-                className="w-full rounded-[8px] bg-navy px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-navy-soft"
-              >
-                Kirim tautan baru
-              </button>
+            <div className="mt-5 grid gap-3">
+              {demoUsers.map((card) => {
+                const isActive =
+                  currentUser !== null &&
+                  currentUser.role === card.role &&
+                  currentUser.id === card.id;
+                const isBusy = loadingTarget === card.role;
+                const destination = getRoleDestination(card.role, nextPath);
 
-              <button
-                type="button"
-                onClick={() => setAuthStep("w1")}
-                className="w-full rounded-[8px] border border-[#D5D5CD] bg-canvas px-5 py-2.5 text-sm font-semibold text-navy hover:bg-[#EAEAE3]"
-              >
-                Kembali ke form email
-              </button>
-            </div>
-          ) : null}
-        </section>
+                if (isActive) {
+                  return (
+                    <div
+                      key={card.id}
+                      className="flex w-full flex-col rounded-xl border border-field-green bg-sage p-4 text-left"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-sm font-bold text-navy">
+                          {card.name}
+                        </span>
+                        <span className="rounded-[4px] bg-field-green px-2 py-0.5 text-[11px] font-semibold text-white tabular">
+                          Sedang aktif
+                        </span>
+                      </div>
+                      <p className="mt-1.5 text-xs leading-relaxed text-navy/80">
+                        {ROLE_DESCRIPTIONS[card.role]}
+                      </p>
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+                        <span className="text-field-green-dark tabular">
+                          {currentUser.email}
+                        </span>
+                        <Link
+                          href={destination}
+                          className="inline-flex items-center gap-1.5 rounded-[8px] bg-navy px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-navy-soft"
+                        >
+                          <span>Buka halaman peran</span>
+                          <ArrowRight size={14} aria-hidden="true" />
+                        </Link>
+                      </div>
+                    </div>
+                  );
+                }
 
-        <section
-          aria-label="Akses Cepat Demo (Pilih Peran)"
-          className="rounded-xl border border-[#D5D5CD] bg-white p-6 md:p-8 lg:col-span-6"
-        >
-          <div className="flex items-start justify-between gap-3 border-b border-[#D5D5CD] pb-4">
-            <div className="flex items-center gap-2.5">
-              <ShieldCheck size={18} className="text-field-green-dark" aria-hidden="true" />
-              <h2 className="text-lg font-bold tracking-tight text-navy">
-                Akses Cepat Demo (Pilih Peran)
-              </h2>
-            </div>
-          </div>
-          <p className="mt-3 text-xs leading-relaxed text-muted">
-            Cocok untuk pengujian instan tanpa menunggu email. Pilih salah satu akun demo di bawah untuk menguji aturan usia akun 7 hari, panel perangkat desa, atau moderasi laporan warga.
-          </p>
-
-          <div className="mt-5 grid gap-3">
-            {demoUsers.map((card) => {
-              const isActive =
-                currentUser !== null &&
-                currentUser.role === card.role &&
-                currentUser.id === card.id;
-              const isBusy = loadingTarget === card.role;
-              const destination = getRoleDestination(card.role, nextPath);
-
-              if (isActive) {
                 return (
-                  <div
+                  <button
                     key={card.id}
-                    className="flex w-full flex-col rounded-xl border border-field-green bg-sage p-4 text-left"
+                    type="button"
+                    disabled={loadingTarget !== null}
+                    onClick={() => handleSwitchRole(card.role)}
+                    className="group flex w-full flex-col rounded-xl border border-[#D5D5CD] bg-canvas p-4 text-left transition-colors hover:border-navy hover:bg-white disabled:opacity-60"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-sm font-bold text-navy">
                         {card.name}
                       </span>
-                      <span className="rounded-[4px] bg-field-green px-2 py-0.5 text-[11px] font-semibold text-white tabular">
-                        Sedang aktif
+                      <span className="rounded-[4px] border border-[#D5D5CD] bg-white px-2 py-0.5 text-[11px] font-semibold text-muted tabular">
+                        Usia akun {card.accountAgeDays} hari
                       </span>
                     </div>
-                    <p className="mt-1.5 text-xs leading-relaxed text-navy/80">
+                    <p className="mt-1.5 text-xs leading-relaxed text-muted">
                       {ROLE_DESCRIPTIONS[card.role]}
                     </p>
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
-                      <span className="text-field-green-dark tabular">
-                        {currentUser.email}
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-navy">
+                      <span className="text-muted tabular">{card.email}</span>
+                      <span className="inline-flex items-center gap-1 text-field-green-dark group-hover:text-navy">
+                        <span>
+                          {isBusy
+                            ? "Mengaktifkan peran..."
+                            : card.role === "perangkat_desa"
+                              ? "Buka Panel Perangkat"
+                              : card.role === "admin"
+                                ? "Buka Moderasi"
+                                : verificationProject ? "Lanjutkan verifikasi" : "Masuk sebagai warga"}
+                        </span>
+                        {!isBusy ? <ArrowRight size={14} aria-hidden="true" /> : null}
                       </span>
-                      <Link
-                        href={destination}
-                        className="inline-flex items-center gap-1.5 rounded-[8px] bg-navy px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-navy-soft"
-                      >
-                        <span>Buka halaman peran</span>
-                        <ArrowRight size={14} aria-hidden="true" />
-                      </Link>
                     </div>
-                  </div>
+                  </button>
                 );
-              }
-
-              return (
-                <button
-                  key={card.id}
-                  type="button"
-                  disabled={loadingTarget !== null}
-                  onClick={() => handleSwitchRole(card.role)}
-                  className="group flex w-full flex-col rounded-xl border border-[#D5D5CD] bg-canvas p-4 text-left transition-colors hover:border-navy hover:bg-white disabled:opacity-60"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-sm font-bold text-navy">
-                      {card.name}
-                    </span>
-                    <span className="rounded-[4px] border border-[#D5D5CD] bg-white px-2 py-0.5 text-[11px] font-semibold text-muted tabular">
-                      Usia akun {card.accountAgeDays} hari
-                    </span>
-                  </div>
-                  <p className="mt-1.5 text-xs leading-relaxed text-muted">
-                    {ROLE_DESCRIPTIONS[card.role]}
-                  </p>
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-navy">
-                    <span className="text-muted tabular">{card.email}</span>
-                    <span className="inline-flex items-center gap-1 text-field-green-dark group-hover:text-navy">
-                      <span>
-                        {isBusy
-                          ? "Mengaktifkan peran..."
-                          : `Masuk dan buka ${destination}`}
-                      </span>
-                      {!isBusy ? <ArrowRight size={14} aria-hidden="true" /> : null}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </section>
+              })}
+            </div>
+          </details>
+        </div>
       </div>
     </div>
   );

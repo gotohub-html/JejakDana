@@ -1,11 +1,12 @@
 import { BrandHeader } from "@/components/BrandHeader";
 import { Footer } from "@/components/Footer";
 import { LoginClient } from "@/components/LoginClient";
-import { PageCornerPixelBlocks } from "@/components/PixelBlocks";
 import { getSessionUser } from "@/lib/auth";
+import { getProjectSnapshot } from "@/lib/store";
 import { DEMO_USERS } from "@/lib/seed-data";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Masuk | JejakDana" };
 
 function sanitizeNextPath(raw: string | string[] | undefined): string {
   const value = Array.isArray(raw) ? raw[0] : raw;
@@ -32,17 +33,19 @@ export default async function MasukPage({
   ]);
 
   const safeNext = sanitizeNextPath(resolvedSearchParams.next);
+  const projectCode = safeNext.match(/^\/proyek\/([\w-]+)\/cek(?:[?#]|$)/)?.[1];
+  const project = projectCode ? getProjectSnapshot(projectCode) : null;
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-navy">
       <BrandHeader initialUser={user} />
       <main className="relative flex-1 overflow-x-clip">
-        <PageCornerPixelBlocks />
         <div className="relative z-20">
           <LoginClient
             initialUser={user}
             demoUsers={DEMO_USERS}
             nextPath={safeNext}
+            verificationProject={project?.title}
           />
         </div>
       </main>

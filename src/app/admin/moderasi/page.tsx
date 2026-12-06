@@ -1,11 +1,11 @@
 import { BrandHeader } from "@/components/BrandHeader";
 import { Footer } from "@/components/Footer";
 import { ModerationClient } from "@/components/ModerationClient";
-import { PageCornerPixelBlocks } from "@/components/PixelBlocks";
 import { getSessionUser } from "@/lib/auth";
 import { getVillageSnapshot } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Moderasi Laporan | JejakDana" };
 
 export default async function ModerationPage() {
   const [snapshot, user] = await Promise.all([
@@ -21,8 +21,7 @@ export default async function ModerationPage() {
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-0"
         >
-          <PageCornerPixelBlocks />
-        </div>
+          </div>
         <div className="relative z-[1]">
           <ModerationClient
             initialProjects={snapshot.projects}

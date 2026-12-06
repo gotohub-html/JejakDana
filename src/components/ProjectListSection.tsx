@@ -169,7 +169,7 @@ export function ProjectListSection({
   return (
     <section
       id="daftar-proyek"
-      className="relative w-full scroll-mt-24 overflow-hidden border-t border-[#E4E4DC] bg-[#F2F2ED] py-14 sm:py-16 lg:py-24"
+      className="relative w-full overflow-hidden border-t border-[#E4E4DC] bg-[#F2F2ED] py-14 sm:py-16 lg:py-24"
     >
       <div className="relative z-20 w-full px-5 sm:px-8 lg:px-16 xl:px-20 2xl:px-28">
         <div className="grid items-start gap-10 lg:grid-cols-12 lg:gap-12">
@@ -411,7 +411,7 @@ export function ProjectListSection({
                   return (
                     <article
                       key={project.code}
-                      className="group relative flex flex-col justify-between gap-4 rounded-xl border border-[#D5D5CD] bg-white px-4 py-3.5 transition-all hover:border-[#4E9A47] hover:shadow-[0_8px_24px_rgba(11,31,59,0.06)] xl:grid xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center"
+                      className="group relative flex flex-col justify-between gap-4 rounded-xl border border-[#D5D5CD] bg-white px-4 py-3.5 transition-colors hover:border-[#4E9A47] hover:shadow-[0_8px_24px_rgba(11,31,59,0.06)] xl:grid xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center"
                     >
                       {/* Stretched card link */}
                       <Link
@@ -427,7 +427,7 @@ export function ProjectListSection({
                               src={project.latestPhoto.photoUrl}
                               alt={project.title}
                               fill
-                              className="object-cover transition-transform duration-300 group-hover:scale-105"
+                              className="object-cover transition-transform duration-300 motion-safe:group-hover:scale-105"
                             />
                           </div>
                         ) : (
@@ -474,13 +474,14 @@ export function ProjectListSection({
                               Fisik {physicalPct}%
                             </span>
                           </div>
-                          <div className="space-y-1">
+                          <div data-motion="compare" className="space-y-1">
                             <div
                               aria-label={`Dana cair ${project.disbursedPct}%`}
                               className="h-1.5 w-full overflow-hidden rounded-full bg-[#E6EBE2]"
                             >
                               <div
                                 className="h-full rounded-full bg-[#0B1F3B]"
+                                data-fill
                                 style={{ width: `${project.disbursedPct}%` }}
                               />
                             </div>
@@ -492,6 +493,7 @@ export function ProjectListSection({
                                 className={`h-full rounded-full ${
                                   highGap ? "bg-[#B82323]" : "bg-[#4E9A47]"
                                 }`}
+                                data-fill
                                 style={{ width: `${physicalPct}%` }}
                               />
                             </div>

@@ -599,7 +599,6 @@ export function VerificationWizardClient({
     { num: 1 as const, label: "1. Lokasi" },
     { num: 2 as const, label: "2. Kamera" },
     { num: 3 as const, label: "3. Penilaian" },
-    { num: 4 as const, label: "4. Terkirim" },
   ] as const;
 
   const citizenMarkerStyle = useMemo(() => {
@@ -624,51 +623,81 @@ export function VerificationWizardClient({
   }, [submittedResult]);
 
   return (
-    <div className="w-full px-5 py-8 sm:px-8 md:py-10 lg:px-16 xl:px-20 2xl:px-28">
-      <div className="max-w-[1120px]">
-        {/* Honest Auth Prompt when not signed in */}
-        {user === null && step < 4 ? (
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#EAD39C] bg-[#FDF3D7] px-4 py-3 text-xs text-navy">
-            <div className="flex items-start gap-2.5">
-              <LogIn
-                size={16}
-                aria-hidden="true"
-                className="mt-0.5 shrink-0 text-[#92540C]"
-              />
-              <div>
-                <p className="font-semibold text-navy">
-                  Anda belum masuk. Masuk 1 klik untuk mengirim verifikasi dengan kuorum penuh.
-                </p>
-                {quickLoginError ? (
-                  <p className="mt-1 font-medium text-[#B82323]">
-                    {quickLoginError}
-                  </p>
-                ) : null}
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled={quickLoginLoading}
-                onClick={handleQuickLoginWarga}
-                className="rounded-[8px] bg-navy px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-navy-soft disabled:opacity-60"
-              >
-                {quickLoginLoading
-                  ? "Memproses..."
-                  : "Masuk Cepat Warga #701"}
-              </button>
-              <Link
-                href={`/masuk?next=/proyek/${project.code}/cek`}
-                className="rounded-[8px] border border-[#D5D5CD] bg-white px-3 py-1.5 text-xs font-semibold text-navy hover:bg-[#F9F9F5]"
-              >
-                Halaman Masuk
-              </Link>
-            </div>
+    <div className="mx-auto w-full max-w-[1040px] px-4 py-4 sm:px-8 sm:py-6">
+      <div>
+        <header className="relative bg-navy px-4 py-5 text-white sm:px-6 sm:py-6">
+          <div aria-hidden="true" className="pointer-events-none absolute right-0 top-0 flex">
+            <span className="size-4 bg-field-green" />
+            <span className="size-4 bg-sage-border" />
           </div>
-        ) : null}
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="border border-white/25 px-2 py-1 text-xs font-bold text-white tabular">
+                  {project.code}
+                </span>
+                <h1 className="text-2xl font-bold leading-tight tracking-tight md:text-4xl">
+                  Verifikasi Lapangan
+                </h1>
+              </div>
+              <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-sage">
+                <MapPin size={14} className="shrink-0" aria-hidden="true" />
+                <span>{project.title} · {project.locationLabel}</span>
+              </p>
+            </div>
+            <StatusBadge badge={currentProjectBadge} />
+          </div>
+        </header>
+
+        {/* Tahapan pengisian */}
+        {step < 4 && (
+          <nav aria-label="Tahapan verifikasi lapangan" className="border-b border-sage-border bg-sage px-4 py-3 sm:px-6">
+            <p className="mb-2 text-xs font-bold text-navy">Langkah {step} dari {stepItems.length}</p>
+            <ol className="grid grid-cols-3 gap-2">
+              {stepItems.map((item) => {
+                const isCurrent = step === item.num;
+                const isCompleted = step > item.num;
+
+                if (isCompleted) {
+                  return (
+                    <li key={item.num}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (item.num !== 2) {
+                            stopWebcamStream();
+                          }
+                          setStep(item.num);
+                        }}
+                        className="flex min-h-11 w-full items-center justify-between rounded-lg border border-sage-border bg-sage px-2 text-left sm:px-3.5 text-xs font-semibold text-field-green-dark transition-colors hover:border-[#2F6E38] hover:bg-[#d2e2cc]"
+                      >
+                        <span className="tabular">{item.label}</span>
+                        <Check size={13} aria-hidden="true" />
+                      </button>
+                    </li>
+                  );
+                }
+
+                return (
+                  <li
+                    key={item.num}
+                    aria-current={isCurrent ? "step" : undefined}
+                    className={`flex min-h-11 items-center rounded-lg border px-2 text-xs font-semibold sm:px-3.5 ${
+                      isCurrent
+                        ? "border-navy bg-navy text-white"
+                        : "border-line bg-white text-muted"
+                    }`}
+                  >
+                    <span className="tabular">{item.label}</span>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+        )}
 
         {/* Top project summary strip + Breadcrumb + Demo toggle */}
-        <div className="rounded-xl border border-[#D5D5CD] bg-white p-5 md:p-6">
+        <div className="border-b border-line px-2 py-3 sm:px-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3">
               <nav
@@ -696,7 +725,7 @@ export function VerificationWizardClient({
                 <span aria-hidden="true" className="mx-1.5 text-[#9AA3AE]">
                   /
                 </span>
-                <span className="font-semibold text-navy">Cek Lapangan</span>
+                <span aria-current="page" className="font-semibold text-navy">Verifikasi Lapangan</span>
               </nav>
 
               {hasUnsavedWork ? (
@@ -830,75 +859,52 @@ export function VerificationWizardClient({
             </div>
           ) : null}
 
-          <div className="mt-3.5 flex flex-wrap items-start justify-between gap-3 border-t border-[#D5D5CD] pt-3.5">
-            <div>
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="rounded-[4px] border border-[#D5D5CD] bg-canvas px-2 py-0.5 text-xs font-bold text-navy tabular">
-                  {project.code}
-                </span>
-                <h1 className="text-lg font-bold tracking-tight text-navy md:text-2xl">
-                  Cek Lapangan: {project.title}
-                </h1>
-              </div>
-              <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-muted sm:text-sm">
-                <MapPin size={14} className="shrink-0" aria-hidden="true" />
-                <span>{project.locationLabel}</span>
-              </p>
-            </div>
-            <StatusBadge badge={currentProjectBadge} />
-          </div>
         </div>
 
-        {/* Clickable 4-step progress bar */}
-        <nav aria-label="Tahapan verifikasi lapangan" className="mt-4">
-          <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {stepItems.map((item) => {
-              const isCurrent = step === item.num;
-              const isCompleted = step > item.num;
-              const canJumpBack = isCompleted && step < 4;
-
-              if (canJumpBack) {
-                return (
-                  <li key={item.num}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (item.num !== 2) {
-                          stopWebcamStream();
-                        }
-                        setStep(item.num);
-                      }}
-                      className="flex w-full items-center justify-between rounded-[8px] border border-sage-border bg-sage px-3.5 py-2.5 text-left text-xs font-semibold text-field-green-dark transition-colors hover:border-[#2F6E38] hover:bg-[#d2e2cc]"
-                    >
-                      <span className="tabular">{item.label}</span>
-                      <Check size={13} aria-hidden="true" />
-                    </button>
-                  </li>
-                );
-              }
-
-              return (
-                <li
-                  key={item.num}
-                  className={`flex items-center justify-between rounded-[8px] border px-3.5 py-2.5 text-xs font-semibold transition-colors ${
-                    isCurrent
-                      ? "border-navy bg-navy text-white"
-                      : isCompleted
-                        ? "border-sage-border bg-sage text-field-green-dark"
-                        : "border-[#D5D5CD] bg-white text-muted"
-                  }`}
-                >
-                  <span className="tabular">{item.label}</span>
-                  {isCompleted ? <Check size={13} aria-hidden="true" /> : null}
-                </li>
-              );
-            })}
-          </ol>
-        </nav>
+        {/* Honest Auth Prompt when not signed in */}
+        {user === null && step < 4 ? (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#EAD39C] bg-[#FDF3D7] px-4 py-3 text-xs text-navy">
+            <div className="flex items-start gap-2.5">
+              <LogIn
+                size={16}
+                aria-hidden="true"
+                className="mt-0.5 shrink-0 text-[#92540C]"
+              />
+              <div>
+                <p className="font-semibold text-navy">
+                  Masuk sebelum mengirim verifikasi.
+                </p>
+                {quickLoginError ? (
+                  <p className="mt-1 font-medium text-[#B82323]">
+                    {quickLoginError}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={quickLoginLoading}
+                onClick={handleQuickLoginWarga}
+                className="rounded-[8px] bg-navy inline-flex min-h-10 items-center px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-navy-soft disabled:opacity-60"
+              >
+                {quickLoginLoading
+                  ? "Memproses..."
+                  : "Masuk Cepat Warga #701"}
+              </button>
+              <Link
+                href={`/masuk?next=/proyek/${project.code}/cek`}
+                className="rounded-[8px] border border-[#D5D5CD] bg-white px-3 py-1.5 text-xs font-semibold text-navy hover:bg-[#F9F9F5]"
+              >
+                Halaman Masuk
+              </Link>
+            </div>
+          </div>
+        ) : null}
 
         {/* STEP 1: LOKASI & S1 / S2 / S3 */}
         {step === 1 ? (
-          <section className="mt-5 rounded-xl border border-[#D5D5CD] bg-white p-5 md:p-6">
+          <section className="mt-3 rounded-lg border border-line bg-white p-4 md:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#D5D5CD] pb-3.5">
               <div>
                 <h2 className="text-lg font-bold tracking-tight text-navy md:text-xl">

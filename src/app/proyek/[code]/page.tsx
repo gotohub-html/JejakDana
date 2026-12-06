@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { AlertCircle, Check, MapPin } from "lucide-react";
 import { BrandHeader } from "@/components/BrandHeader";
 import { Footer } from "@/components/Footer";
-import { PageCornerPixelBlocks } from "@/components/PixelBlocks";
 import {
   CitizenVerificationList,
   MobileStickyActionBar,
@@ -36,6 +35,12 @@ import {
 } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ code: string }> }) {
+  const { code } = await params;
+  return { title: `Detail Proyek ${code} | JejakDana` };
+}
+
 
 interface ProjectDetailPageProps {
   readonly params: Promise<{ readonly code: string }>;
@@ -220,17 +225,10 @@ export default async function ProjectDetailPage({
     <div className="pb-20 lg:pb-0">
       <BrandHeader initialUser={user} />
 
-      <main className="relative overflow-x-clip bg-[#F2F2ED] pb-16 pt-8 md:pt-10">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0"
-        >
-          <PageCornerPixelBlocks />
-        </div>
-
+      <main className="relative overflow-x-clip bg-[#F2F2ED] pb-16 pt-4 md:pt-6">
         <div className="relative z-[1] w-full px-5 sm:px-8 lg:px-16 xl:px-20 2xl:px-28">
           {/* Band 1: Intro Detail Proyek */}
-          <section className="grid gap-8 pb-8 lg:grid-cols-12 lg:items-start">
+          <section className="grid gap-4 pb-5 lg:gap-8 lg:grid-cols-12 lg:items-start">
             <div className="min-w-0 lg:col-span-7">
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
                 <nav
@@ -255,7 +253,7 @@ export default async function ProjectDetailPage({
                   <span aria-hidden="true" className="mx-1.5 text-[#9AA3AE]">
                     /
                   </span>
-                  <span className="font-semibold text-navy">{project.code}</span>
+                  <span aria-current="page" className="font-semibold text-navy">{project.code}</span>
                   <span aria-hidden="true" className="mx-1.5 text-[#9AA3AE]">
                     /
                   </span>
@@ -283,7 +281,7 @@ export default async function ProjectDetailPage({
                 ))}
               </div>
 
-              <h1 className="mt-4 text-3xl font-bold leading-[1.08] tracking-tight text-navy sm:text-4xl lg:text-[46px]">
+              <h1 className="mt-3 text-[clamp(1.7rem,5vw,3.5rem)] font-bold leading-[1.08] tracking-tight text-navy">
                 {project.title}
               </h1>
 
@@ -296,7 +294,7 @@ export default async function ProjectDetailPage({
               </p>
             </div>
 
-            <div className="min-w-0 lg:col-span-5 lg:pt-8">
+            <div className="min-w-0 lg:col-span-5 lg:pt-6">
               <div className="grid grid-cols-3 gap-2.5 rounded-xl border border-[#CEDECA] bg-[#DFE9DB] px-3.5 py-3.5 sm:gap-4 sm:px-5 sm:py-4">
                 <div className="min-w-0">
                   <p className="text-[11px] font-medium text-muted sm:text-[11.5px]">
@@ -329,108 +327,55 @@ export default async function ProjectDetailPage({
           </section>
         </div>
 
+        <section id="bukti-foto" aria-label="Bukti foto dan perbandingan progres">
+          <ProjectPhotoGallery
+            projectCode={project.code}
+            projectTitle={project.title}
+            frames={timelineFrames}
+            initialUser={user}
+            summary={(
+                <div className="relative min-w-0 border-l-4 border-field-green-bright bg-navy-soft p-4 sm:p-6">
+                  <div className="pointer-events-none absolute right-0 top-0 flex" aria-hidden="true">
+                    <span className="size-4 bg-field-green-bright" />
+                    <span className="size-4 bg-sage-border" />
+                  </div>
+                  <h2 className="text-base font-bold">Dana cair dan progres fisik</h2>
+                  <dl className="mt-3 grid grid-cols-2 gap-3 tabular lg:grid-cols-1">
+                    <div>
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+                        <dt className="text-sm text-white/85">Dana cair</dt>
+                        <dd className="font-kpi text-2xl font-bold leading-none">{project.disbursedPct}%</dd>
+                      </div>
+                      <div aria-hidden="true" className="mt-1.5 h-1.5 bg-white/20">
+                        <div className="h-full bg-white" style={{ width: `${project.disbursedPct}%` }} />
+                      </div>
+                    </div>
+                    <div>
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+                        <dt className="text-sm text-white/85">Progres fisik</dt>
+                        <dd className="font-kpi text-lg font-bold leading-none text-sage">
+                          {project.latestProgressPct === null ? "Belum dilaporkan" : `${project.latestProgressPct}%`}
+                        </dd>
+                      </div>
+                      {project.latestProgressPct !== null && (
+                        <div aria-hidden="true" className="mt-2 h-2 bg-white/20">
+                          <div className="h-full bg-sage-border" style={{ width: `${project.latestProgressPct}%` }} />
+                        </div>
+                      )}
+                    </div>
+                  </dl>
+                  {project.gapPoints !== null && (
+                    <p className="mt-3 border-t border-white/20 pt-2 text-sm font-semibold">Selisih {project.gapPoints} poin</p>
+                  )}
+                </div>
+            )}
+          />
+        </section>
+
         {/* Sticky In-Page Section Jump Bar */}
         <ProjectSectionJumpBar />
 
         <div className="relative z-[1] w-full px-5 sm:px-8 lg:px-16 xl:px-20 2xl:px-28">
-          {/* Band 2: Bukti Visual & Kartu Penilaian Warga */}
-          <section
-            id="bukti-foto"
-            className="mt-8 grid scroll-mt-36 gap-6 lg:grid-cols-12 lg:items-start"
-          >
-            <div className="min-w-0 lg:col-span-8">
-              <ProjectPhotoGallery
-                projectCode={project.code}
-                projectTitle={project.title}
-                frames={timelineFrames}
-                initialUser={user}
-              />
-
-              <p className="mt-3 text-xs text-muted">
-                Diambil langsung lewat kamera di lokasi. Waktu dan jarak dicatat otomatis oleh server, bukan jam HP.
-              </p>
-            </div>
-
-            <aside className="min-w-0 lg:col-span-4">
-              <div className="rounded-xl border border-[#D5D5CD] bg-white p-6 shadow-[0_8px_24px_rgba(11,31,59,0.05)]">
-                <div className="flex items-center gap-2">
-                  <span
-                    aria-hidden="true"
-                    className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white ${
-                      project.validMismatchCount >= RED_FLAG_QUORUM
-                        ? "bg-[#B82323]"
-                        : project.validMismatchCount > 0
-                          ? "bg-[#92540C]"
-                          : "bg-[#4E9A47]"
-                    }`}
-                  >
-                    {project.validMismatchCount === 0 ? (
-                      <Check size={14} strokeWidth={2.75} aria-hidden="true" />
-                    ) : (
-                      <AlertCircle size={14} aria-hidden="true" />
-                    )}
-                  </span>
-                  <h2 className="text-sm font-bold text-navy tabular">
-                    Penilaian warga atas klaim {project.latestProgressPct ?? 0}%
-                  </h2>
-                </div>
-
-                <div className="mt-3 flex flex-wrap items-baseline gap-2.5">
-                  <span
-                    className={`font-kpi text-4xl font-bold tracking-tight ${
-                      project.validMismatchCount >= RED_FLAG_QUORUM
-                        ? "text-[#B82323]"
-                        : project.validMismatchCount > 0
-                          ? "text-[#92540C]"
-                          : "text-navy"
-                    }`}
-                  >
-                    {project.validMismatchCount} dari{" "}
-                    {project.totalPublishedVerifications}
-                  </span>
-                  <span className="text-xs font-medium text-muted">
-                    menilai tidak sesuai
-                  </span>
-                </div>
-
-                <dl className="mt-5 divide-y divide-[#ECECE6] border-t border-[#ECECE6] text-xs">
-                  <div className="py-3">
-                    <dt className="text-muted">Syarat merah</dt>
-                    <dd className="mt-1 font-semibold leading-relaxed text-navy tabular">
-                      {project.validMismatchCount >= RED_FLAG_QUORUM
-                        ? "Terpenuhi: 3 akun berbeda, umur >= 7 hari, foto dalam radius"
-                        : "Belum terpenuhi (butuh 3 akun berbeda, umur >= 7 hari, dalam radius 50 m)"}
-                    </dd>
-                  </div>
-                  <div className="py-3">
-                    <dt className="text-muted">Alasan terbanyak</dt>
-                    <dd className="mt-1 font-semibold text-navy tabular">
-                      {topMismatch
-                        ? `${formatMismatchReason(topMismatch.reason)} (${topMismatch.count})`
-                        : "Belum ada laporan tidak sesuai"}
-                    </dd>
-                  </div>
-                  <div className="py-3">
-                    <dt className="text-muted">Verifikasi sesuai</dt>
-                    <dd className="mt-1 font-semibold text-navy tabular">
-                      {project.sesuaiCount} penilaian
-                    </dd>
-                  </div>
-                  <div className="py-3">
-                    <dt className="text-muted">Akun baru (&lt; 7 hari)</dt>
-                    <dd className="mt-1 font-semibold text-navy tabular">
-                      {newAccountVoteCount} penilaian, tersimpan tetapi tidak dihitung
-                    </dd>
-                  </div>
-                </dl>
-
-                <p className="mt-2 border-t border-[#ECECE6] pt-4 text-[11.5px] leading-relaxed text-muted">
-                  Penilaian &apos;sesuai&apos; tidak membatalkan lencana merah, supaya tidak bisa ditutup dengan suara bayaran.
-                </p>
-              </div>
-            </aside>
-          </section>
-
           {/* Band 3: Alur Dana, Hak Jawab & Penilaian */}
           <section className="mt-10 grid gap-8 border-t border-[#D5D5CD] pt-10 lg:grid-cols-12 lg:items-start">
             <div className="min-w-0 space-y-10 lg:col-span-8">
@@ -623,12 +568,89 @@ export default async function ProjectDetailPage({
               </div>
             </div>
 
-            {/* Right Sidebar */}
+            {/* Penilaian warga dan bukti pendukung */}
             <aside
               id="peta-anomali"
               className="min-w-0 scroll-mt-36 space-y-5 lg:col-span-4"
             >
-              {/* 1. Aerial Map Preview Card */}
+              <div className="rounded-xl border border-[#D5D5CD] bg-white p-6 shadow-[0_8px_24px_rgba(11,31,59,0.05)]">
+                <div className="flex items-center gap-2">
+                  <span
+                    aria-hidden="true"
+                    className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white ${
+                      project.validMismatchCount >= RED_FLAG_QUORUM
+                        ? "bg-[#B82323]"
+                        : project.validMismatchCount > 0
+                          ? "bg-[#92540C]"
+                          : "bg-[#4E9A47]"
+                    }`}
+                  >
+                    {project.validMismatchCount === 0 ? (
+                      <Check size={14} strokeWidth={2.75} aria-hidden="true" />
+                    ) : (
+                      <AlertCircle size={14} aria-hidden="true" />
+                    )}
+                  </span>
+                  <h2 className="text-sm font-bold text-navy tabular">
+                    Penilaian warga atas klaim {project.latestProgressPct ?? 0}%
+                  </h2>
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-baseline gap-2.5">
+                  <span
+                    className={`font-kpi text-4xl font-bold tracking-tight ${
+                      project.validMismatchCount >= RED_FLAG_QUORUM
+                        ? "text-[#B82323]"
+                        : project.validMismatchCount > 0
+                          ? "text-[#92540C]"
+                          : "text-navy"
+                    }`}
+                  >
+                    {project.validMismatchCount} dari{" "}
+                    {project.totalPublishedVerifications}
+                  </span>
+                  <span className="text-xs font-medium text-muted">
+                    menilai tidak sesuai
+                  </span>
+                </div>
+
+                <dl className="mt-5 divide-y divide-[#ECECE6] border-t border-[#ECECE6] text-xs">
+                  <div className="py-3">
+                    <dt className="text-muted">Syarat merah</dt>
+                    <dd className="mt-1 font-semibold leading-relaxed text-navy tabular">
+                      {project.validMismatchCount >= RED_FLAG_QUORUM
+                        ? "Terpenuhi: 3 akun berbeda, umur >= 7 hari, foto dalam radius"
+                        : "Belum terpenuhi (butuh 3 akun berbeda, umur >= 7 hari, dalam radius 50 m)"}
+                    </dd>
+                  </div>
+                  <div className="py-3">
+                    <dt className="text-muted">Alasan terbanyak</dt>
+                    <dd className="mt-1 font-semibold text-navy tabular">
+                      {topMismatch
+                        ? `${formatMismatchReason(topMismatch.reason)} (${topMismatch.count})`
+                        : "Belum ada laporan tidak sesuai"}
+                    </dd>
+                  </div>
+                  <div className="py-3">
+                    <dt className="text-muted">Verifikasi sesuai</dt>
+                    <dd className="mt-1 font-semibold text-navy tabular">
+                      {project.sesuaiCount} penilaian
+                    </dd>
+                  </div>
+                  <div className="py-3">
+                    <dt className="text-muted">Akun baru (&lt; 7 hari)</dt>
+                    <dd className="mt-1 font-semibold text-navy tabular">
+                      {newAccountVoteCount} penilaian, tersimpan tetapi tidak dihitung
+                    </dd>
+                  </div>
+                </dl>
+
+                <p className="mt-2 border-t border-[#ECECE6] pt-4 text-[11.5px] leading-relaxed text-muted">
+                  Penilaian &apos;sesuai&apos; tidak membatalkan lencana merah, supaya tidak bisa ditutup dengan suara bayaran.
+                </p>
+              </div>
+
+              {/* Aerial Map Preview Card */}
               <div className="overflow-hidden rounded-xl border border-[#D5D5CD] bg-white shadow-[0_6px_24px_rgba(11,31,59,0.04)]">
                 <div className="relative h-[190px] w-full overflow-hidden bg-[#DFE9DB]">
                   <img

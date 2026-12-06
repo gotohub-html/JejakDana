@@ -334,7 +334,7 @@ export function ModerationClient({
           <span aria-hidden="true" className="mx-1.5 text-[#9AA3AE]">
             /
           </span>
-          <span className="font-semibold text-navy">Moderasi Laporan</span>
+          <span aria-current="page" className="font-semibold text-navy">Moderasi Laporan</span>
         </nav>
 
         <Link
@@ -346,25 +346,27 @@ export function ModerationClient({
         </Link>
       </div>
 
-      {/* Header */}
-      <div className="border-b border-[#D5D5CD] pb-6">
-        <h1 className="text-2xl font-bold tracking-tight text-navy md:text-[34px] md:leading-[1.15]">
+      <header className="bg-navy p-4 text-white sm:p-6">
+        <h1 className="text-2xl font-bold tracking-tight md:text-4xl">
           Moderasi Laporan Warga
         </h1>
-        <p className="mt-2.5 max-w-3xl text-sm leading-relaxed text-muted md:text-base">
-          Aturan moderasi terbuka: menyembunyikan foto buram, di luar konteks,
-          atau duplikat akan mengeluarkannya dari hitungan publik dan langsung
-          menghitung ulang status proyek. Setiap tindakan mencatat alasan resmi
-          dan dapat diterbitkan kembali kapan saja.
-        </p>
-      </div>
+        <details className="mt-2 max-w-3xl text-sm text-white/90">
+          <summary className="cursor-pointer font-semibold">Aturan moderasi</summary>
+          <p className="mt-2 leading-relaxed">
+            Aturan moderasi terbuka: menyembunyikan foto buram, di luar konteks,
+            atau duplikat akan mengeluarkannya dari hitungan publik dan langsung
+            menghitung ulang status proyek. Setiap tindakan mencatat alasan resmi
+            dan dapat diterbitkan kembali kapan saja.
+          </p>
+        </details>
+      </header>
 
       {/* Role Gate / Active Session Bar */}
       {!isAdmin ? (
         <div
           role="region"
           aria-label="Gerbang akses admin moderasi"
-          className="mt-6 flex flex-col justify-between gap-4 rounded-xl border border-[#EAD39C] bg-status-amber-bg p-5 sm:flex-row sm:items-center"
+          className="mt-3 flex flex-col justify-between gap-3 rounded-lg border border-[#EAD39C] bg-status-amber-bg p-5 sm:flex-row sm:items-center"
         >
           <div className="flex items-start gap-3">
             <ShieldCheck
@@ -404,7 +406,7 @@ export function ModerationClient({
           </div>
         </div>
       ) : (
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sage-border bg-sage px-4 py-3 text-xs font-semibold text-field-green-dark">
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface px-3 py-1 text-xs font-semibold text-muted">
           <div className="flex flex-wrap items-center gap-2">
             <span>
               Sesi aktif: {user.name} ({user.roleLabel})
@@ -425,43 +427,8 @@ export function ModerationClient({
         </div>
       )}
 
-      {/* 3 KPI Summary Cards */}
-      <div className="mt-6 grid gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-[#D5D5CD] bg-white p-5">
-          <p className="text-xs font-semibold text-muted">Total laporan warga</p>
-          <p className="font-kpi mt-2 text-3xl font-bold text-navy">
-            {counts.total}
-          </p>
-          <p className="mt-1 text-xs text-muted">
-            Seluruh laporan lapangan lintas proyek
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-sage-border bg-sage p-5">
-          <p className="text-xs font-semibold text-field-green-dark">
-            Status terbit
-          </p>
-          <p className="font-kpi mt-2 text-3xl font-bold text-navy">
-            {counts.published}
-          </p>
-          <p className="mt-1 text-xs text-field-green-dark">
-            Tampil pada halaman publik proyek
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-[#D5D5CD] bg-white p-5">
-          <p className="text-xs font-semibold text-muted">Disembunyikan</p>
-          <p className="font-kpi mt-2 text-3xl font-bold text-navy">
-            {counts.hidden}
-          </p>
-          <p className="mt-1 text-xs text-muted">
-            Dikeluarkan dari hitungan status merah
-          </p>
-        </div>
-      </div>
-
       {/* Compact Filter Toolbar */}
-      <div className="mt-6 space-y-3 rounded-xl border border-[#D5D5CD] bg-white p-4">
+      <div className="mt-3 space-y-3 border-b border-line bg-surface p-3 sm:p-4">
         <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
           {/* Status tabs */}
           <div className="flex flex-wrap gap-2">
@@ -601,7 +568,7 @@ export function ModerationClient({
           Tidak ada laporan warga yang sesuai dengan filter saat ini.
         </div>
       ) : (
-        <ul className="mt-6 space-y-4">
+        <ul className="divide-y divide-line border-b border-line">
           {filteredEntries.map((entry) => {
             const v = entry.verification;
             const p = entry.project;
@@ -614,10 +581,10 @@ export function ModerationClient({
             return (
               <li
                 key={v.id}
-                className={`rounded-xl border p-4 md:p-5 ${
+                className={`border-l-4 p-4 sm:p-5 ${
                   isHidden
-                    ? "border-[#D5D5CD] bg-[#ECECE6]"
-                    : "border-[#D5D5CD] bg-white"
+                    ? "border-l-line bg-canvas"
+                    : "border-l-field-green-dark bg-white"
                 }`}
               >
                 <div className="grid gap-5 lg:grid-cols-12">
@@ -627,7 +594,8 @@ export function ModerationClient({
                       <img
                         src={v.photoUrl}
                         alt={`Foto laporan ${v.userLabel} untuk ${p.code}`}
-                        className={`h-44 w-full object-cover ${
+                        loading="lazy"
+                        className={`h-32 w-full object-cover sm:h-44 ${
                           isHidden ? "opacity-70" : ""
                         }`}
                       />

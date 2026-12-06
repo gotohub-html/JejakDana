@@ -14,6 +14,7 @@ export function HeroArchitecturalOverlays() {
       {/* Top seam cascade aligned to 46% canvas-to-photo split on 40px grid */}
       <div
         aria-hidden="true"
+        data-motion="tiles"
         className="pointer-events-none absolute left-[46%] top-0 z-10 hidden lg:block"
       >
         {/* Row 0 (h-20 matching header height) */}
@@ -119,15 +120,14 @@ export function TreemapSectionEdgeBlocks() {
 export function TreemapPixelBlocks() {
   return (
     <>
-      {/* Top-left staircase peeking cleanly behind the Navy card on 40px grid */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -left-10 -top-10 z-0 hidden lg:block"
+        data-motion="tiles"
+        className="pointer-events-none absolute -left-7 -top-7 hidden lg:block"
       >
-        <div className="absolute left-0 top-0 h-10 w-20 bg-[#4E9A47]/45" />
-        <div className="absolute left-20 top-0 h-10 w-20 bg-[#6DB46F]/32" />
-        <div className="absolute left-0 top-10 h-10 w-10 bg-[#2F6E38]/35" />
-        <div className="absolute left-0 top-20 h-20 w-10 bg-[#B6D7B2]/45" />
+        <div className="absolute left-0 top-0 size-7 bg-field-green/55" />
+        <div className="absolute left-7 top-0 h-7 w-14 bg-field-green/28" />
+        <div className="absolute left-0 top-7 h-14 w-7 bg-field-green-dark/20" />
       </div>
 
       {/* Bottom-right framing blocks protruding cleanly behind the Treemap card */}
@@ -324,32 +324,6 @@ export function FooterPixelBlocks() {
       >
         <div className="absolute bottom-0 left-0 h-10 w-10 bg-[#DFE9DB]/75" />
         <div className="absolute bottom-10 left-0 h-10 w-10 bg-[#E8EFE5]/80" />
-      </div>
-    </>
-  );
-}
-
-export function PageCornerPixelBlocks() {
-  return (
-    <>
-      {/* Top-right compact 80x80 architectural corner cluster (xl+ only) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute right-0 top-0 z-0 hidden h-[80px] w-[80px] xl:block"
-      >
-        <div className="absolute right-0 top-0 h-10 w-10 bg-[#2F6E38]/55" />
-        <div className="absolute right-10 top-0 h-10 w-10 bg-[#4E9A47]/42" />
-        <div className="absolute right-0 top-10 h-10 w-10 bg-[#B6D7B2]/45" />
-      </div>
-
-      {/* Bottom-left 3-tile sage anchor */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 left-0 z-0 hidden lg:block"
-      >
-        <div className="absolute bottom-0 left-0 h-10 w-10 bg-[#DFE9DB]/85" />
-        <div className="absolute bottom-0 left-10 h-10 w-10 bg-[#E8EFE5]" />
-        <div className="absolute bottom-10 left-0 h-10 w-10 bg-[#CEDECA]/65" />
       </div>
     </>
   );

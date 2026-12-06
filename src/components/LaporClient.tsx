@@ -132,9 +132,9 @@ export function LaporClient({ project, origin }: LaporClientProps) {
   ] as const;
 
   return (
-    <div className="w-full space-y-6 px-5 sm:px-8 lg:px-16 xl:px-20 2xl:px-28">
+    <div className="mx-auto w-full max-w-[1320px] space-y-5 px-5 sm:px-8 lg:px-12">
       {/* Header & Breadcrumb Card */}
-      <div className="rounded-xl border border-[#D5D5CD] bg-white p-5 md:p-7">
+      <div className="border-b border-navy pb-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
             <nav
@@ -162,7 +162,7 @@ export function LaporClient({ project, origin }: LaporClientProps) {
               <span aria-hidden="true" className="mx-1.5 text-[#9AA3AE]">
                 /
               </span>
-              <span className="font-semibold text-navy">Draf LAPOR!</span>
+              <span aria-current="page" className="font-semibold text-navy">Draf LAPOR!</span>
             </nav>
 
             <Link
@@ -185,15 +185,11 @@ export function LaporClient({ project, origin }: LaporClientProps) {
           </div>
         </div>
 
-        <h1 className="mt-4 text-2xl font-bold tracking-tight text-navy md:text-3xl">
-          Siapkan Draf Pengaduan SP4N-LAPOR!
+        <h1 className="mt-4 text-3xl font-bold leading-tight tracking-tight text-navy md:text-5xl">
+          Draf Pengaduan
         </h1>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted md:text-base">
-          Draf di bawah disusun otomatis dari data anggaran, bukti progres
-          lapangan, dan verifikasi warga untuk proyek{" "}
-          <span className="font-semibold text-navy">{project.title}</span>.
-          Anda dapat menyunting isinya sebelum menyalin atau mengunduhnya untuk
-          dikirim ke kanal pengaduan resmi.
+          Sunting draf untuk <strong className="text-navy">{project.title}</strong> sebelum mengirimkannya ke SP4N-LAPOR!.
         </p>
 
         {project.badge !== "perlu_tindak_lanjut" ? (
@@ -211,97 +207,19 @@ export function LaporClient({ project, origin }: LaporClientProps) {
         ) : null}
       </div>
 
-      {/* 2-Column Balanced Layout */}
-      <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
-        {/* Left Column: Editable Draft + Localhost Warning + Compact Evidence Summary */}
-        <div className="space-y-6 lg:col-span-7">
-          <section className="rounded-xl border border-[#D5D5CD] bg-white p-5 md:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <label
-                htmlFor="lapor-draft-textarea"
-                className="text-base font-bold text-navy"
-              >
-                Isi Draf Pengaduan (Dapat Disunting)
-              </label>
-              <span className="text-xs font-medium text-muted tabular">
-                {draft.length.toLocaleString("id-ID")} karakter
-              </span>
-            </div>
-
-            {isLocalOrigin && draftStillHasLocalUrl ? (
-              <div
-                role="status"
-                className="mt-3 flex items-start gap-2.5 rounded-[8px] border border-[#EAD39C] bg-[#FDF3D7] px-3.5 py-2.5 text-xs text-navy"
-              >
-                <AlertTriangle
-                  size={15}
-                  aria-hidden="true"
-                  className="mt-0.5 shrink-0 text-[#92540C]"
-                />
-                <p className="leading-relaxed">
-                  Tautan bukti pada bagian bawah draf masih memakai alamat lokal (
-                  <span className="font-semibold">{origin}</span>). Saat aplikasi sudah terpasang di domain publik, ganti dengan URL publik agar petugas SP4N-LAPOR! dapat membukanya.
-                </p>
-              </div>
-            ) : null}
-
-            <textarea
-              id="lapor-draft-textarea"
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              rows={18}
-              className="mt-3 w-full rounded-[8px] border border-[#D5D5CD] bg-canvas p-4 text-sm leading-relaxed text-navy tabular focus:border-field-green focus:outline-none"
-            />
-
-            {copyError ? (
-              <p className="mt-2 text-xs font-medium text-status-red">
-                {copyError}
-              </p>
-            ) : null}
-          </section>
-
-          {/* Compact Evidence Summary */}
-          <section className="rounded-xl border border-[#D5D5CD] bg-white p-5 md:p-6">
-            <h2 className="text-base font-bold text-navy">
-              Ringkasan Bukti yang Disertakan
-            </h2>
-            <p className="mt-1 text-xs leading-relaxed text-muted">
-              Komponen data yang otomatis dirangkum ke dalam draf pengaduan di atas.
-            </p>
-
-            <ul className="mt-4 divide-y divide-[#D5D5CD]">
-              {evidenceItems.map((item) => (
-                <li key={item.label} className="py-2.5 first:pt-1 last:pb-0">
-                  <div className="flex items-start gap-2.5">
-                    <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[4px] bg-sage text-field-green-dark">
-                      <Check size={13} aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-navy">
-                        {item.label}
-                      </p>
-                      <p className="mt-0.5 break-words [overflow-wrap:anywhere] text-xs leading-relaxed text-muted tabular">
-                        {item.value}
-                      </p>
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
-
+      {/* Draf dan alat pengiriman */}
+      <div className="grid gap-4 lg:grid-cols-12 lg:items-start lg:gap-6">
         {/* Right Column: Sticky Action & Submission Guide Card */}
-        <aside className="lg:sticky lg:top-24 lg:col-span-5">
-          <section className="rounded-xl border border-[#CEDECA] bg-white p-5 shadow-[0_8px_24px_rgba(11,31,59,0.05)] md:p-6">
+        <aside className="min-w-0 lg:sticky lg:top-24 lg:col-span-4 lg:col-start-9 lg:row-start-1">
+          <section className="border-y border-sage-border bg-sage p-4 md:p-5">
             <h2 className="text-base font-bold text-navy">
-              Kirim ke SP4N-LAPOR!
+              Siapkan dan kirim
             </h2>
-            <p className="mt-1 text-xs leading-relaxed text-muted">
+            <p className="mt-1 hidden text-xs leading-relaxed text-muted lg:block">
               Salin atau unduh berkas draf, lalu tempelkan pada formulir pengaduan resmi pemerintah.
             </p>
 
-            <div className="mt-4 space-y-2.5">
+            <div className="mt-3 grid gap-2">
               <button
                 type="button"
                 onClick={handleCopy}
@@ -357,10 +275,8 @@ export function LaporClient({ project, origin }: LaporClientProps) {
               </a>
             </div>
 
-            <div className="mt-6 border-t border-[#D5D5CD] pt-5">
-              <h3 className="text-xs font-bold tracking-wide text-navy">
-                3 Langkah Cara Kirim ke SP4N-LAPOR!
-              </h3>
+            <details className="mt-3 border-t border-sage-border pt-3">
+              <summary className="cursor-pointer text-sm font-bold text-navy">Cara mengirim draf</summary>
               <ol className="mt-3 space-y-3">
                 {submissionSteps.map((text, index) => (
                   <li key={text} className="flex items-start gap-3">
@@ -373,9 +289,88 @@ export function LaporClient({ project, origin }: LaporClientProps) {
                   </li>
                 ))}
               </ol>
-            </div>
+            </details>
           </section>
         </aside>
+
+        {/* Left Column: Editable Draft + Localhost Warning + Compact Evidence Summary */}
+        <div className="min-w-0 space-y-5 lg:col-span-8 lg:col-start-1 lg:row-start-1">
+          <section className="border border-line border-t-4 border-t-field-green-dark bg-white px-4 py-5 shadow-sm sm:px-8 sm:py-6">
+            <p className="mb-2 text-xs font-bold text-field-green-dark tabular">SP4N-LAPOR! · {project.code}</p>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+              <label
+                htmlFor="lapor-draft-textarea"
+                className="text-base font-bold text-navy"
+              >
+                Isi draf
+              </label>
+              <span className="text-xs font-medium text-muted tabular">
+                {draft.length.toLocaleString("id-ID")} karakter
+              </span>
+            </div>
+
+            {isLocalOrigin && draftStillHasLocalUrl ? (
+              <div
+                role="status"
+                className="mt-3 flex items-start gap-2.5 rounded-[8px] border border-[#EAD39C] bg-[#FDF3D7] px-3.5 py-2.5 text-xs text-navy"
+              >
+                <AlertTriangle
+                  size={15}
+                  aria-hidden="true"
+                  className="mt-0.5 shrink-0 text-[#92540C]"
+                />
+                <p className="leading-relaxed">
+                  Tautan bukti memakai alamat lokal. Ganti dengan URL publik sebelum mengirim draf.
+                </p>
+              </div>
+            ) : null}
+
+            <textarea
+              id="lapor-draft-textarea"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              rows={18}
+              className="mt-3 w-full resize-y border border-line bg-surface p-3 text-base leading-relaxed text-navy tabular focus-visible:outline-field-green-dark sm:p-5"
+            />
+
+            {copyError ? (
+              <p className="mt-2 text-xs font-medium text-status-red">
+                {copyError}
+              </p>
+            ) : null}
+          </section>
+
+          {/* Compact Evidence Summary */}
+          <section className="rounded-xl border border-[#D5D5CD] bg-white p-5 md:p-6">
+            <h2 className="text-base font-bold text-navy">
+              Ringkasan Bukti yang Disertakan
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-muted">
+              Komponen data yang otomatis dirangkum ke dalam draf pengaduan di atas.
+            </p>
+
+            <ul className="mt-4 divide-y divide-[#D5D5CD]">
+              {evidenceItems.map((item) => (
+                <li key={item.label} className="py-2.5 first:pt-1 last:pb-0">
+                  <div className="flex items-start gap-2.5">
+                    <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[4px] bg-sage text-field-green-dark">
+                      <Check size={13} aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-navy">
+                        {item.label}
+                      </p>
+                      <p className="mt-0.5 break-words [overflow-wrap:anywhere] text-xs leading-relaxed text-muted tabular">
+                        {item.value}
+                      </p>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+
       </div>
     </div>
   );

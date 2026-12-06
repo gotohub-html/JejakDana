@@ -12,18 +12,20 @@ import {
   RotateCcw,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   formatCompactMillion,
   type BadgeKind,
   type ComputedProject,
+  type VillageField,
 } from "@/lib/types";
 import { MapPixelBlocks } from "./PixelBlocks";
 import { StatusBadge } from "./StatusBadge";
 
 interface VillageMapProps {
   readonly projects: readonly ComputedProject[];
-  readonly badgeCounts: Record<BadgeKind, number>;
+  readonly activeField?: VillageField;
+  readonly onResetField: () => void;
   readonly onJumpToStatus?: (status: BadgeKind | "semua") => void;
 }
 
@@ -74,7 +76,8 @@ function ProjectPopupCard({
   readonly project: ComputedProject;
   readonly onClose: () => void;
 }) {
-  const physicalPct = project.latestProgressPct ?? 0;
+  const physicalPct = project.latestProgressPct;
+  const distanceM = project.latestPhoto?.distanceM;
   const highGap = (project.gapPoints ?? 0) > 20;
 
   return (
@@ -92,7 +95,7 @@ function ProjectPopupCard({
         <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-[#EAEAE3]">
           <Image
             src={project.latestPhoto?.photoUrl ?? project.heroImage}
-            alt={project.title}
+            alt={project.latestPhoto ? project.title : ""}
             fill
             className="object-cover"
           />
@@ -101,14 +104,14 @@ function ProjectPopupCard({
           <div className="flex flex-wrap items-center gap-1.5">
             <StatusBadge badge={project.badge} compact />
           </div>
-          <p className="mt-1.5 truncate text-[15px] font-bold leading-snug text-navy">
+          <p className="mt-1.5 wrap-break-word text-[15px] font-bold leading-snug text-navy">
             {project.title}
           </p>
           <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[#576271] tabular">
             <MapPin size={11} className="shrink-0" aria-hidden="true" />
             <span className="truncate">
               {project.code}, Pagu {formatCompactMillion(project.budgetMillion)}{" "}
-              (± {project.latestPhoto?.distanceM ?? 12} m)
+              {distanceM != null ? `(± ${distanceM} m)` : null}
             </span>
           </p>
         </div>
@@ -119,7 +122,7 @@ function ProjectPopupCard({
         <div className="flex items-center justify-between text-[11px] font-semibold tabular">
           <span className="text-navy">Cair {project.disbursedPct}%</span>
           <span className={highGap ? "text-[#B82323]" : "text-[#256B28]"}>
-            Fisik {physicalPct}%
+            Fisik {physicalPct == null ? "belum dilaporkan" : `${physicalPct}%`}
           </span>
         </div>
         <div className="mt-1.5 space-y-1">
@@ -129,14 +132,16 @@ function ProjectPopupCard({
               style={{ width: `${project.disbursedPct}%` }}
             />
           </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#DCE4D9]">
-            <div
-              className={`h-full rounded-full ${
-                highGap ? "bg-[#B82323]" : "bg-[#4E9A47]"
-              }`}
-              style={{ width: `${physicalPct}%` }}
-            />
-          </div>
+          {physicalPct != null ? (
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#DCE4D9]">
+              <div
+                className={`h-full rounded-full ${
+                  highGap ? "bg-status-red" : "bg-field-green"
+                }`}
+                style={{ width: `${physicalPct}%` }}
+              />
+            </div>
+          ) : null}
         </div>
       </div>
 
@@ -308,14 +313,14 @@ function InteractiveMapCanvas({
       {/* Base map image layer (z-0, transformed with zoom/pan) */}
       <div
         className={`relative z-0 h-full w-full ${
-          isDragging ? "" : "transition-transform duration-200 ease-out"
+          isDragging ? "" : "motion-safe:transition-transform duration-200 ease-out"
         }`}
         style={{
           transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
         }}
       >
         <Image
-          src="/images/map-village.png"
+          src="/images/map-village.webp"
           alt="Peta udara wilayah Desa Contoh Makmur beserta titik proyek APBDes 2026"
           fill
           priority={false}
@@ -330,7 +335,7 @@ function InteractiveMapCanvas({
         <>
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-0 z-10 hidden w-[38%] bg-gradient-to-r from-[#F1F1EC] via-[#F1F1EC]/85 to-transparent lg:block"
+            className="pointer-events-none absolute inset-y-0 left-0 z-10 hidden w-10 bg-gradient-to-r from-[#F1F1EC] to-transparent lg:block"
           />
           <div
             aria-hidden="true"
@@ -342,7 +347,7 @@ function InteractiveMapCanvas({
       {/* Pins layer (z-20, transformed in lockstep with map image, above top/left fade) */}
       <div
         className={`pointer-events-none absolute inset-0 z-20 ${
-          isDragging ? "" : "transition-transform duration-200 ease-out"
+          isDragging ? "" : "motion-safe:transition-transform duration-200 ease-out"
         }`}
         style={{
           transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
@@ -357,11 +362,12 @@ function InteractiveMapCanvas({
               type="button"
               onClick={() => onSelectCode(project.code)}
               aria-label={`Pilih proyek ${project.code} ${project.title}`}
+              aria-pressed={isSelected}
               style={{
                 left: `${project.mapX}%`,
                 top: `${project.mapY}%`,
               }}
-              className={`pointer-events-auto group absolute -translate-x-1/2 -translate-y-full focus-visible:outline-none ${
+              className={`pointer-events-auto group absolute -translate-x-1/2 -translate-y-full focus-visible:z-40 focus-visible:outline-white ${
                 isSelected ? "z-30" : "z-20"
               }`}
             >
@@ -385,7 +391,7 @@ function InteractiveMapCanvas({
                   viewBox="0 0 32 38"
                   fill="none"
                   aria-hidden="true"
-                  className="drop-shadow-[0_6px_12px_rgba(11,31,59,0.28)] transition-transform group-hover:scale-105"
+                  className="max-sm:h-8 drop-shadow-[0_6px_12px_rgba(11,31,59,0.28)] motion-safe:transition-transform motion-safe:group-hover:scale-105"
                 >
                   <path
                     d="M16 1C7.716 1 1 7.716 1 16C1 26.2 16 37 16 37C16 37 31 26.2 31 16C31 7.716 24.284 1 16 1Z"
@@ -426,7 +432,7 @@ function InteractiveMapCanvas({
                     />
                   )}
                 </svg>
-                <span className="mt-0.5 rounded bg-[#0B1F3B]/85 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white shadow-xs tabular">
+                <span className={`absolute top-full mt-0.5 whitespace-nowrap rounded bg-navy px-1.5 py-0.5 text-xs font-bold leading-none text-white tabular ${isSelected ? "" : "hidden group-focus-visible:block md:block"}`}>
                   {project.code}
                 </span>
               </span>
@@ -436,7 +442,7 @@ function InteractiveMapCanvas({
       </div>
 
       {/* Unscaled docked popup card in top-right corner on md+ (z-30) */}
-      {selected ? (
+      {selected && !showFeather ? (
         <div className="pointer-events-auto absolute right-4 top-4 z-30 hidden w-[340px] md:block lg:w-[376px]">
           <ProjectPopupCard
             project={selected}
@@ -498,76 +504,63 @@ function InteractiveMapCanvas({
 
 export function VillageMap({
   projects,
-  badgeCounts,
+  activeField,
+  onResetField,
   onJumpToStatus,
 }: VillageMapProps) {
-  const projects2026 = useMemo(
-    () => projects.filter((p) => p.fiscalYear === 2026),
-    [projects],
-  );
+  const projects2026 = projects.filter((project) => project.fiscalYear === 2026);
+  const fieldProjects = activeField
+    ? projects2026.filter((project) => project.field === activeField.key)
+    : projects2026;
   const [statusFilter, setStatusFilter] = useState<BadgeKind | "semua">(
     "semua",
   );
   const [selectedCode, setSelectedCode] = useState<string | null>(
-    projects2026[0]?.code ?? "CM-01",
+    projects2026[0]?.code ?? null,
   );
   const [mapFailed, setMapFailed] = useState<boolean>(false);
   const [fullscreenOpen, setFullscreenOpen] = useState<boolean>(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
-  const visibleProjects = useMemo(() => {
-    if (statusFilter === "semua") {
-      return projects2026;
-    }
-    return projects2026.filter((p) => p.badge === statusFilter);
-  }, [projects2026, statusFilter]);
-
-  useEffect(() => {
-    if (visibleProjects.length === 0) {
-      setSelectedCode(null);
-      return;
-    }
-    if (
-      selectedCode !== null &&
-      !visibleProjects.some((p) => p.code === selectedCode)
-    ) {
-      setSelectedCode(visibleProjects[0]?.code ?? null);
-    }
-  }, [visibleProjects, selectedCode]);
+  const badgeCounts: Record<BadgeKind, number> = {
+    terverifikasi_lokasi: 0,
+    perlu_dicek: 0,
+    perlu_tindak_lanjut: 0,
+    belum_ada_bukti: 0,
+  };
+  for (const project of fieldProjects) {
+    badgeCounts[project.badge] += 1;
+  }
+  const visibleProjects = statusFilter === "semua"
+    ? fieldProjects
+    : fieldProjects.filter((project) => project.badge === statusFilter);
+  const selected = selectedCode === null
+    ? null
+    : (visibleProjects.find((project) => project.code === selectedCode) ??
+      visibleProjects[0] ??
+      null);
 
   useEffect(() => {
     if (!fullscreenOpen) {
       return;
     }
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) {
+      dialog.showModal();
+    }
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setFullscreenOpen(false);
-      }
-    }
-    document.addEventListener("keydown", handleKeyDown);
     return () => {
       document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", handleKeyDown);
     };
   }, [fullscreenOpen]);
 
-  const selected = selectedCode
-    ? (visibleProjects.find((p) => p.code === selectedCode) ?? null)
-    : null;
-
   function handleToggleStatus(badge: BadgeKind) {
-    setStatusFilter((prev) => {
-      const next = prev === badge ? "semua" : badge;
-      const pool =
-        next === "semua"
-          ? projects2026
-          : projects2026.filter((p) => p.badge === next);
-      if (pool.length > 0 && (!selectedCode || !pool.some((p) => p.code === selectedCode))) {
-        setSelectedCode(pool[0]?.code ?? null);
-      }
-      return next;
-    });
+    const next = statusFilter === badge ? "semua" : badge;
+    setStatusFilter(next);
+    if (selectedCode === null) {
+      setSelectedCode(fieldProjects.find((project) => next === "semua" || project.badge === next)?.code ?? null);
+    }
   }
 
   function handleJumpToList() {
@@ -576,7 +569,7 @@ export function VillageMap({
     }
     const target = document.getElementById("daftar-proyek");
     if (target) {
-      target.scrollIntoView({ behavior: "smooth", block: "start" });
+      target.scrollIntoView({ block: "start" });
     }
   }
 
@@ -584,10 +577,9 @@ export function VillageMap({
     <>
       <section
         id="peta-desa"
-        className="relative grid w-full scroll-mt-24 overflow-hidden bg-[#F1F1EC] lg:block lg:min-h-[580px]"
+        className="relative grid w-full overflow-hidden bg-[#F1F1EC] lg:block lg:min-h-[580px]"
       >
-        {/* Map canvas (row 2 on mobile, full-bleed right 74% on desktop) */}
-        <div className="relative row-start-2 h-[280px] w-full overflow-hidden sm:h-[460px] lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[74%]">
+        <div className="relative row-start-2 h-[280px] w-full overflow-hidden sm:h-[460px] lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[60%]">
           <InteractiveMapCanvas
             projects={visibleProjects}
             selected={selected}
@@ -601,7 +593,7 @@ export function VillageMap({
 
         {/* Mobile docked selected project card (< md) */}
         {selected ? (
-          <div className="row-start-3 mx-5 mt-3 sm:mx-8 md:hidden">
+          <div className="row-start-3 mx-5 mt-3 sm:mx-8 lg:hidden">
             <ProjectPopupCard
               project={selected}
               onClose={() => setSelectedCode(null)}
@@ -609,15 +601,15 @@ export function VillageMap({
           </div>
         ) : null}
 
-        {/* Left content column + floating bottom-left summary card */}
-        <div className="pointer-events-none relative z-20 contents lg:flex lg:min-h-[580px] lg:w-full lg:flex-col lg:justify-between lg:px-16 lg:py-20 xl:px-20 2xl:px-28">
-          <div className="pointer-events-auto row-start-1 mx-5 mb-5 mt-11 max-w-[440px] sm:mx-8 lg:m-0 lg:max-w-[420px]">
+        {/* Map heading and filter controls */}
+        <div className="pointer-events-none relative z-20 contents lg:flex lg:min-h-[580px] lg:w-full lg:flex-col lg:justify-between lg:px-16 lg:py-14 xl:px-20 2xl:px-28">
+          <div className="pointer-events-auto row-start-1 mx-5 mb-5 mt-11 max-w-[440px] sm:mx-8 lg:m-0 lg:max-w-[min(31vw,480px)]">
             <h2 className="text-3xl font-bold leading-[1.1] tracking-[-0.025em] text-navy sm:text-4xl lg:text-[42px]">
               Lihat di mana uang itu menjadi proyek.
             </h2>
             <p className="mt-5 text-[15px] leading-relaxed text-[#4F5A69]">
-              Jelajahi lokasi {projects2026.length} proyek Desa Contoh Makmur
-              secara interaktif dan klik status di bawah untuk menyaring pin.
+              Pilih pin untuk membuka bukti proyek. Gunakan status di bawah
+              untuk menyaring lokasi.
             </p>
             <button
               type="button"
@@ -629,49 +621,25 @@ export function VillageMap({
             </button>
           </div>
 
-          {/* Bottom-left floating white summary & interactive filter card */}
-          <div className="pointer-events-auto row-start-4 mx-5 mb-11 mt-4 w-auto rounded-2xl border border-[#D5D5CD] bg-white p-4 shadow-[0_14px_34px_rgba(11,31,59,0.10)] sm:mx-8 sm:w-fit sm:px-5 sm:py-4 lg:m-0">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b border-[#D5D5CD]/70 pb-2.5">
-              <span className="text-[11px] font-bold uppercase tracking-wide text-[#576271]">
-                Keterangan Pin Peta
-              </span>
-              <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px] font-medium text-navy">
-                {STATUS_FILTER_OPTIONS.map((item) => (
-                  <span
-                    key={item.badge}
-                    className="inline-flex items-center gap-1.5"
-                  >
-                    <span
-                      className="h-2 w-2 rounded-full"
-                      style={{ backgroundColor: item.dotColor }}
-                    />
-                    <span>{item.label}</span>
-                  </span>
-                ))}
-              </div>
+          {selected && (
+            <div className="pointer-events-auto mt-6 hidden w-[min(31vw,480px)] lg:block">
+              <ProjectPopupCard project={selected} onClose={() => setSelectedCode(null)} />
+            </div>
+          )}
+
+          <div className="pointer-events-auto row-start-4 mx-5 mb-11 mt-4 w-auto rounded-xl border border-line bg-white p-4 sm:mx-8 sm:px-5 lg:mx-0 lg:mb-0 lg:mt-8 lg:w-[min(31vw,480px)]">
+            <div className="mb-3 border-b border-line pb-2.5">
+              <p role="status" className="text-sm font-semibold text-navy tabular">
+                {visibleProjects.length === 0
+                  ? "Tidak ada proyek untuk filter ini"
+                  : `${visibleProjects.length} dari ${fieldProjects.length} proyek di peta`}
+              </p>
+              <p className="mt-1 text-xs text-muted">
+                {activeField?.label ?? "Semua bidang"} · TA 2026
+              </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 sm:gap-5">
-              <div>
-                <p className="text-[11px] font-medium text-[#576271]">
-                  Total Proyek Desa
-                </p>
-                <div className="mt-1 flex items-baseline gap-2">
-                  <span className="font-kpi text-2xl font-bold leading-none text-navy tabular">
-                    {projects2026.length}
-                  </span>
-                  <span className="text-[11px] font-bold text-[#256B28]">
-                    TA 2026
-                  </span>
-                </div>
-              </div>
-
-              <span
-                aria-hidden="true"
-                className="hidden h-10 w-px bg-[#E5E5DD] sm:block"
-              />
-
-              <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-2.5">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
                 {STATUS_FILTER_OPTIONS.map((item) => {
                   const isActive = statusFilter === item.badge;
                   return (
@@ -680,7 +648,7 @@ export function VillageMap({
                       type="button"
                       aria-pressed={isActive}
                       onClick={() => handleToggleStatus(item.badge)}
-                      className={`rounded-xl px-3 py-2 text-left transition-all ${
+                      className={`min-h-11 rounded-lg px-3 py-2 text-left transition-colors ${
                         isActive
                           ? "bg-[#EEF3EC] ring-2 ring-[#0B1F3B]"
                           : "bg-[#F4F6F3]/60 hover:bg-[#EEF3EC]"
@@ -691,7 +659,7 @@ export function VillageMap({
                           className="h-2 w-2 shrink-0 rounded-full"
                           style={{ backgroundColor: item.dotColor }}
                         />
-                        <span className="whitespace-nowrap">{item.label}</span>
+                        <span>{item.label}</span>
                       </span>
                       <span className="font-kpi mt-1 block text-lg font-bold leading-none text-navy tabular">
                         {badgeCounts[item.badge]}
@@ -699,17 +667,19 @@ export function VillageMap({
                     </button>
                   );
                 })}
-              </div>
             </div>
 
-            {statusFilter !== "semua" ? (
+            {statusFilter !== "semua" || activeField ? (
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#E5EAE2] pt-3">
                 <button
                   type="button"
-                  onClick={() => setStatusFilter("semua")}
+                  onClick={() => {
+                    setStatusFilter("semua");
+                    onResetField();
+                  }}
                   className="rounded-full border border-[#CEDECA] bg-[#EEF3EC] px-3 py-1 text-xs font-semibold text-navy transition-colors hover:bg-[#DFE9DB]"
                 >
-                  Tampilkan semua ({projects2026.length})
+                  Reset filter peta
                 </button>
                 <button
                   type="button"
@@ -728,16 +698,17 @@ export function VillageMap({
 
       {/* Fullscreen Interactive Map Modal */}
       {fullscreenOpen ? (
-        <div
-          role="dialog"
-          aria-modal="true"
+        <dialog
+          data-lenis-prevent
+          ref={dialogRef}
           aria-label="Peta lengkap proyek Desa Contoh Makmur"
+          onClose={() => setFullscreenOpen(false)}
           onClick={(event) => {
             if (event.target === event.currentTarget) {
-              setFullscreenOpen(false);
+              event.currentTarget.close();
             }
           }}
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0B1F3B]/75 p-3 backdrop-blur-sm sm:p-6"
+          className="fixed inset-0 m-auto max-h-none max-w-none overflow-visible bg-transparent p-0 backdrop:bg-navy/75"
         >
           <div className="flex h-[84vh] w-[92vw] max-w-[1440px] flex-col overflow-hidden rounded-2xl border border-[#D5D5CD] bg-[#F4F6F3] shadow-2xl">
             {/* Modal Top Bar */}
@@ -746,15 +717,16 @@ export function VillageMap({
                 <h3 className="text-base font-bold text-navy sm:text-lg">
                   Peta Lengkap Proyek APBDes 2026
                 </h3>
-                <p className="text-xs text-[#576271] tabular">
-                  Menampilkan {visibleProjects.length} dari{" "}
-                  {projects2026.length} proyek Desa Contoh Makmur
+                <p role="status" className="text-xs text-muted tabular">
+                  {visibleProjects.length} dari {fieldProjects.length} proyek
+                  {" · "}{activeField?.label ?? "Semua bidang"}
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  aria-pressed={statusFilter === "semua"}
                   onClick={() => setStatusFilter("semua")}
                   className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
                     statusFilter === "semua"
@@ -762,7 +734,7 @@ export function VillageMap({
                       : "border-[#D8E1D5] bg-[#F4F6F3] text-navy hover:bg-[#EEF3EC]"
                   }`}
                 >
-                  Semua ({projects2026.length})
+                  Semua status ({fieldProjects.length})
                 </button>
                 {STATUS_FILTER_OPTIONS.map((item) => {
                   const active = statusFilter === item.badge;
@@ -770,6 +742,7 @@ export function VillageMap({
                     <button
                       key={item.badge}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => handleToggleStatus(item.badge)}
                       className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
                         active
@@ -790,7 +763,7 @@ export function VillageMap({
                 <button
                   type="button"
                   aria-label="Tutup peta lengkap"
-                  onClick={() => setFullscreenOpen(false)}
+                  onClick={() => dialogRef.current?.close()}
                   className="ml-1 inline-flex items-center gap-1.5 rounded-[8px] border border-[#D5D5CD] bg-white px-3 py-1.5 text-xs font-semibold text-navy transition-colors hover:bg-[#FDE8E8] hover:text-[#B82323]"
                 >
                   <X size={14} aria-hidden="true" />
@@ -822,7 +795,7 @@ export function VillageMap({
               </div>
             ) : null}
           </div>
-        </div>
+        </dialog>
       ) : null}
     </>
   );

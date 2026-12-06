@@ -1,12 +1,15 @@
 import { notFound } from "next/navigation";
 import { BrandHeader } from "@/components/BrandHeader";
 import { Footer } from "@/components/Footer";
-import { PageCornerPixelBlocks } from "@/components/PixelBlocks";
 import { VerificationWizardClient } from "@/components/VerificationWizardClient";
 import { getSessionUser } from "@/lib/auth";
 import { getProjectSnapshot } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
+export async function generateMetadata({ params }: { params: Promise<{ code: string }> }) {
+  const { code } = await params;
+  return { title: `Verifikasi Lapangan ${code} | JejakDana` };
+}
 
 export default async function ProjectCheckPage({
   params,
@@ -27,7 +30,6 @@ export default async function ProjectCheckPage({
     <div className="flex min-h-screen flex-col bg-canvas text-navy">
       <BrandHeader initialUser={sessionUser} />
       <main className="relative flex-1 overflow-x-clip">
-        <PageCornerPixelBlocks />
         <div className="relative z-20">
           <VerificationWizardClient
             project={project}

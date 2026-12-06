@@ -694,18 +694,15 @@ export function OfficialPanelClient({
         <span aria-hidden="true" className="mx-1.5 text-[#9AA3AE]">
           /
         </span>
-        <span className="font-semibold text-navy">Panel Perangkat Desa</span>
+        <span aria-current="page" className="font-semibold text-navy">Panel Perangkat Desa</span>
       </nav>
 
-      {/* Header */}
-      <div className="border-b border-line pb-6">
+      <div className="border-l-4 border-field-green-dark pl-4">
         <h1 className="text-2xl font-bold tracking-tight text-navy md:text-[34px] md:leading-[1.15]">
-          Panel Pengelolaan Perangkat Desa
+          Panel Perangkat Desa
         </h1>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted md:text-base">
-          Unggah foto progres lapangan dalam radius 50 meter, catat realisasi
-          termin pencairan anggaran, dan terbitkan hak jawab resmi atas masukan
-          warga Desa Contoh Makmur.
+          Kelola bukti progres, pencairan, dan hak jawab untuk proyek yang dipilih.
         </p>
       </div>
 
@@ -714,7 +711,7 @@ export function OfficialPanelClient({
         <div
           role="region"
           aria-label="Gerbang akses perangkat desa"
-          className="mt-6 flex flex-col justify-between gap-4 rounded-xl border border-[#EAD39C] bg-status-amber-bg p-5 sm:flex-row sm:items-center"
+          className="mt-3 flex flex-col justify-between gap-3 rounded-lg border border-[#EAD39C] bg-status-amber-bg p-5 sm:flex-row sm:items-center"
         >
           <div className="flex items-start gap-3">
             <ShieldAlert
@@ -754,7 +751,7 @@ export function OfficialPanelClient({
           </div>
         </div>
       ) : (
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sage-border bg-sage px-4 py-3 text-xs font-semibold text-field-green-dark">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-muted">
           <div className="flex flex-wrap items-center gap-2">
             <span>
               Sesi aktif: {user.name} ({user.roleLabel})
@@ -775,62 +772,10 @@ export function OfficialPanelClient({
         </div>
       )}
 
-      {/* 3 Top-level Tabs */}
-      <div
-        role="tablist"
-        aria-label="Menu pengelolaan perangkat desa"
-        className="mt-6 flex flex-wrap gap-2 border-b border-[#D5D5CD] pb-4"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "progres"}
-          onClick={() => handleTabChange("progres")}
-          className={`inline-flex items-center gap-2 rounded-[8px] border px-4 py-2.5 text-sm font-semibold transition-colors ${
-            activeTab === "progres"
-              ? "border-navy bg-navy text-white"
-              : "border-[#D5D5CD] bg-white text-navy hover:bg-sage"
-          }`}
-        >
-          <Camera size={16} />
-          <span>Unggah Progres Lapangan</span>
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "pencairan"}
-          onClick={() => handleTabChange("pencairan")}
-          className={`inline-flex items-center gap-2 rounded-[8px] border px-4 py-2.5 text-sm font-semibold transition-colors ${
-            activeTab === "pencairan"
-              ? "border-navy bg-navy text-white"
-              : "border-[#D5D5CD] bg-white text-navy hover:bg-sage"
-          }`}
-        >
-          <ClipboardCheck size={16} />
-          <span>Termin Pencairan</span>
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "hak_jawab"}
-          onClick={() => handleTabChange("hak_jawab")}
-          className={`inline-flex items-center gap-2 rounded-[8px] border px-4 py-2.5 text-sm font-semibold transition-colors ${
-            activeTab === "hak_jawab"
-              ? "border-navy bg-navy text-white"
-              : "border-[#D5D5CD] bg-white text-navy hover:bg-sage"
-          }`}
-        >
-          <MessageSquareText size={16} />
-          <span>Hak Jawab Resmi</span>
-        </button>
-      </div>
-
       {/* Unified Compact Project Selector Bar (persists across all 3 tabs) */}
-      <div className="mt-6 rounded-xl border border-[#D5D5CD] bg-white p-4 md:p-5">
+      <div className="relative mt-4 border border-sage-border bg-sage p-4 sm:p-5 md:p-6">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-          {/* Left: Selected project summary */}
+          <div aria-hidden="true" className="pointer-events-none absolute right-0 top-0 flex"><span className="size-4 bg-field-green" /><span className="size-4 bg-field-green-dark" /></div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-[4px] bg-navy px-2 py-0.5 text-xs font-bold text-white tabular">
@@ -851,7 +796,7 @@ export function OfficialPanelClient({
                 </span>
               ) : null}
             </div>
-            <h2 className="mt-2 truncate text-lg font-bold text-navy">
+            <h2 className="mt-2 break-words text-2xl font-bold leading-tight tracking-tight text-navy sm:text-3xl">
               {selectedProject.title}
             </h2>
             <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted tabular">
@@ -861,7 +806,7 @@ export function OfficialPanelClient({
                 Fisik{" "}
                 {selectedProject.latestProgressPct !== null
                   ? `${selectedProject.latestProgressPct}%`
-                  : "0%"}
+                  : "Belum dilaporkan"}
               </span>
               <span>
                 Selisih{" "}
@@ -880,7 +825,7 @@ export function OfficialPanelClient({
                 aria-expanded={pickerOpen}
                 aria-haspopup="listbox"
                 onClick={() => setPickerOpen((prev) => !prev)}
-                className="inline-flex items-center gap-2 rounded-[8px] border border-[#D5D5CD] bg-canvas px-3.5 py-2 text-xs font-semibold text-navy transition-colors hover:border-navy hover:bg-white"
+                className="inline-flex items-center gap-2 rounded-[8px] border border-[#D5D5CD] bg-canvas min-h-11 px-3.5 py-2 text-xs font-semibold text-navy transition-colors hover:border-navy hover:bg-white"
               >
                 <span>Ganti proyek ({projects.length})</span>
                 <ChevronDown
@@ -1007,6 +952,58 @@ export function OfficialPanelClient({
             </Link>
           </div>
         </div>
+      </div>
+
+      {/* 3 Top-level Tabs */}
+      <div
+        role="tablist"
+        aria-label="Menu pengelolaan perangkat desa"
+        className="grid grid-cols-3 gap-px border-x border-b border-sage-border bg-sage-border"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "progres"}
+          onClick={() => handleTabChange("progres")}
+          className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 px-2 py-2 text-center text-xs font-semibold transition-colors sm:flex-row sm:gap-2 sm:text-sm ${
+            activeTab === "progres"
+              ? "bg-navy text-white"
+              : "bg-surface text-navy hover:bg-sage"
+          }`}
+        >
+          <Camera size={16} />
+          <span>Unggah progres</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "pencairan"}
+          onClick={() => handleTabChange("pencairan")}
+          className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 px-2 py-2 text-center text-xs font-semibold transition-colors sm:flex-row sm:gap-2 sm:text-sm ${
+            activeTab === "pencairan"
+              ? "bg-navy text-white"
+              : "bg-surface text-navy hover:bg-sage"
+          }`}
+        >
+          <ClipboardCheck size={16} />
+          <span>Termin pencairan</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "hak_jawab"}
+          onClick={() => handleTabChange("hak_jawab")}
+          className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 px-2 py-2 text-center text-xs font-semibold transition-colors sm:flex-row sm:gap-2 sm:text-sm ${
+            activeTab === "hak_jawab"
+              ? "bg-navy text-white"
+              : "bg-surface text-navy hover:bg-sage"
+          }`}
+        >
+          <MessageSquareText size={16} />
+          <span>Hak jawab resmi</span>
+        </button>
       </div>
 
       {/* TAB 1: P1 - P6 */}

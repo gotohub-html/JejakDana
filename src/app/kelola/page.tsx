@@ -4,11 +4,11 @@ import {
   OfficialPanelClient,
   type OfficialPanelTab,
 } from "@/components/OfficialPanelClient";
-import { PageCornerPixelBlocks } from "@/components/PixelBlocks";
 import { getSessionUser } from "@/lib/auth";
 import { getVillageSnapshot } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Panel Perangkat Desa | JejakDana" };
 
 interface KelolaPageProps {
   readonly searchParams: Promise<{
@@ -45,7 +45,6 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
     <div className="flex min-h-screen flex-col bg-canvas text-navy">
       <BrandHeader initialUser={user} />
       <main className="relative flex-1 overflow-x-clip">
-        <PageCornerPixelBlocks />
         <div className="relative z-20">
           <OfficialPanelClient
             initialProjects={snapshot.projects}

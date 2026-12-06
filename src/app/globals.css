@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import "tailwindcss" source("../");
 
 @theme inline {
   --font-sans: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
@@ -29,10 +29,38 @@
 
 html {
   --home-gutter: clamp(3rem, 6vw, 8rem);
-  scroll-behavior: smooth;
-  scroll-padding-top: 6rem;
+  scroll-padding-top: 5rem;
   background-color: #f2f2ed;
   color: #0b1f3b;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.lenis) {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (max-width: 63.99rem) {
+  html {
+    scroll-padding-top: 4rem;
+  }
+
+  #daftar-proyek :is(input, select) {
+    min-height: 44px;
+    font-size: 1rem;
+  }
+
+  footer nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 body {

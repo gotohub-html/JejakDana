@@ -1,3 +1,4 @@
+import { BrandHeader } from "@/components/BrandHeader";
 import { Footer } from "@/components/Footer";
 import { HomeClient } from "@/components/HomeClient";
 import { getSessionUser } from "@/lib/auth";
@@ -11,8 +12,9 @@ export default async function HomePage() {
 
   return (
     <>
+      <BrandHeader initialUser={user} />
       <main>
-        <HomeClient snapshot={snapshot} initialUser={user} />
+        <HomeClient snapshot={snapshot} />
       </main>
       <Footer />
     </>

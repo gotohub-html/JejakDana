@@ -124,7 +124,7 @@ export function ProofSpotlightSection({
 
   const totalStepperCount = project.disbursements.length + 1;
   const stepperGridColsClass =
-    totalStepperCount === 3 ? "sm:grid-cols-3" : "sm:grid-cols-4";
+    totalStepperCount <= 2 ? "sm:grid-cols-2" : totalStepperCount === 3 ? "sm:grid-cols-3" : "sm:grid-cols-4";
 
   const verdictCard =
     project.badge === "perlu_tindak_lanjut"
@@ -132,8 +132,6 @@ export function ProofSpotlightSection({
           title: "Tidak Sesuai",
           accentText: "text-[#B82323]",
           accentBg: "bg-[#B82323]",
-          decorBg: "bg-[#FDE8E8]/85",
-          decorBgSoft: "bg-[#FDE8E8]/55",
           iconKind: "alert" as const,
           summary: `${project.validMismatchCount} dari ${project.totalPublishedVerifications} penilaian warga sah menyatakan tidak sesuai${mismatchDetail}${dateDetail}.`,
         }
@@ -142,8 +140,6 @@ export function ProofSpotlightSection({
             title: "Perlu Dicek",
             accentText: "text-[#92540C]",
             accentBg: "bg-[#D97706]",
-            decorBg: "bg-[#FDF3D7]/85",
-            decorBgSoft: "bg-[#FDF3D7]/55",
             iconKind: "alert" as const,
             summary:
               project.totalPublishedVerifications > 0
@@ -155,8 +151,6 @@ export function ProofSpotlightSection({
               title: "Sesuai Lapangan",
               accentText: "text-[#256B28]",
               accentBg: "bg-[#256B28]",
-              decorBg: "bg-[#DCEFD8]/85",
-              decorBgSoft: "bg-[#DCEFD8]/55",
               iconKind: "check" as const,
               summary: `${project.sesuaiCount} dari ${project.totalPublishedVerifications} penilaian warga menyatakan kondisi fisik sesuai${dateDetail}.`,
             }
@@ -164,8 +158,6 @@ export function ProofSpotlightSection({
               title: "Belum Ada Bukti",
               accentText: "text-[#475569]",
               accentBg: "bg-[#475569]",
-              decorBg: "bg-[#EAECEB]/85",
-              decorBgSoft: "bg-[#EAECEB]/55",
               iconKind: "dot" as const,
               summary:
                 "Belum ada laporan verifikasi warga yang diterbitkan pada proyek ini.",
@@ -174,7 +166,7 @@ export function ProofSpotlightSection({
   return (
     <section
       id="bukti-lapangan"
-      className="relative w-full scroll-mt-24 overflow-hidden border-t border-[#D5D5CD] bg-[#F2F2ED] py-14 sm:py-16 lg:py-24"
+      className="relative w-full overflow-hidden border-t border-[#D5D5CD] bg-[#F2F2ED] py-14 sm:py-16 lg:py-24"
     >
       {/* Subtle right-side surface tint & hairline extending to right viewport edge */}
       <div
@@ -208,10 +200,9 @@ export function ProofSpotlightSection({
 
           {/* Right 8 columns */}
           <div className="lg:col-span-8 lg:min-w-0">
-            {/* Project header + Soft Sage Total Anggaran card */}
-            <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-              <div className="flex items-center gap-4">
-                <div className="relative h-[82px] w-[128px] shrink-0 overflow-hidden rounded-xl bg-[#EAEAE3]">
+            <div className="grid gap-4 rounded-xl border border-line bg-surface p-4 2xl:grid-cols-[minmax(0,1fr)_auto] 2xl:items-center">
+              <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+                <div className="relative h-16 w-20 sm:h-20 sm:w-28 shrink-0 overflow-hidden rounded-xl bg-[#EAEAE3]">
                   <Image
                     src={mainPhotoUrl}
                     alt={project.title}
@@ -219,19 +210,19 @@ export function ProofSpotlightSection({
                     className="object-cover"
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h3 className="text-xl font-bold tracking-tight text-navy lg:text-[22px]">
                     {project.title}
                   </h3>
-                  <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[#576271] tabular">
-                    <MapPin size={12} aria-hidden="true" />
+                  <p className="mt-0.5 flex items-start gap-1.5 text-xs text-muted tabular">
+                    <MapPin size={12} aria-hidden="true" className="mt-0.5 shrink-0" />
                     <span>
                       {project.locationLabel}, {project.code}
                       {distanceM !== null ? ` (± ${distanceM} m)` : ""}
                     </span>
                   </p>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-[#DCEFD8] px-3 py-0.5 text-[11px] font-semibold text-[#256B28]">
+                    <span className="rounded-full border border-line bg-white px-2.5 py-0.5 text-xs font-medium text-muted">
                       {project.fieldLabel}
                     </span>
                     <StatusBadge badge={project.badge} compact />
@@ -240,27 +231,21 @@ export function ProofSpotlightSection({
               </div>
 
               <Link
-                href={`/proyek/${project.code}`}
-                className="group w-fit min-w-[210px] shrink-0 rounded-xl border border-[#D5D5CD] bg-[#DFE9DB] px-5 py-4 transition-colors hover:bg-[#D5E3CF]"
+                href={`/proyek/${project.code}#pencairan-progres`}
+                className="group flex min-h-11 min-w-0 items-center justify-between gap-2.5 border-t border-line pt-3 text-navy hover:text-field-green-dark 2xl:border-l 2xl:border-t-0 2xl:pl-5 2xl:pt-0"
               >
-                <p className="text-xs font-medium text-[#425243]">
-                  Total Anggaran
-                </p>
-                <div className="mt-1 flex items-center justify-between gap-3">
-                  <p className="font-kpi text-[22px] font-bold tracking-tight text-navy tabular">
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-muted">Total Anggaran</p>
+                  <p className="font-kpi mt-0.5 text-xl font-bold tracking-tight tabular sm:text-[22px]">
                     {formatFullRupiah(project.budgetMillion)}
                   </p>
-                  <ArrowUpRight
-                    size={16}
-                    aria-hidden="true"
-                    className="text-navy/80 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                  />
                 </div>
+                <ArrowUpRight size={16} aria-hidden="true" className="shrink-0 text-muted group-hover:text-field-green-dark" />
               </Link>
             </div>
 
             {/* Horizontal connecting line Stepper */}
-            <div className="relative mt-9">
+            <div className="relative mt-6 rounded-xl border border-line bg-surface p-4 sm:p-5">
               <div className={`grid grid-cols-2 gap-6 ${stepperGridColsClass} sm:gap-4`}>
                 {project.disbursements.map((stage) => {
                   const isPaid = stage.status === "cair";
@@ -268,15 +253,15 @@ export function ProofSpotlightSection({
                     <div key={stage.id} className="relative">
                       <div
                         aria-hidden="true"
-                        className="pointer-events-none absolute -right-4 left-6 top-3 hidden h-[1.5px] bg-[#0B1F3B]/75 sm:block"
+                        className={`pointer-events-none absolute -right-4 left-6 top-3 hidden h-px bg-line ${totalStepperCount <= 4 ? "sm:block" : ""}`}
                       />
                       <div className="flex items-center">
                         {isPaid ? (
-                          <span className="relative z-10 flex h-6 w-6 items-center justify-center rounded-full bg-[#3E8E3B] text-white">
+                          <span className="relative z-10 flex h-6 w-6 items-center justify-center rounded-full bg-field-green-dark text-white">
                             <Check size={13} strokeWidth={2.5} aria-hidden="true" />
                           </span>
                         ) : (
-                          <span className="relative z-10 flex h-6 w-6 items-center justify-center rounded-full bg-[#0B1F3B]" />
+                          <span className="relative z-10 flex h-6 w-6 items-center justify-center rounded-full border border-line bg-white" />
                         )}
                       </div>
                       <p className="mt-3 text-xs font-bold text-navy">
@@ -297,7 +282,7 @@ export function ProofSpotlightSection({
                 <div className="relative">
                   <div className="flex items-center">
                     <span
-                      className={`relative z-10 flex h-6 w-6 items-center justify-center rounded-full border-2 bg-[#F2F2ED] ${
+                      className={`relative z-10 flex h-6 w-6 items-center justify-center rounded-full border-2 bg-surface ${
                         highGap ? "border-[#B82323]" : "border-[#256B28]"
                       }`}
                     />
@@ -310,8 +295,8 @@ export function ProofSpotlightSection({
                       highGap ? "text-[#B82323]" : "text-[#256B28]"
                     }`}
                   >
-                    {project.latestProgressPct ?? 0}% (Selisih{" "}
-                    {project.gapPoints ?? 0})
+                    {project.latestProgressPct === null ? "Belum dilaporkan" : `${project.latestProgressPct}%`}
+                    {project.gapPoints !== null ? ` (Selisih ${project.gapPoints} poin)` : ""}
                   </p>
                   <p className="mt-0.5 text-[11px] text-[#576271] tabular">
                     {project.latestPhoto
@@ -328,8 +313,8 @@ export function ProofSpotlightSection({
                 <div className="flex items-center justify-between">
                   <h4 className="text-sm font-bold text-navy">Galeri Bukti</h4>
                   <Link
-                    href={`/proyek/${project.code}`}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy hover:text-field-green-dark"
+                    href={`/proyek/${project.code}#bukti-foto`}
+                    className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-navy hover:text-field-green-dark"
                   >
                     <span>Lihat Semua Foto</span>
                     <ArrowRight size={14} aria-hidden="true" />
@@ -337,7 +322,7 @@ export function ProofSpotlightSection({
                 </div>
 
                 <div className="mt-3 grid grid-cols-12 gap-3">
-                  <div className="relative col-span-12 h-[220px] overflow-hidden rounded-xl bg-[#EAEAE3] sm:col-span-8 sm:h-[250px]">
+                  <div data-motion="photo" className="relative col-span-12 h-[220px] overflow-hidden rounded-xl bg-[#EAEAE3] sm:col-span-8 sm:h-[250px]">
                     <Image
                       src={mainPhotoUrl}
                       alt={`Foto lokasi ${project.title}`}
@@ -372,15 +357,7 @@ export function ProofSpotlightSection({
 
               {/* Floating white Hasil Verifikasi card */}
               <div className="flex flex-col lg:col-span-4 lg:pt-8">
-                <div className="relative flex flex-1 flex-col justify-between overflow-hidden rounded-2xl border border-[#D5D5CD] bg-white p-5 shadow-[0_12px_32px_rgba(11,31,59,0.08)]">
-                  <div
-                    aria-hidden="true"
-                    className={`pointer-events-none absolute -bottom-7 -right-5 h-24 w-24 rounded-full ${verdictCard.decorBg}`}
-                  />
-                  <div
-                    aria-hidden="true"
-                    className={`pointer-events-none absolute -bottom-5 right-9 h-14 w-14 rounded-full ${verdictCard.decorBgSoft}`}
-                  />
+                <div className="flex flex-1 flex-col justify-between rounded-xl border border-line bg-surface p-5">
 
                   <div className="relative z-10">
                     <div className="flex items-center gap-2">
@@ -414,7 +391,7 @@ export function ProofSpotlightSection({
                   <div className="relative z-10 mt-6">
                     <Link
                       href={`/proyek/${project.code}#verifikasi-warga`}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-navy hover:text-field-green-dark"
+                      className="inline-flex min-h-11 items-center gap-1.5 text-xs font-bold text-navy hover:text-field-green-dark"
                     >
                       <span>Lihat Detail Verifikasi</span>
                       <ArrowRight size={14} aria-hidden="true" />
@@ -425,7 +402,7 @@ export function ProofSpotlightSection({
             </div>
 
             {/* Bottom Soft Gray Bar */}
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#D5D5CD] bg-[#EAEAE3]/85 px-5 py-4">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#D5D5CD] bg-surface px-4 py-4 sm:px-5">
               <div className="flex items-center gap-3.5">
                 <FileText
                   size={20}

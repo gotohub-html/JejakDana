@@ -118,13 +118,11 @@ export function BrandLogo({ dark = false }: { readonly dark?: boolean }) {
 interface AccountNavMenuProps {
   readonly user: DemoUser | null;
   readonly onSessionChange: (user: DemoUser | null) => void;
-  readonly heroTransparent?: boolean;
 }
 
-export function AccountNavMenu({
+function AccountNavMenu({
   user,
   onSessionChange,
-  heroTransparent = false,
 }: AccountNavMenuProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -212,11 +210,7 @@ export function AccountNavMenu({
           aria-expanded={open}
           aria-haspopup="menu"
           onClick={() => setOpen((prev) => !prev)}
-          className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
-            heroTransparent
-              ? "border-white/80 bg-white/90 text-[#0B1F3B] shadow-xs backdrop-blur-md hover:bg-white"
-              : "border-[#D5D5CD] bg-white text-[#0B1F3B] hover:bg-[#EEF3EC]"
-          }`}
+          className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-line bg-white px-3 text-xs font-semibold text-navy transition-colors hover:bg-sage"
         >
           <User size={14} aria-hidden="true" className="shrink-0 text-[#2F6E38]" />
           <span className="max-w-[128px] truncate">
@@ -239,11 +233,7 @@ export function AccountNavMenu({
           aria-expanded={open}
           aria-haspopup="menu"
           onClick={() => setOpen((prev) => !prev)}
-          className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap border font-semibold transition-colors ${
-            heroTransparent
-              ? "rounded-full border-white/80 bg-white/90 px-4 py-1.5 text-[13.5px] text-[#0B1F3B] shadow-xs backdrop-blur-md hover:bg-white"
-              : "rounded-[8px] border-[#0B1F3B] bg-white px-4 py-2 text-sm text-[#0B1F3B] hover:bg-[#EEF3EC]"
-          }`}
+          className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-line bg-white px-4 text-sm font-semibold text-navy transition-colors hover:bg-sage"
         >
           <span>Masuk</span>
           <ChevronDown
@@ -399,6 +389,14 @@ export function AccountNavMenu({
   );
 }
 
+const PUBLIC_LINKS: readonly NavItem[] = [
+  { id: "beranda", label: "Beranda", href: "/" },
+  { id: "alokasi-apbdes", label: "Anggaran", href: "/#alokasi-apbdes" },
+  { id: "peta-desa", label: "Peta", href: "/#peta-desa" },
+  { id: "daftar-proyek", label: "Proyek", href: "/#daftar-proyek" },
+  { id: "cara-mengecek", label: "Cara Cek", href: "/#cara-mengecek" },
+];
+
 export function BrandHeader({
   initialUser,
 }: {
@@ -409,6 +407,44 @@ export function BrandHeader({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [busyRole, setBusyRole] = useState<string | null>(null);
   const { user, setUser } = useSyncedSession(initialUser);
+
+  const isHome = pathname === "/";
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const [activeSection, setActiveSection] = useState<NavItem["id"]>("beranda");
+
+  useEffect(() => {
+    if (!isHome) return;
+    let frame = 0;
+    function updateActiveSection() {
+      frame = 0;
+      let current: NavItem["id"] = "beranda";
+      for (const item of PUBLIC_LINKS) {
+        const section = document.getElementById(item.id);
+        if (section && section.getBoundingClientRect().top <= 128) current = item.id;
+      }
+      setActiveSection(current);
+    }
+    function scheduleUpdate() {
+      if (frame === 0) frame = requestAnimationFrame(updateActiveSection);
+    }
+    scheduleUpdate();
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate);
+    return () => {
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
+      cancelAnimationFrame(frame);
+    };
+  }, [isHome]);
+
+  function navState(item: NavItem) {
+    const sectionLink = isHome && item.href.startsWith("/#");
+    return {
+      NavLink: sectionLink ? "a" as const : Link,
+      href: sectionLink ? item.href.slice(1) : item.href,
+      active: isHome ? activeSection === item.id : item.id === "daftar-proyek" && pathname.startsWith("/proyek/"),
+    };
+  }
 
   useEffect(() => {
     setDrawerOpen(false);
@@ -421,6 +457,7 @@ export function BrandHeader({
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setDrawerOpen(false);
+        menuButton.current?.focus();
       }
     }
     document.addEventListener("keydown", handleKeyDown);
@@ -462,13 +499,7 @@ export function BrandHeader({
     }
   }
 
-  const publicLinks: readonly NavItem[] = [
-    { id: "beranda", label: "Beranda", href: "/" },
-    { id: "alokasi-apbdes", label: "Anggaran", href: "/#alokasi-apbdes" },
-    { id: "peta-desa", label: "Peta", href: "/#peta-desa" },
-    { id: "daftar-proyek", label: "Proyek", href: "/#daftar-proyek" },
-    { id: "cara-mengecek", label: "Cara Cek", href: "/#cara-mengecek" },
-  ];
+
 
   const loginHref = `/masuk?next=${encodeURIComponent(pathname || "/")}`;
 
@@ -482,10 +513,10 @@ export function BrandHeader({
         />
       ) : null}
 
-      <header className="sticky top-0 z-40 w-full border-b border-[#D5D5CD] bg-[#F4F6F3] shadow-[0_1px_0_0_#D5D5CD]">
+      <header className="sticky top-0 z-40 w-full bg-surface shadow-[0_1px_0_0_#D5D5CD]">
         <div className="flex h-16 w-full items-center justify-between gap-4 px-5 sm:px-8 lg:h-20 lg:px-16 xl:px-20 2xl:px-28">
           <div className="flex shrink-0 items-center gap-3.5">
-            <Link href="/" className="flex shrink-0 items-center gap-2.5">
+            <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2.5">
               <BrandLogo />
             </Link>
             <span
@@ -512,15 +543,13 @@ export function BrandHeader({
               aria-label="Navigasi utama"
               className="flex items-center gap-4 xl:gap-5"
             >
-              {publicLinks.map((item) => {
-                const isProjectRoute =
-                  item.id === "daftar-proyek" && pathname.startsWith("/proyek");
-                const isHome = item.id === "beranda" && pathname === "/";
-                const active = isProjectRoute || isHome;
+              {PUBLIC_LINKS.map((item) => {
+                const { NavLink, href, active } = navState(item);
                 return (
-                  <Link
+                  <NavLink
                     key={item.id}
-                    href={item.href}
+                    href={href}
+                    aria-current={active ? (item.id === "beranda" ? "page" : "location") : undefined}
                     className={`whitespace-nowrap text-[14px] transition-colors ${
                       active
                         ? "font-bold text-[#256B28] underline decoration-[#4E9A47] decoration-2 underline-offset-8"
@@ -528,13 +557,14 @@ export function BrandHeader({
                     }`}
                   >
                     {item.label}
-                  </Link>
+                  </NavLink>
                 );
               })}
 
               {user?.role === "perangkat_desa" ? (
                 <Link
                   href="/kelola"
+                  aria-current={pathname === "/kelola" ? "page" : undefined}
                   className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
                     pathname.startsWith("/kelola")
                       ? "border-[#2F6E38] bg-[#2F6E38] text-white"
@@ -549,6 +579,7 @@ export function BrandHeader({
               {user?.role === "admin" ? (
                 <Link
                   href="/admin/moderasi"
+                  aria-current={pathname === "/admin/moderasi" ? "page" : undefined}
                   className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
                     pathname.startsWith("/admin/moderasi")
                       ? "border-[#0B1F3B] bg-[#0B1F3B] text-white"
@@ -566,11 +597,12 @@ export function BrandHeader({
 
           <button
             type="button"
+            ref={menuButton}
             aria-expanded={drawerOpen}
             aria-controls="mobile-nav-drawer"
             aria-label={drawerOpen ? "Tutup menu" : "Buka menu"}
             onClick={() => setDrawerOpen((prev) => !prev)}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-[6px] border border-[#D8E1D5] bg-white text-navy lg:hidden"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-[6px] border border-[#D8E1D5] bg-white text-navy lg:hidden"
           >
             {drawerOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
@@ -579,7 +611,8 @@ export function BrandHeader({
         {drawerOpen ? (
           <div
             id="mobile-nav-drawer"
-            className="max-h-[calc(100svh-4rem)] overflow-y-auto border-t border-[#D8E1D5] bg-white px-5 py-5 sm:px-8 lg:hidden"
+            data-lenis-prevent
+            className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-[#D8E1D5] bg-white px-5 py-5 sm:px-8 lg:hidden"
           >
             <div className="mb-3 flex items-center justify-between">
               <StampChip label="DATA DEMO" />
@@ -592,28 +625,27 @@ export function BrandHeader({
               aria-label="Menu navigasi seluler"
               className="flex flex-col divide-y divide-[#ECECE6]"
             >
-              {publicLinks.map((item) => {
-                const active =
-                  (item.id === "beranda" && pathname === "/") ||
-                  (item.id === "daftar-proyek" &&
-                    pathname.startsWith("/proyek"));
+              {PUBLIC_LINKS.map((item) => {
+                const { NavLink, href, active } = navState(item);
                 return (
-                  <Link
+                  <NavLink
                     key={item.id}
-                    href={item.href}
+                    href={href}
+                    aria-current={active ? (item.id === "beranda" ? "page" : "location") : undefined}
                     onClick={() => setDrawerOpen(false)}
                     className={`py-3 text-sm font-semibold ${
                       active ? "text-[#256B28]" : "text-navy"
                     }`}
                   >
                     {item.label}
-                  </Link>
+                  </NavLink>
                 );
               })}
 
               {user?.role === "perangkat_desa" ? (
                 <Link
                   href="/kelola"
+                  aria-current={pathname === "/kelola" ? "page" : undefined}
                   onClick={() => setDrawerOpen(false)}
                   className="flex items-center justify-between py-3 text-sm font-semibold text-[#256B28]"
                 >
@@ -627,6 +659,7 @@ export function BrandHeader({
               {user?.role === "admin" ? (
                 <Link
                   href="/admin/moderasi"
+                  aria-current={pathname === "/admin/moderasi" ? "page" : undefined}
                   onClick={() => setDrawerOpen(false)}
                   className="flex items-center justify-between py-3 text-sm font-semibold text-navy"
                 >

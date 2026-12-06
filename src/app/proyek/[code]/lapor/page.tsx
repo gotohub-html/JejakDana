@@ -3,11 +3,14 @@ import { notFound } from "next/navigation";
 import { BrandHeader } from "@/components/BrandHeader";
 import { Footer } from "@/components/Footer";
 import { LaporClient } from "@/components/LaporClient";
-import { PageCornerPixelBlocks } from "@/components/PixelBlocks";
 import { getSessionUser } from "@/lib/auth";
 import { getProjectSnapshot } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
+export async function generateMetadata({ params }: { params: Promise<{ code: string }> }) {
+  const { code } = await params;
+  return { title: `Draf Pengaduan ${code} | JejakDana` };
+}
 
 interface ProjectLaporPageProps {
   readonly params: Promise<{ readonly code: string }>;
@@ -36,7 +39,6 @@ export default async function ProjectLaporPage({
     <>
       <BrandHeader initialUser={user} />
       <main className="relative overflow-x-clip bg-canvas py-8 md:py-12">
-        <PageCornerPixelBlocks />
         <div className="relative z-20">
           <LaporClient project={project} origin={origin} />
         </div>
