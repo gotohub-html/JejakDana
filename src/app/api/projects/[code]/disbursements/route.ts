@@ -35,7 +35,6 @@ export async function POST(
     const result = await markDisbursementPaid({
       projectCode: code,
       stageId: parsed.data.stageId,
-      dateIso: parsed.data.dateIso,
     });
 
     if (!result.ok) {

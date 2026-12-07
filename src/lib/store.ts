@@ -1048,7 +1048,6 @@ export async function submitOfficialProgress(params: {
 export async function markDisbursementPaid(params: {
   readonly projectCode: string;
   readonly stageId: string;
-  readonly dateIso?: string;
 }): Promise<StoreResult<ComputedProject>> {
   const target = await fetchProjectRowByCode(params.projectCode);
   if (!target) {
@@ -1070,7 +1069,8 @@ export async function markDisbursementPaid(params: {
     return { ok: false, status: 404, error: "Termin pencairan tidak ditemukan" };
   }
 
-  const nowIso = params.dateIso ?? new Date().toISOString();
+  // Tanggal cair memakai jam server agar tidak bisa dimundurkan dari browser.
+  const nowIso = new Date().toISOString();
   const dateLabel = formatTimestampId(nowIso).split(" ").slice(0, 3).join(" ");
 
   const { error: updateErr } = await admin
@@ -1238,7 +1238,6 @@ export async function resetDemoDatabase(): Promise<VillageSnapshot> {
   const admin = getSupabaseAdmin();
   const allSeedUsers = [...DEMO_USERS, ...SEED_HISTORICAL_CITIZENS];
 
-  // 1. Bersihkan tabel transaksi & proyek secara berurutan
   const tablesToClear = [
     "verifications",
     "responses",
@@ -1255,7 +1254,6 @@ export async function resetDemoDatabase(): Promise<VillageSnapshot> {
     }
   }
 
-  // 2. Upsert data desa
   const { error: villageErr } = await admin.from("villages").upsert(
     {
       id: SEED_VILLAGE.id,
@@ -1274,7 +1272,6 @@ export async function resetDemoDatabase(): Promise<VillageSnapshot> {
     throw new Error(`Gagal mereset data desa: ${villageErr.message}`);
   }
 
-  // 3. Upsert profil demo & warga historis dengan umur akun sesuai seed
   const nowMs = Date.now();
   const profilePayloads = allSeedUsers.map((u) => ({
     id: u.id,
@@ -1293,7 +1290,6 @@ export async function resetDemoDatabase(): Promise<VillageSnapshot> {
     throw new Error(`Gagal mereset profil demo: ${profileErr.message}`);
   }
 
-  // 4. Insert ulang 5 bidang APBDes
   const fieldIdByKey = new Map<VillageFieldKey, string>();
   const fieldPayloads = SEED_VILLAGE.fields.map((f, idx) => {
     const id = `bf-${f.key}`;
@@ -1319,7 +1315,6 @@ export async function resetDemoDatabase(): Promise<VillageSnapshot> {
     throw new Error(`Gagal mengisi ulang bidang APBDes: ${fieldsErr.message}`);
   }
 
-  // 5. Insert ulang 12 proyek
   const projectIdByCode = new Map<string, string>();
   const projectPayloads = SEED_PROJECTS.map((p) => {
     const id = `proj-${p.code.toLowerCase()}`;
@@ -1354,7 +1349,6 @@ export async function resetDemoDatabase(): Promise<VillageSnapshot> {
     throw new Error(`Gagal mengisi ulang proyek seed: ${projectsErr.message}`);
   }
 
-  // 6. Insert ulang termin, progres, verifikasi, dan tanggapan
   const disbursementPayloads: Record<string, unknown>[] = [];
   const progressPayloads: Record<string, unknown>[] = [];
   const verificationPayloads: Record<string, unknown>[] = [];

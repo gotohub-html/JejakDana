@@ -35,7 +35,7 @@ export const verificationSubmitSchema = z
     note: z.string().trim().max(400).default(""),
     photoDataUrl: photoDataUrlSchema("Foto gambaran luas wajib diambil"),
     detailPhotoDataUrl: photoDataUrlSchema("Foto detail pekerjaan wajib diambil"),
-    signPresent: z.boolean({ required_error: "Jawab apakah papan proyek terpasang" }),
+    signPresent: z.boolean({ error: "Jawab apakah papan proyek terpasang" }),
     observedVolume: z.number().min(0).max(1_000_000).optional(),
     photoHash: z
       .string()
@@ -50,7 +50,7 @@ export const verificationSubmitSchema = z
   .superRefine((data, ctx) => {
     if (data.verdict === "tidak_sesuai" && !data.mismatchReason) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["mismatchReason"],
         message: "Pilih alasan ketidaksesuaian terlebih dahulu",
       });
@@ -60,7 +60,7 @@ export const verificationSubmitSchema = z
       data.mismatchReason === "belum_dikerjakan"
     ) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["mismatchReason"],
         message:
           "Pilihan 'Sudah selesai' tidak sejalan dengan alasan 'Belum dikerjakan di lapangan'. Periksa kembali laporan Anda.",
@@ -71,7 +71,7 @@ export const verificationSubmitSchema = z
       data.verdict === "sesuai"
     ) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["verdict"],
         message:
           "Jika di lapangan belum ada pekerjaan, periksa kembali apakah proyek benar sudah sesuai.",
@@ -96,7 +96,6 @@ export const progressSubmitSchema = z.object({
 
 export const disbursementUpdateSchema = z.object({
   stageId: z.string().min(1),
-  dateIso: z.string().min(4).optional(),
 });
 
 export const officialResponseSchema = z.object({

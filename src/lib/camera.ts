@@ -189,7 +189,6 @@ export async function applyClientFacePrivacyBlur(
       }
       return { facesBlurred: faces.length, method: "native_detector" };
     } catch {
-      // Fallback to local heuristic filter below
     }
   }
 
@@ -231,7 +230,7 @@ export async function processFieldPhotoFromSource(params: {
 
   ctx.drawImage(params.source, 0, 0, width, height);
 
-  // Compute perceptual dHash before watermark so archived comparison stays reliable
+  // dHash dihitung sebelum cap waktu ditambahkan agar perbandingan dengan arsip tetap andal.
   const photoHash = params.overrideHash ?? computeCanvasDHash(canvas);
 
   const faceBlur = await applyClientFacePrivacyBlur(
@@ -239,7 +238,6 @@ export async function processFieldPhotoFromSource(params: {
     params.faceBlurEnabled,
   );
 
-  // Clean non-slop timestamp & location stamp at bottom left
   const stampHeight = Math.max(38, Math.round(height * 0.08));
   ctx.fillStyle = "rgba(11, 31, 59, 0.78)";
   ctx.fillRect(0, height - stampHeight, width, stampHeight);

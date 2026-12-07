@@ -2,15 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  ArrowLeft,
-  CheckCircle2,
-  Clock,
-  LogOut,
-  Mail,
-  UserCheck,
-} from "lucide-react";
-import { useEffect, useState } from "react";
+import { ArrowLeft, LogOut, UserCheck } from "lucide-react";
+import { useState } from "react";
 import { emitSessionChanged, useSyncedSession } from "@/lib/session-events";
 import type { DemoUser, UserRole } from "@/lib/types";
 
@@ -20,8 +13,6 @@ interface LoginClientProps {
   readonly nextPath: string;
   readonly verificationProject?: string;
 }
-
-type AuthStep = "w1" | "w2" | "w2b";
 
 const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
   warga:
@@ -55,66 +46,28 @@ export function LoginClient({
   const router = useRouter();
   const { user: currentUser, setUser: setCurrentUser } =
     useSyncedSession(initialUser);
-  const [authStep, setAuthStep] = useState<AuthStep>("w1");
-  const [emailInput, setEmailInput] = useState<string>("");
-  const [sentEmail, setSentEmail] = useState<string>("warga701@contohmakmur.id");
-  const [countdown, setCountdown] = useState<number>(60);
   const [loadingTarget, setLoadingTarget] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
   const [accessCode, setAccessCode] = useState<string>("");
   const wantsStaffPage = nextPath.startsWith("/kelola") || nextPath.startsWith("/admin");
 
-  useEffect(() => {
-    if (authStep !== "w2" || countdown <= 0) {
-      return;
-    }
-    const timer = window.setInterval(() => {
-      setCountdown((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [authStep, countdown]);
-
-  function handleSendMagicLink(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setErrorMsg(null);
-    setNoticeMsg(null);
-    const trimmed = emailInput.trim();
-    if (!trimmed || !trimmed.includes("@") || !trimmed.includes(".")) {
-      setErrorMsg("Masukkan alamat email yang valid untuk menerima tautan masuk.");
-      return;
-    }
-    setSentEmail(trimmed);
-    setCountdown(60);
-    setAuthStep("w2");
-  }
-
-  function handleResendLink() {
-    setErrorMsg(null);
-    setCountdown(60);
-    setAuthStep("w2");
-    setNoticeMsg(`Tautan baru dikirim ke ${sentEmail}.`);
-  }
-
-  async function handleSimulateMagicLinkOpen() {
-    setLoadingTarget("magic");
+  async function handleEnterAsCitizen() {
+    setLoadingTarget("warga-demo");
     setErrorMsg(null);
     setNoticeMsg(null);
     try {
       const response = await fetch("/api/auth/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          role: "warga",
-          email: sentEmail,
-        }),
+        body: JSON.stringify({ role: "warga" }),
       });
       const payload = (await response.json()) as {
         readonly user?: DemoUser;
         readonly error?: string;
       };
       if (!response.ok || !payload.user) {
-        setErrorMsg(payload.error ?? "Gagal membuka tautan masuk.");
+        setErrorMsg(payload.error ?? "Gagal masuk sebagai warga.");
         return;
       }
       setCurrentUser(payload.user);
@@ -214,7 +167,7 @@ export function LoginClient({
           {verificationProject ? (
             <p className="mt-2 text-sm leading-relaxed text-white/90">Setelah masuk, lanjutkan verifikasi <strong>{verificationProject}</strong>.</p>
           ) : (
-            <p className="mt-2 text-sm leading-relaxed text-white/90">Gunakan tautan email untuk masuk dan memverifikasi proyek desa.</p>
+            <p className="mt-2 text-sm leading-relaxed text-white/90">Masuk sebagai warga untuk memverifikasi proyek desa.</p>
           )}
         </header>
 
@@ -262,166 +215,29 @@ export function LoginClient({
             </div>
           ) : null}
 
-          <section
-            aria-label="Masuk dengan Tautan Email"
-            className="py-5 sm:px-2 sm:py-8"
-          >
-            <div className="flex items-center justify-between gap-3 border-b border-[#D5D5CD] pb-4">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <Mail size={18} className="shrink-0 text-navy" aria-hidden="true" />
-                <h2 className="text-lg font-bold tracking-tight text-navy">
-                  Masuk dengan Tautan Email
-                </h2>
-              </div>
-              <span className="shrink-0 whitespace-nowrap rounded-[8px] border border-[#D5D5CD] bg-canvas px-2.5 py-1 text-[11px] font-semibold text-muted tabular">
-                {authStep === "w1"
-                  ? "Langkah 1 dari 2"
-                  : authStep === "w2"
-                    ? "Tautan terkirim"
-                    : "Kedaluwarsa"}
-              </span>
+          <section aria-labelledby="masuk-warga" className="py-5 sm:px-2 sm:py-8">
+            <h2 id="masuk-warga" className="text-lg font-bold tracking-tight text-navy">
+              Masuk sebagai warga
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-navy">
+              Versi lomba ini belum mengirim email. Tombol di bawah memasukkan Anda
+              ke akun warga contoh, Warga #701, supaya alur cek lapangan bisa dicoba.
+            </p>
+            <button
+              type="button"
+              disabled={loadingTarget === "warga-demo"}
+              onClick={handleEnterAsCitizen}
+              className="mt-5 flex min-h-11 w-full items-center justify-center rounded-[8px] bg-navy px-5 text-sm font-semibold text-white transition-colors hover:bg-navy-soft disabled:opacity-60"
+            >
+              {loadingTarget === "warga-demo" ? "Membuka sesi..." : "Masuk demo sebagai warga"}
+            </button>
+            <div className="mt-5 rounded-[8px] border border-[#D5D5CD] bg-canvas p-4 text-xs leading-relaxed text-muted">
+              <p className="font-semibold text-navy">Yang tampil ke publik</p>
+              <p className="mt-1">
+                Hanya label anonim (misalnya Warga #701) dan usia akun. Usia akun dipakai
+                untuk syarat kuorum 7 hari.
+              </p>
             </div>
-
-            {authStep === "w1" ? (
-              <form onSubmit={handleSendMagicLink} className="mt-5 space-y-5">
-                <div>
-                  <label
-                    htmlFor="login-email"
-                    className="block text-sm font-semibold text-navy"
-                  >
-                    Alamat email warga
-                  </label>
-                  <p className="mt-1 text-xs text-muted">
-                    Tautan sekali pakai berlaku selama 15 menit dan langsung mengarahkan Anda ke halaman tujuan.
-                  </p>
-                  <input
-                    id="login-email"
-                    type="email"
-                    required
-                    value={emailInput}
-                    onChange={(e) => setEmailInput(e.target.value)}
-                    placeholder="warga@contohmakmur.id"
-                    className="mt-2.5 w-full rounded-[8px] border border-[#D5D5CD] bg-canvas px-3.5 py-2.5 text-sm text-navy placeholder:text-subtle focus:border-field-green focus:outline-none"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  className="w-full rounded-[8px] bg-navy px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-navy-soft"
-                >
-                  Kirim tautan masuk
-                </button>
-
-                <div className="rounded-[8px] border border-[#D5D5CD] bg-canvas p-4 text-xs leading-relaxed text-muted">
-                  <p className="font-semibold text-navy">
-                    Aturan perlindungan suara lapangan
-                  </p>
-                  <p className="mt-1">
-                    Nama dan alamat email Anda tidak ditampilkan secara publik. Halaman proyek hanya menampilkan label anonim dan usia akun untuk menjaga objektivitas kuorum 7 hari.
-                  </p>
-                </div>
-              </form>
-            ) : null}
-
-            {authStep === "w2" ? (
-              <div className="mt-5 space-y-5">
-                <div className="rounded-xl border border-sage-border bg-sage p-4">
-                  <div className="flex items-start gap-3">
-                    <CheckCircle2
-                      size={20}
-                      className="mt-0.5 shrink-0 text-field-green-dark"
-                      aria-hidden="true"
-                    />
-                    <div>
-                      <h3 className="text-base font-bold text-navy">
-                        Tautan terkirim
-                      </h3>
-                      <p className="mt-1 text-sm text-navy">
-                        Kami mengirim tautan masuk ke{" "}
-                        <strong className="font-semibold">{sentEmail}</strong>. Tautan berlaku selama 15 menit untuk satu kali masuk.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#D5D5CD] bg-canvas px-4 py-3 text-xs">
-                  <span className="inline-flex items-center gap-1.5 text-muted tabular">
-                    <Clock size={14} aria-hidden="true" />
-                    {countdown > 0
-                      ? `Kirim ulang tersedia dalam ${countdown} detik`
-                      : "Belum menerima email di kotak masuk?"}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={countdown > 0}
-                    onClick={handleResendLink}
-                    className="font-semibold text-field-green-dark underline underline-offset-4 disabled:cursor-not-allowed disabled:text-subtle disabled:no-underline"
-                  >
-                    Kirim ulang tautan
-                  </button>
-                </div>
-
-                <div className="space-y-3 pt-1">
-                  <button
-                    type="button"
-                    disabled={loadingTarget === "magic"}
-                    onClick={handleSimulateMagicLinkOpen}
-                    className="flex w-full items-center justify-center rounded-[8px] bg-field-green-dark px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-navy disabled:opacity-60"
-                  >
-                    {loadingTarget === "magic"
-                      ? "Membuka sesi masuk..."
-                      : "Buka tautan masuk (Simulasi)"}
-                  </button>
-
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-                    <button
-                      type="button"
-                      onClick={() => setAuthStep("w1")}
-                      className="text-xs font-semibold text-navy underline decoration-[#D5D5CD] underline-offset-4 hover:text-field-green-dark"
-                    >
-                      Ganti alamat email
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setAuthStep("w2b")}
-                      className="text-xs text-muted underline decoration-[#D5D5CD] underline-offset-4 hover:text-navy"
-                    >
-                      Uji tautan kedaluwarsa
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ) : null}
-
-            {authStep === "w2b" ? (
-              <div className="mt-5 space-y-5">
-                <div className="rounded-xl border border-[#EAD39C] bg-status-amber-bg p-4">
-                  <h3 className="text-base font-bold text-status-amber">
-                    Tautan masuk sudah kedaluwarsa setelah 15 menit
-                  </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-navy">
-                    Demi keamanan akses, tautan masuk untuk{" "}
-                    <strong className="font-semibold">{sentEmail}</strong> hanya berlaku selama 15 menit dan tidak dapat dipakai ulang. Minta tautan baru untuk melanjutkan.
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleResendLink}
-                  className="w-full rounded-[8px] bg-navy px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-navy-soft"
-                >
-                  Kirim tautan baru
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setAuthStep("w1")}
-                  className="w-full rounded-[8px] border border-[#D5D5CD] bg-canvas px-5 py-2.5 text-sm font-semibold text-navy hover:bg-[#EAEAE3]"
-                >
-                  Kembali ke form email
-                </button>
-              </div>
-            ) : null}
           </section>
 
           <details

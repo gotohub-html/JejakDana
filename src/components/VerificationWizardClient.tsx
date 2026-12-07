@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { DEMO_TOOLS_ENABLED } from "@/lib/demo-tools";
 import {
@@ -8,7 +7,6 @@ import {
   ArrowLeft,
   Camera,
   Check,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
   EyeOff,
@@ -17,7 +15,6 @@ import {
   LogIn,
   MapPin,
   RefreshCw,
-  ShieldAlert,
   SlidersHorizontal,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -26,18 +23,13 @@ import {
   type CapturedFieldPhoto,
 } from "@/lib/camera";
 import {
-  formatCoordPair,
   isWithinGeofence,
-  offsetCoordinatesMeters,
 } from "@/lib/geo";
 import { emitSessionChanged, useSyncedSession } from "@/lib/session-events";
 import {
-  GEOFENCE_RADIUS_M,
   LOW_GPS_ACCURACY_M,
   MAX_VERIFICATIONS_PER_HOUR,
   MIN_ACCOUNT_AGE_DAYS,
-  formatMismatchReason,
-  formatPhysicalState,
   type CitizenVerification,
   type CitizenVerdict,
   type ComputedProject,
@@ -46,143 +38,22 @@ import {
   type PhysicalState,
 } from "@/lib/types";
 import { StatusBadge } from "./StatusBadge";
+import { HasilTerkirim } from "./cek/HasilTerkirim";
+import { LangkahLokasi } from "./cek/LangkahLokasi";
+import {
+  type WizardStep,
+  type DemoScenario,
+  type GeoSnapshot,
+  type SubmittedResult,
+  SCENARIO_OPTIONS,
+  PHYSICAL_STATE_OPTIONS,
+  MISMATCH_OPTIONS,
+  buildScenarioGeo,
+} from "./cek/wizard-options";
 
 interface VerificationWizardClientProps {
   readonly project: ComputedProject;
   readonly initialUser: DemoUser | null;
-}
-
-type WizardStep = 1 | 2 | 3 | 4;
-
-type DemoScenario =
-  | "normal"
-  | "s1_denied"
-  | "s2_weak_gps"
-  | "s3_outside"
-  | "s5_rate_limit"
-  | "s6_no_camera"
-  | "live_gps";
-
-interface GeoSnapshot {
-  readonly lat: number;
-  readonly lng: number;
-  readonly gpsAccuracyM: number;
-  readonly distanceM: number;
-  readonly withinGeofence: boolean;
-}
-
-interface SubmittedResult {
-  readonly verification: CitizenVerification;
-  readonly project: ComputedProject;
-}
-
-const SCENARIO_OPTIONS: readonly {
-  readonly id: Exclude<DemoScenario, "live_gps">;
-  readonly label: string;
-  readonly shortTag: string;
-}[] = [
-  {
-    id: "normal",
-    label: "Normal: Di lokasi (18 m, akurasi 9 m)",
-    shortTag: "GPS Simulasi 18 m",
-  },
-  {
-    id: "s1_denied",
-    label: "Izin lokasi ditolak",
-    shortTag: "Izin GPS Ditolak",
-  },
-  {
-    id: "s2_weak_gps",
-    label: "Sinyal GPS lemah (±140 m)",
-    shortTag: "GPS Lemah ±140 m",
-  },
-  {
-    id: "s3_outside",
-    label: "Di luar radius proyek (210 m)",
-    shortTag: "Luar Radius 210 m",
-  },
-  {
-    id: "s5_rate_limit",
-    label: "Batas 5 laporan per jam",
-    shortTag: "Simulasi Batas Jam",
-  },
-  {
-    id: "s6_no_camera",
-    label: "Kamera tidak tersedia",
-    shortTag: "Tanpa Kamera",
-  },
-];
-
-const PHYSICAL_STATE_OPTIONS: readonly {
-  readonly value: PhysicalState;
-  readonly title: string;
-  readonly hint: string;
-}[] = [
-  {
-    value: "belum_ada",
-    title: "Belum ada pekerjaan",
-    hint: "Tidak ditemukan bahan bangunan, galian, atau aktivitas proyek di titik lokasi.",
-  },
-  {
-    value: "masih_dikerjakan",
-    title: "Masih dikerjakan",
-    hint: "Pekerjaan fisik sedang berjalan atau baru sebagian selesai di lapangan.",
-  },
-  {
-    value: "sudah_selesai",
-    title: "Sudah selesai",
-    hint: "Pekerjaan fisik di titik lokasi tampak rampung dan dapat digunakan warga.",
-  },
-];
-
-const MISMATCH_OPTIONS: readonly {
-  readonly value: MismatchReason;
-  readonly label: string;
-}[] = [
-  { value: "belum_dikerjakan", label: "Belum dikerjakan di lapangan" },
-  {
-    value: "progres_lebih_rendah",
-    label: "Progres lapangan lebih rendah dari laporan",
-  },
-  { value: "lokasi_berbeda", label: "Lokasi fisik berbeda dengan peta" },
-  { value: "kualitas_kurang_baik", label: "Kualitas pekerjaan kurang baik" },
-];
-
-function buildScenarioGeo(
-  project: ComputedProject,
-  scenario: Exclude<DemoScenario, "live_gps">,
-): GeoSnapshot {
-  if (scenario === "s3_outside") {
-    const offset = offsetCoordinatesMeters(project.lat, project.lng, 149, 148);
-    const check = isWithinGeofence(
-      offset.lat,
-      offset.lng,
-      project.lat,
-      project.lng,
-    );
-    return {
-      lat: offset.lat,
-      lng: offset.lng,
-      gpsAccuracyM: 12,
-      distanceM: check.distanceM,
-      withinGeofence: check.withinGeofence,
-    };
-  }
-
-  const offset = offsetCoordinatesMeters(project.lat, project.lng, 12, 13);
-  const check = isWithinGeofence(
-    offset.lat,
-    offset.lng,
-    project.lat,
-    project.lng,
-  );
-  return {
-    lat: offset.lat,
-    lng: offset.lng,
-    gpsAccuracyM: scenario === "s2_weak_gps" ? 140 : 9,
-    distanceM: check.distanceM,
-    withinGeofence: check.withinGeofence,
-  };
 }
 
 export function VerificationWizardClient({
@@ -632,15 +503,6 @@ export function VerificationWizardClient({
     { num: 3 as const, label: "3. Penilaian" },
   ] as const;
 
-  const citizenMarkerStyle = useMemo(() => {
-    if (isOutsideRadius) {
-      return { left: "82%", top: "24%" };
-    }
-    if (isLowAccuracy) {
-      return { left: "66%", top: "38%" };
-    }
-    return { left: "68%", top: "32%" };
-  }, [isLowAccuracy, isOutsideRadius]);
 
   const submittedPublicRecord = useMemo(() => {
     if (!submittedResult) {
@@ -676,7 +538,6 @@ export function VerificationWizardClient({
           </div>
         </header>
 
-        {/* Tahapan pengisian */}
         {step < 4 && (
           <nav aria-label="Tahapan verifikasi lapangan" className="border-b border-sage-border bg-sage px-4 py-3 sm:px-6">
             <p className="mb-2 text-xs font-bold text-navy">Langkah {step} dari {stepItems.length}</p>
@@ -723,7 +584,6 @@ export function VerificationWizardClient({
           </nav>
         )}
 
-        {/* Top project summary strip + Breadcrumb + Demo toggle */}
         <div className="border-b border-line px-2 py-3 sm:px-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3">
@@ -811,7 +671,6 @@ export function VerificationWizardClient({
             </div>
           </div>
 
-          {/* Unsaved work exit confirmation bar */}
           {confirmExitOpen ? (
             <div
               role="alert"
@@ -838,7 +697,6 @@ export function VerificationWizardClient({
             </div>
           ) : null}
 
-          {/* Collapsible Demo Scenario Simulator (Hidden by default and hidden on Step 4) */}
           {demoBarOpen && step < 4 ? (
             <div className="mt-3 rounded-[8px] border border-[#D5D5CD] bg-canvas p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -888,7 +746,6 @@ export function VerificationWizardClient({
 
         </div>
 
-        {/* Honest Auth Prompt when not signed in */}
         {user === null && step < 4 ? (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#EAD39C] bg-[#FDF3D7] px-4 py-3 text-xs text-navy">
             <div className="flex items-start gap-2.5">
@@ -929,305 +786,24 @@ export function VerificationWizardClient({
           </div>
         ) : null}
 
-        {/* STEP 1: LOKASI & S1 / S2 / S3 */}
         {step === 1 ? (
-          <section className="mt-3 rounded-lg border border-line bg-white p-4 md:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#D5D5CD] pb-3.5">
-              <div>
-                <h2 className="text-lg font-bold tracking-tight text-navy md:text-xl">
-                  Cek radius lokasi proyek
-                </h2>
-                <p className="mt-1 text-xs text-muted sm:text-sm">
-                  Sistem mengecek jarak posisi Anda ke titik rencana proyek (syarat kuorum radius {GEOFENCE_RADIUS_M} m). Riwayat perjalanan Anda tidak disimpan.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  disabled={geoLoading}
-                  onClick={handleRequestRealGps}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-[8px] border border-[#D5D5CD] bg-canvas px-3 text-sm font-semibold text-navy hover:bg-[#EAEAE3] disabled:opacity-60"
-                >
-                  <LocateFixed size={13} aria-hidden="true" />
-                  <span>{geoLoading ? "Mengunci GPS..." : "Baca GPS Asli"}</span>
-                </button>
-                <span className="rounded-[8px] border border-[#D5D5CD] bg-canvas px-3 py-1.5 text-xs font-semibold text-navy tabular">
-                  Batas kuorum {GEOFENCE_RADIUS_M} m
-                </span>
-              </div>
-            </div>
-
-            {/* Aerial map preview */}
-            <div className="mt-4 overflow-hidden rounded-xl border border-[#D5D5CD] bg-canvas">
-              <div className="relative h-[210px] w-full sm:h-[235px]">
-                <Image
-                  src="/images/map-village.webp"
-                  alt={`Peta lokasi proyek ${project.title}`}
-                  fill
-                  priority
-                  sizes="(min-width: 1024px) 900px, 100vw"
-                  className="object-cover"
-                />
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-[#0B1F3B]/20"
-                />
-
-                {/* Centered 50 m geofence ring + project pin */}
-                <div
-                  aria-hidden="true"
-                  className="absolute left-1/2 top-1/2 h-32 w-32 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-surface bg-[#4E9A47]/15"
-                />
-                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-                  <div className="flex flex-col items-center">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-navy text-xs font-bold text-white shadow-sm">
-                      P
-                    </span>
-                    <span className="mt-1 whitespace-nowrap rounded-[4px] bg-navy/90 px-2 py-0.5 text-[11px] font-semibold text-white tabular">
-                      Titik {project.code} (radius {GEOFENCE_RADIUS_M} m)
-                    </span>
-                  </div>
-                </div>
-
-                {!isLocationDenied && !isGeoPending ? (
-                  <div
-                    style={citizenMarkerStyle}
-                    className="absolute -translate-x-1/2 -translate-y-1/2"
-                  >
-                    {isLowAccuracy ? (
-                      <span
-                        aria-hidden="true"
-                        className="absolute left-1/2 top-1/2 h-28 w-28 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#EAD39C] bg-[#FDF3D7]/45"
-                      />
-                    ) : null}
-                    <div className="relative flex flex-col items-center">
-                      <span
-                        className={`flex h-5 w-5 items-center justify-center rounded-full border-2 border-white shadow-sm ${
-                          isOutsideRadius
-                            ? "bg-status-amber"
-                            : isLowAccuracy
-                              ? "bg-status-amber"
-                              : "bg-field-green"
-                        }`}
-                      />
-                      <span className="mt-1 whitespace-nowrap rounded-[4px] bg-white/95 px-2 py-0.5 text-[11px] font-bold text-navy shadow-sm tabular">
-                        Posisi Anda ({activeGeo.distanceM} m)
-                      </span>
-                    </div>
-                  </div>
-                ) : null}
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 border-t border-[#D5D5CD] bg-canvas p-3.5 text-xs sm:grid-cols-4">
-                <div>
-                  <p className="text-muted">Jarak ke titik</p>
-                  <p className="mt-0.5 text-sm font-bold text-navy tabular">
-                    {isLocationDenied || isGeoPending
-                      ? "Belum terbaca"
-                      : `${activeGeo.distanceM} m`}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-muted">Akurasi GPS</p>
-                  <p className="mt-0.5 text-sm font-bold text-navy tabular">
-                    {isLocationDenied || isGeoPending
-                      ? "Belum terbaca"
-                      : `±${activeGeo.gpsAccuracyM} m`}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-muted">Syarat radius</p>
-                  <p className="mt-0.5 text-sm font-bold text-navy tabular">
-                    Maks. {GEOFENCE_RADIUS_M} m
-                  </p>
-                </div>
-                <div>
-                  <p className="text-muted">Koordinat proyek</p>
-                  <p className="mt-0.5 text-sm font-semibold text-navy tabular">
-                    {formatCoordPair(project.lat, project.lng)}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* S1: Permission denied */}
-            {isLocationDenied ? (
-              <div className="mt-4 rounded-xl border border-[#F1C1C1] bg-status-red-bg p-4">
-                <div className="flex items-start gap-3">
-                  <ShieldAlert
-                    size={20}
-                    className="mt-0.5 shrink-0 text-status-red"
-                    aria-hidden="true"
-                  />
-                  <div>
-                    <h3 className="text-base font-bold text-status-red">
-                      Izin lokasi belum diaktifkan
-                    </h3>
-                    <p className="mt-1 text-sm leading-relaxed text-navy">
-                      JejakDana memerlukan lokasi sekali saat pengecekan untuk menghitung jarak Anda dari proyek. Koordinat hanya dipakai untuk pengecekan jarak dan tidak melacak riwayat perjalanan Anda.
-                    </p>
-                    <div className="mt-3.5 flex flex-wrap gap-3">
-                      <button
-                        type="button"
-                        onClick={handleRequestRealGps}
-                        className="inline-flex items-center gap-1.5 rounded-[8px] bg-navy px-4 py-2.5 text-xs font-semibold text-white hover:bg-navy-soft"
-                      >
-                        <RefreshCw size={14} aria-hidden="true" />
-                        <span>Coba izin lokasi ulang</span>
-                      </button>
-                      {DEMO_TOOLS_ENABLED ? (
-                      <button
-                        type="button"
-                        onClick={() => handleSelectScenario("normal")}
-                        className="rounded-[8px] border border-[#D5D5CD] bg-white px-4 py-2.5 text-xs font-semibold text-navy hover:bg-canvas"
-                      >
-                        Kembali ke simulasi di lokasi
-                      </button>
-                      ) : null}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ) : null}
-
-            {/* S2: Low GPS accuracy */}
-            {isLowAccuracy ? (
-              <div className="mt-4 rounded-xl border border-[#EAD39C] bg-status-amber-bg p-4">
-                <div className="flex items-start gap-3">
-                  <AlertTriangle
-                    size={20}
-                    className="mt-0.5 shrink-0 text-status-amber"
-                    aria-hidden="true"
-                  />
-                  <div>
-                    <h3 className="text-base font-bold text-status-amber">
-                      Sinyal GPS lemah (akurasi ±{activeGeo.gpsAccuracyM} m)
-                    </h3>
-                    <p className="mt-1 text-sm leading-relaxed text-navy">
-                      Akurasi GPS di atas batas {LOW_GPS_ACCURACY_M} m. Anda tetap dapat melanjutkan untuk mengirim catatan dan foto lapangan, namun laporan ini tidak dihitung ke kuorum status merah.
-                    </p>
-                    <div className="mt-3.5 flex flex-wrap gap-3">
-                      <button
-                        type="button"
-                        onClick={() => setStep(2)}
-                        className="rounded-[8px] bg-navy px-4 py-2.5 text-xs font-semibold text-white hover:bg-navy-soft"
-                      >
-                        Lanjut dengan akurasi rendah
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleRequestRealGps}
-                        className="inline-flex items-center gap-1.5 rounded-[8px] border border-[#D5D5CD] bg-white px-4 py-2.5 text-xs font-semibold text-navy hover:bg-canvas"
-                      >
-                        <RefreshCw size={14} aria-hidden="true" />
-                        <span>Coba kunci ulang GPS</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ) : null}
-
-            {/* S3: Outside 50 m radius */}
-            {!isLowAccuracy && isOutsideRadius ? (
-              <div className="mt-4 rounded-xl border border-[#EAD39C] bg-status-amber-bg p-4">
-                <div className="flex items-start gap-3">
-                  <AlertTriangle
-                    size={20}
-                    className="mt-0.5 shrink-0 text-status-amber"
-                    aria-hidden="true"
-                  />
-                  <div>
-                    <h3 className="text-base font-bold text-status-amber">
-                      Posisi Anda berjarak {activeGeo.distanceM} m di luar radius {GEOFENCE_RADIUS_M} m
-                    </h3>
-                    <p className="mt-1 text-sm leading-relaxed text-navy">
-                      Anda berada di luar area geofence {GEOFENCE_RADIUS_M} m dari titik proyek. Laporan tetap dapat dikirim sebagai catatan warga luar radius, tetapi tidak dihitung ke kuorum status merah.
-                    </p>
-                    <div className="mt-3.5 flex flex-wrap gap-3">
-                      <button
-                        type="button"
-                        onClick={() => setStep(2)}
-                        className="rounded-[8px] bg-navy px-4 py-2.5 text-xs font-semibold text-white hover:bg-navy-soft"
-                      >
-                        Lanjut sebagai catatan luar radius
-                      </button>
-                      {DEMO_TOOLS_ENABLED ? (
-                      <button
-                        type="button"
-                        onClick={() => handleSelectScenario("normal")}
-                        className="rounded-[8px] border border-[#D5D5CD] bg-white px-4 py-2.5 text-xs font-semibold text-navy hover:bg-canvas"
-                      >
-                        Uji simulasi dalam radius 18 m
-                      </button>
-                      ) : null}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ) : null}
-
-            {isGeoPending ? (
-              <div className="mt-4 rounded-xl border border-[#D5D5CD] bg-canvas p-4">
-                <h3 className="text-base font-bold text-navy">Baca lokasi HP kamu dulu</h3>
-                <p className="mt-1 text-sm leading-relaxed text-navy">
-                  Berdirilah di dekat lokasi proyek, lalu izinkan peramban membaca lokasi sekali. Jarak ke titik proyek dihitung dari sini.
-                </p>
-                {geoMessage ? (
-                  <p role="status" className="mt-2 text-sm font-medium text-status-red">
-                    {geoMessage}
-                  </p>
-                ) : null}
-                <button
-                  type="button"
-                  disabled={geoLoading}
-                  onClick={handleRequestRealGps}
-                  className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-[8px] bg-navy px-5 text-sm font-semibold text-white hover:bg-navy-soft disabled:opacity-60"
-                >
-                  <LocateFixed size={16} aria-hidden="true" />
-                  <span>{geoLoading ? "Membaca lokasi..." : "Baca lokasi saya"}</span>
-                </button>
-              </div>
-            ) : null}
-
-            {!isGeoPending && !isLocationDenied && !isLowAccuracy && !isOutsideRadius ? (
-              <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex-1 rounded-[8px] border border-sage-border bg-sage px-4 py-3">
-                  <div className="flex items-start gap-2.5">
-                    <CheckCircle2
-                      size={18}
-                      className="mt-0.5 shrink-0 text-field-green-dark"
-                      aria-hidden="true"
-                    />
-                    <div>
-                      <h3 className="text-sm font-bold text-navy">
-                        Lokasi terkonfirmasi di dalam radius {GEOFENCE_RADIUS_M} m
-                      </h3>
-                      <p className="mt-0.5 text-xs text-field-green-dark tabular">
-                        Jarak {activeGeo.distanceM} m dari titik proyek, akurasi GPS ±{activeGeo.gpsAccuracyM} m.
-                        {user === null
-                          ? " Masuk sebagai warga agar usia akun dicek untuk kuorum."
-                          : isNewAccount
-                            ? ` Akun berusia ${user.accountAgeDays} hari (< ${MIN_ACCOUNT_AGE_DAYS} hari): laporan tetap terbit, belum dihitung ke kuorum merah.`
-                            : ` Usia akun ${user.accountAgeDays} hari (memenuhi syarat kuorum).`}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setStep(2)}
-                  className="shrink-0 rounded-[8px] bg-field-green-dark px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-navy"
-                >
-                  Lanjut ke kamera lapangan
-                </button>
-              </div>
-            ) : null}
-          </section>
+          <LangkahLokasi
+            project={project}
+            user={user}
+            activeGeo={activeGeo}
+            geoLoading={geoLoading}
+            geoMessage={geoMessage}
+            isGeoPending={isGeoPending}
+            isLocationDenied={isLocationDenied}
+            isLowAccuracy={isLowAccuracy}
+            isOutsideRadius={isOutsideRadius}
+            isNewAccount={isNewAccount}
+            onRequestGps={handleRequestRealGps}
+            onSimulateInside={() => handleSelectScenario("normal")}
+            onContinue={() => setStep(2)}
+          />
         ) : null}
 
-        {/* STEP 2: KAMERA LANGSUNG + AUTO-BLUR WAJAH + S6 */}
         {step === 2 ? (
           <section className="mt-5 rounded-xl border border-[#D5D5CD] bg-white p-5 md:p-6">
             <div className="flex flex-col gap-3 border-b border-[#D5D5CD] pb-4 sm:flex-row sm:items-center sm:justify-between">
@@ -1244,7 +820,6 @@ export function VerificationWizardClient({
               </span>
             </div>
 
-            {/* Face blur toggle */}
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sage-border bg-sage px-4 py-3.5">
               <div className="flex items-start gap-2.5">
                 <EyeOff
@@ -1254,10 +829,10 @@ export function VerificationWizardClient({
                 />
                 <div>
                   <p className="text-sm font-bold text-navy">
-                    Sensor buram wajah otomatis di browser (lokal, tanpa kirim ke server luar)
+                    Coba buramkan wajah sebelum foto dikirim
                   </p>
                   <p className="mt-0.5 text-xs text-field-green-dark">
-                    Diproses langsung pada perangkat Anda sebelum foto dikompresi.
+                    Diproses di HP Anda dan tidak selalu berhasil, terutama wajah kecil atau dari samping. Tetap hindari memotret wajah orang.
                   </p>
                 </div>
               </div>
@@ -1286,7 +861,6 @@ export function VerificationWizardClient({
               </button>
             </div>
 
-            {/* S6 Camera unavailable view */}
             {isCameraUnavailable && !detailPhoto ? (
               <div className="mt-5 rounded-xl border border-[#EAD39C] bg-status-amber-bg p-5">
                 <div className="flex items-start gap-3">
@@ -1335,7 +909,6 @@ export function VerificationWizardClient({
               </div>
             ) : null}
 
-            {/* Camera controls or captured preview */}
             {capturedPhoto ? (
               <div className="mt-5 grid gap-3 sm:grid-cols-2">
                 {[
@@ -1481,8 +1054,10 @@ export function VerificationWizardClient({
                           <p className="text-muted">Privasi blur wajah</p>
                           <p className="mt-0.5 text-sm font-bold text-field-green-dark">
                             {capturedPhoto.faceBlur.method === "off"
-                              ? "Sensor buram dimatikan"
-                              : `Aktif (${capturedPhoto.faceBlur.facesBlurred} area disensor)`}
+                              ? "Buram wajah dimatikan"
+                              : capturedPhoto.faceBlur.facesBlurred > 0
+                                ? `${capturedPhoto.faceBlur.facesBlurred} area dikira wajah dan diburamkan`
+                                : "Tidak ada wajah yang terdeteksi"}
                           </p>
                         </div>
                       </div>
@@ -1529,7 +1104,6 @@ export function VerificationWizardClient({
           </section>
         ) : null}
 
-        {/* STEP 3: FORM PENILAIAN + S4 KONTRADIKSI + S5 RATE LIMIT */}
         {step === 3 ? (
           <form
             onSubmit={handleSubmitVerification}
@@ -1544,7 +1118,6 @@ export function VerificationWizardClient({
               </p>
             </div>
 
-            {/* Question 1: physicalState */}
             <fieldset className="mt-6">
               <legend className="text-sm font-bold text-navy">
                 1. Bagaimana kondisi fisik pekerjaan yang terlihat saat ini?
@@ -1628,7 +1201,6 @@ export function VerificationWizardClient({
               />
             </div>
 
-            {/* Question 2: verdict */}
             <fieldset className="mt-6">
               <legend className="text-sm font-bold text-navy">
                 2. Apakah kondisi lapangan sesuai dengan laporan progres dan dana cair ({project.disbursedPct}%)?
@@ -1685,7 +1257,6 @@ export function VerificationWizardClient({
               </div>
             </fieldset>
 
-            {/* Question 3: conditional mismatchReason */}
             {verdict === "tidak_sesuai" ? (
               <fieldset className="mt-6">
                 <legend className="text-sm font-bold text-navy">
@@ -1719,7 +1290,6 @@ export function VerificationWizardClient({
               </fieldset>
             ) : null}
 
-            {/* S4 Contradiction Warning */}
             {contradictionMessage ? (
               <div
                 role="alert"
@@ -1743,7 +1313,6 @@ export function VerificationWizardClient({
               </div>
             ) : null}
 
-            {/* Optional note */}
             <div className="mt-6">
               <div className="flex items-center justify-between gap-2">
                 <label
@@ -1767,7 +1336,6 @@ export function VerificationWizardClient({
               />
             </div>
 
-            {/* S5 Rate limit state */}
             {rateLimitState.active ? (
               <div
                 role="alert"
@@ -1848,125 +1416,12 @@ export function VerificationWizardClient({
           </form>
         ) : null}
 
-        {/* STEP 4: KONFIRMASI TERKIRIM (V4/V5) */}
         {step === 4 && submittedResult ? (
-          <section className="mt-5 rounded-xl border border-[#D5D5CD] bg-white p-5 md:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#D5D5CD] pb-5">
-              <div className="flex items-start gap-3">
-                <CheckCircle2
-                  size={24}
-                  className="mt-0.5 shrink-0 text-field-green-dark"
-                  aria-hidden="true"
-                />
-                <div>
-                  <h2 className="text-xl font-bold tracking-tight text-navy">
-                    Verifikasi lapangan berhasil dikirim
-                  </h2>
-                  <p className="mt-1 text-sm text-muted tabular">
-                    Tercatat pada {submittedResult.verification.createdAtLabel}{" "}
-                    pada jarak {submittedResult.verification.distanceM} m dari
-                    titik {project.code}.
-                  </p>
-                </div>
-              </div>
-              <StatusBadge badge={submittedResult.project.badge} />
-            </div>
-
-            <div className="mt-5 rounded-xl border border-sage-border bg-sage p-4 text-sm text-navy">
-              <p className="font-bold">Dampak terhadap status proyek</p>
-              <p className="mt-1 leading-relaxed">
-                {submittedPublicRecord?.countedForRedBadge
-                  ? `Laporan Anda dihitung dalam kuorum status merah (${submittedResult.project.validMismatchCount} dari 3 verifikasi valid dalam radius ${GEOFENCE_RADIUS_M} m).`
-                  : !submittedResult.verification.withinGeofence
-                    ? `Laporan diterbitkan sebagai catatan luar radius (${submittedResult.verification.distanceM} m melebihi batas ${GEOFENCE_RADIUS_M} m), sehingga tidak dihitung ke kuorum status merah.`
-                    : submittedResult.verification.lowAccuracy
-                      ? `Laporan diterbitkan sebagai catatan akurasi GPS rendah (±${submittedResult.verification.gpsAccuracyM} m melebihi batas ${LOW_GPS_ACCURACY_M} m), sehingga tidak dihitung ke kuorum status merah.`
-                      : submittedResult.verification.accountAgeDays <
-                          MIN_ACCOUNT_AGE_DAYS
-                        ? `Laporan diterbitkan untuk transparansi, namun akun berusia ${submittedResult.verification.accountAgeDays} hari (kurang dari ${MIN_ACCOUNT_AGE_DAYS} hari) sehingga tidak dihitung ke kuorum status merah.`
-                        : "Laporan Anda tercatat sebagai konfirmasi bahwa kondisi fisik di lapangan sesuai dengan laporan."}
-              </p>
-            </div>
-
-            <div className="mt-5 grid gap-5 md:grid-cols-12">
-              <div className="overflow-hidden rounded-xl border border-[#D5D5CD] bg-canvas md:col-span-5">
-                <img
-                  src={submittedResult.verification.photoUrl}
-                  alt={`Foto bukti lapangan ${project.code}`}
-                  className="h-48 w-full object-cover"
-                />
-              </div>
-
-              <div className="space-y-3 rounded-xl border border-[#D5D5CD] bg-canvas p-4 text-sm md:col-span-7">
-                <div className="flex flex-wrap justify-between gap-2 border-b border-[#D5D5CD] pb-2.5">
-                  <span className="text-muted">Kondisi fisik</span>
-                  <span className="font-semibold text-navy">
-                    {formatPhysicalState(
-                      submittedResult.verification.physicalState,
-                    )}
-                  </span>
-                </div>
-                <div className="flex flex-wrap justify-between gap-2 border-b border-[#D5D5CD] pb-2.5">
-                  <span className="text-muted">Penilaian</span>
-                  <span className="font-semibold text-navy">
-                    {submittedResult.verification.verdict === "sesuai"
-                      ? "Sesuai dengan laporan"
-                      : "Tidak sesuai dengan laporan"}
-                  </span>
-                </div>
-                {submittedResult.verification.mismatchReason ? (
-                  <div className="flex flex-wrap justify-between gap-2 border-b border-[#D5D5CD] pb-2.5">
-                    <span className="text-muted">Alasan</span>
-                    <span className="font-semibold text-navy">
-                      {formatMismatchReason(
-                        submittedResult.verification.mismatchReason,
-                      )}
-                    </span>
-                  </div>
-                ) : null}
-                <div className="flex flex-wrap justify-between gap-2 border-b border-[#D5D5CD] pb-2.5">
-                  <span className="text-muted">Jarak dan akurasi</span>
-                  <span className="font-semibold text-navy tabular">
-                    {submittedResult.verification.distanceM} m (GPS ±
-                    {submittedResult.verification.gpsAccuracyM} m)
-                  </span>
-                </div>
-                <div className="flex flex-wrap justify-between gap-2">
-                  <span className="text-muted">Waktu pencatatan</span>
-                  <span className="font-semibold text-navy tabular">
-                    {submittedResult.verification.createdAtLabel}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-[#D5D5CD] pt-5">
-              <Link
-                href={`/proyek/${project.code}#verifikasi-warga`}
-                className="inline-flex items-center rounded-[8px] bg-navy px-5 py-3 text-sm font-semibold text-white hover:bg-navy-soft"
-              >
-                Lihat laporan Anda di halaman proyek
-              </Link>
-
-              <Link
-                href={`/proyek/${project.code}/lapor`}
-                className={`inline-flex items-center rounded-[8px] border px-5 py-3 text-sm font-semibold ${
-                  submittedResult.project.badge === "perlu_tindak_lanjut"
-                    ? "border-[#F1C1C1] bg-status-red-bg text-status-red hover:bg-[#fbd5d5]"
-                    : "border-[#D5D5CD] bg-canvas text-navy hover:bg-sage"
-                }`}
-              >
-                Buat draf SP4N-LAPOR!
-              </Link>
-
-              <Link
-                href="/#daftar-proyek"
-                className="inline-flex items-center rounded-[8px] border border-[#D5D5CD] bg-white px-4 py-3 text-sm font-semibold text-navy hover:bg-canvas"
-              >
-                Cek proyek lain
-              </Link>
-            </div>
-          </section>
+          <HasilTerkirim
+            project={project}
+            result={submittedResult}
+            publicRecord={submittedPublicRecord}
+          />
         ) : null}
       </div>
     </div>

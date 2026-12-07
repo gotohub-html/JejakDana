@@ -284,7 +284,6 @@ function InteractiveMapCanvas({
         zoom > 1 ? (isDragging ? "cursor-grabbing" : "cursor-grab") : ""
       }`}
     >
-      {/* Base map image layer (z-0, transformed with zoom/pan) */}
       <div
         className={`relative z-0 h-full w-full ${
           isDragging ? "" : "motion-safe:transition-transform duration-200 ease-out"
@@ -305,7 +304,7 @@ function InteractiveMapCanvas({
         />
       </div>
 
-      {/* Subtle edge fades strictly on the map image layer (z-10, below pins z-20 & popup z-30) */}
+      {/* Gradasi tepi hanya di lapisan gambar (z-10) supaya pin dan popup tetap tajam */}
       {showFeather ? (
         <>
           <div
@@ -319,7 +318,7 @@ function InteractiveMapCanvas({
         </>
       ) : null}
 
-      {/* Pins layer (z-20, transformed in lockstep with map image, above top/left fade) */}
+      {/* Pin ikut transform gambar peta agar posisinya tetap pas saat diperbesar */}
       <div
         className={`pointer-events-none absolute inset-0 z-20 ${
           isDragging ? "" : "motion-safe:transition-transform duration-200 ease-out"
@@ -416,7 +415,6 @@ function InteractiveMapCanvas({
         })}
       </div>
 
-      {/* Unscaled docked popup card in top-right corner on md+ (z-30) */}
       {selected && !showFeather ? (
         <div className="pointer-events-auto absolute right-4 top-4 z-30 hidden w-[340px] md:block lg:w-[376px]">
           <ProjectPopupCard
@@ -432,7 +430,6 @@ function InteractiveMapCanvas({
         </div>
       ) : null}
 
-      {/* Zoom + Reset control stack */}
       <div
         className={`absolute z-30 flex flex-col gap-1.5 ${zoomControlBottomClass}`}
       >
@@ -567,7 +564,6 @@ export function VillageMap({
           />
         </div>
 
-        {/* Mobile docked selected project card (< md) */}
         {selected ? (
           <div className="row-start-3 mx-5 mt-3 sm:mx-8 lg:hidden">
             <ProjectPopupCard
@@ -577,7 +573,6 @@ export function VillageMap({
           </div>
         ) : null}
 
-        {/* Map heading and filter controls */}
         <div className="pointer-events-none relative z-20 contents lg:flex lg:min-h-[580px] lg:w-full lg:flex-col lg:justify-between lg:px-16 lg:py-14 xl:px-20 2xl:px-28">
           <div className="pointer-events-auto row-start-1 mx-5 mb-5 mt-11 max-w-[440px] sm:mx-8 lg:m-0 lg:max-w-[min(31vw,480px)]">
             <h2 className="text-3xl font-bold leading-[1.1] tracking-[-0.025em] text-navy sm:text-4xl lg:text-[42px]">
@@ -671,7 +666,6 @@ export function VillageMap({
         </div>
       </section>
 
-      {/* Fullscreen Interactive Map Modal */}
       {fullscreenOpen ? (
         <dialog
           data-lenis-prevent
@@ -689,7 +683,6 @@ export function VillageMap({
           className="fixed inset-0 m-auto max-h-none max-w-none overflow-visible bg-transparent p-0 backdrop:bg-navy/75"
         >
           <div className="flex h-[88dvh] w-[94vw] max-w-[1440px] flex-col overflow-hidden rounded-2xl border border-[#D5D5CD] bg-[#F4F6F3] shadow-2xl">
-            {/* Modal Top Bar */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D5D5CD] bg-white px-4 py-3 sm:px-6">
               <div>
                 <h3 className="text-base font-bold text-navy sm:text-lg">
@@ -750,7 +743,6 @@ export function VillageMap({
               </div>
             </div>
 
-            {/* Modal Map Body */}
             <div className="relative flex-1 overflow-hidden">
               <InteractiveMapCanvas
                 projects={visibleProjects}
@@ -763,7 +755,6 @@ export function VillageMap({
               />
             </div>
 
-            {/* Mobile docked card inside modal (< md) */}
             {selected ? (
               <div className="border-t border-[#D5D5CD] bg-[#F4F6F3] p-3 md:hidden">
                 <ProjectPopupCard

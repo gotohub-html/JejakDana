@@ -303,7 +303,6 @@ export function ModerationClient({
 
   return (
     <div className="w-full px-5 py-8 sm:px-8 lg:px-16 xl:px-20 2xl:px-28 md:py-12">
-      {/* Breadcrumb + Quick Link */}
       <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2">
         <nav
           aria-label="Breadcrumb"
@@ -341,7 +340,6 @@ export function ModerationClient({
         </details>
       </header>
 
-      {/* Role Gate / Active Session Bar */}
       {!isAdmin ? (
         <div
           role="region"
@@ -397,10 +395,8 @@ export function ModerationClient({
         </div>
       )}
 
-      {/* Compact Filter Toolbar */}
       <div className="mt-3 space-y-3 border-b border-line bg-surface p-3 sm:p-4">
         <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
-          {/* Status tabs */}
           <div className="flex flex-wrap gap-2">
             {(
               [
@@ -431,7 +427,6 @@ export function ModerationClient({
             })}
           </div>
 
-          {/* Search input */}
           <div className="relative w-full lg:w-80">
             <Search
               size={14}
@@ -532,7 +527,6 @@ export function ModerationClient({
         </div>
       </div>
 
-      {/* Moderation Cards List */}
       {filteredEntries.length === 0 ? (
         <div className="mt-6 rounded-xl border border-[#D5D5CD] bg-white p-8 text-center text-sm text-muted">
           Tidak ada laporan warga yang sesuai dengan filter saat ini.
@@ -553,12 +547,11 @@ export function ModerationClient({
                 key={v.id}
                 className={`border-l-4 p-4 sm:p-5 ${
                   isHidden
-                    ? "border-l-line bg-canvas"
-                    : "border-l-field-green-dark bg-white"
+                    ? "border-l-status-amber bg-canvas"
+                    : "border-l-transparent bg-white"
                 }`}
               >
                 <div className="grid gap-5 lg:grid-cols-12">
-                  {/* Authentic Photo Thumbnail */}
                   <div className="lg:col-span-3">
                     <div className="relative overflow-hidden rounded-[8px] border border-[#D5D5CD] bg-canvas">
                       <IllustrationTag src={v.photoUrl} />
@@ -573,7 +566,6 @@ export function ModerationClient({
                     </div>
                   </div>
 
-                  {/* Metadata & Verdict */}
                   <div className="flex flex-col justify-between gap-3 lg:col-span-5">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
@@ -652,7 +644,6 @@ export function ModerationClient({
                     </div>
                   </div>
 
-                  {/* Moderation Action Column */}
                   <div className="flex flex-col justify-between gap-3 rounded-[8px] border border-[#D5D5CD] bg-canvas p-4 lg:col-span-4">
                     {!isHidden ? (
                       <div>
@@ -819,7 +810,7 @@ export function ModerationClient({
         </ul>
       )}
 
-      {/* Fixed Bottom-Right Floating Feedback Toast (portal to document.body at z-[60]) */}
+      {/* Lewat portal ke body agar tidak terpotong overflow kontainer */}
       {mounted && toast
         ? createPortal(
             <div

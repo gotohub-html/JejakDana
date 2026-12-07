@@ -68,9 +68,7 @@ export function HomeClient({ snapshot }: HomeClientProps) {
 
   return (
     <>
-      {/* Section 01: Hero */}
       <section className="relative w-full overflow-x-clip bg-[#F1F1EC] lg:flex lg:min-h-[calc(100svh-5rem)] lg:flex-col">
-        {/* Hero Main Headline, Copy, CTA & Floating APBDes Card in natural flex column flow */}
         <div className="z-20 flex flex-1 flex-col justify-center">
           <div className="w-full px-5 py-6 sm:px-8 lg:w-[46%] lg:py-8 lg:pl-16 lg:pr-8 xl:pl-20 xl:pr-10 2xl:pl-28 2xl:pr-12">
             <h1 className="relative z-20 text-4xl font-bold leading-[1.06] tracking-[-0.03em] text-navy sm:text-5xl lg:text-[clamp(2.875rem,min(4.6vw,9svh),6rem)]">
@@ -105,7 +103,6 @@ export function HomeClient({ snapshot }: HomeClientProps) {
         </div>
 
         <div className="relative lg:contents">
-          {/* Full-bleed right Hero photo attached to true viewport right edge */}
           <div className="relative h-[236px] w-full overflow-hidden sm:h-[300px] lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[54%]">
             <IllustrationTag src="/images/field-treemap.webp" />
             <Image
@@ -117,19 +114,17 @@ export function HomeClient({ snapshot }: HomeClientProps) {
               data-motion="photo"
               className="object-cover"
             />
-            {/* Top sky veil gradient so right nav stays crisp */}
+            {/* Gradasi atas agar navigasi tetap terbaca di atas foto */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-white/85 via-white/45 to-transparent"
             />
-            {/* Bottom-right dark scrim */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#0B1F3B]/80 via-[#0B1F3B]/35 to-transparent"
             />
           </div>
 
-          {/* Floating White APBDes Card on right photo */}
           <div className="relative z-30 mx-5 mb-4 -mt-24 rounded-xl border border-line bg-white px-4 pt-3 pb-1 shadow-md sm:mx-8 lg:absolute lg:right-16 lg:top-8 lg:m-0 lg:w-[296px] lg:p-5 xl:right-20 2xl:right-28">
             <p className="text-xs font-bold text-navy">
               APBDes {snapshot.village.fiscalYear}
@@ -216,7 +211,6 @@ export function HomeClient({ snapshot }: HomeClientProps) {
 
       </section>
 
-      {/* Section 02: Alokasi APBDes */}
       <VillageTreemap
         fields={snapshot.village.fields}
         totalBudgetMillion={snapshot.village.totalBudgetMillion}
@@ -224,7 +218,6 @@ export function HomeClient({ snapshot }: HomeClientProps) {
         onSelectField={setActiveField}
       />
 
-      {/* Section 03: Peta Proyek */}
       <VillageMap
         projects={snapshot.projects}
         activeField={snapshot.village.fields.find((field) => field.key === activeField)}
@@ -232,7 +225,6 @@ export function HomeClient({ snapshot }: HomeClientProps) {
         onJumpToStatus={setStatusFilter}
       />
 
-      {/* Section 04: Daftar Proyek */}
       <ProjectListSection
         projects={snapshot.projects}
         activeField={activeField}

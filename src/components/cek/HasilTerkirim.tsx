@@ -1,0 +1,143 @@
+import Link from "next/link";
+import { CheckCircle2 } from "lucide-react";
+import {
+  GEOFENCE_RADIUS_M,
+  LOW_GPS_ACCURACY_M,
+  MIN_ACCOUNT_AGE_DAYS,
+  formatMismatchReason,
+  formatPhysicalState,
+  type ComputedProject,
+  type PublicCitizenVerification,
+} from "@/lib/types";
+import { StatusBadge } from "../StatusBadge";
+import type { SubmittedResult } from "./wizard-options";
+
+interface HasilTerkirimProps {
+  readonly project: ComputedProject;
+  readonly result: SubmittedResult;
+  readonly publicRecord: PublicCitizenVerification | null;
+}
+
+export function HasilTerkirim({ project, result, publicRecord }: HasilTerkirimProps) {
+  const submittedResult = result;
+  const submittedPublicRecord = publicRecord;
+  return (
+    <section className="mt-5 rounded-xl border border-[#D5D5CD] bg-white p-5 md:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#D5D5CD] pb-5">
+        <div className="flex items-start gap-3">
+          <CheckCircle2
+            size={24}
+            className="mt-0.5 shrink-0 text-field-green-dark"
+            aria-hidden="true"
+          />
+          <div>
+            <h2 className="text-xl font-bold tracking-tight text-navy">
+              Verifikasi lapangan berhasil dikirim
+            </h2>
+            <p className="mt-1 text-sm text-muted tabular">
+              Tercatat pada {submittedResult.verification.createdAtLabel}{" "}
+              pada jarak {submittedResult.verification.distanceM} m dari
+              titik {project.code}.
+            </p>
+          </div>
+        </div>
+        <StatusBadge badge={submittedResult.project.badge} />
+      </div>
+
+      <div className="mt-5 rounded-xl border border-sage-border bg-sage p-4 text-sm text-navy">
+        <p className="font-bold">Dampak terhadap status proyek</p>
+        <p className="mt-1 leading-relaxed">
+          {submittedPublicRecord?.countedForRedBadge
+            ? `Laporan Anda dihitung dalam kuorum status merah (${submittedResult.project.validMismatchCount} dari 3 verifikasi valid dalam radius ${GEOFENCE_RADIUS_M} m).`
+            : !submittedResult.verification.withinGeofence
+              ? `Laporan diterbitkan sebagai catatan luar radius (${submittedResult.verification.distanceM} m melebihi batas ${GEOFENCE_RADIUS_M} m), sehingga tidak dihitung ke kuorum status merah.`
+              : submittedResult.verification.lowAccuracy
+                ? `Laporan diterbitkan sebagai catatan akurasi GPS rendah (±${submittedResult.verification.gpsAccuracyM} m melebihi batas ${LOW_GPS_ACCURACY_M} m), sehingga tidak dihitung ke kuorum status merah.`
+                : submittedResult.verification.accountAgeDays <
+                    MIN_ACCOUNT_AGE_DAYS
+                  ? `Laporan diterbitkan untuk transparansi, namun akun berusia ${submittedResult.verification.accountAgeDays} hari (kurang dari ${MIN_ACCOUNT_AGE_DAYS} hari) sehingga tidak dihitung ke kuorum status merah.`
+                  : "Laporan Anda tercatat sebagai konfirmasi bahwa kondisi fisik di lapangan sesuai dengan laporan."}
+        </p>
+      </div>
+
+      <div className="mt-5 grid gap-5 md:grid-cols-12">
+        <div className="overflow-hidden rounded-xl border border-[#D5D5CD] bg-canvas md:col-span-5">
+          <img
+            src={submittedResult.verification.photoUrl}
+            alt={`Foto bukti lapangan ${project.code}`}
+            className="h-48 w-full object-cover"
+          />
+        </div>
+
+        <div className="space-y-3 rounded-xl border border-[#D5D5CD] bg-canvas p-4 text-sm md:col-span-7">
+          <div className="flex flex-wrap justify-between gap-2 border-b border-[#D5D5CD] pb-2.5">
+            <span className="text-muted">Kondisi fisik</span>
+            <span className="font-semibold text-navy">
+              {formatPhysicalState(
+                submittedResult.verification.physicalState,
+              )}
+            </span>
+          </div>
+          <div className="flex flex-wrap justify-between gap-2 border-b border-[#D5D5CD] pb-2.5">
+            <span className="text-muted">Penilaian</span>
+            <span className="font-semibold text-navy">
+              {submittedResult.verification.verdict === "sesuai"
+                ? "Sesuai dengan laporan"
+                : "Tidak sesuai dengan laporan"}
+            </span>
+          </div>
+          {submittedResult.verification.mismatchReason ? (
+            <div className="flex flex-wrap justify-between gap-2 border-b border-[#D5D5CD] pb-2.5">
+              <span className="text-muted">Alasan</span>
+              <span className="font-semibold text-navy">
+                {formatMismatchReason(
+                  submittedResult.verification.mismatchReason,
+                )}
+              </span>
+            </div>
+          ) : null}
+          <div className="flex flex-wrap justify-between gap-2 border-b border-[#D5D5CD] pb-2.5">
+            <span className="text-muted">Jarak dan akurasi</span>
+            <span className="font-semibold text-navy tabular">
+              {submittedResult.verification.distanceM} m (GPS ±
+              {submittedResult.verification.gpsAccuracyM} m)
+            </span>
+          </div>
+          <div className="flex flex-wrap justify-between gap-2">
+            <span className="text-muted">Waktu pencatatan</span>
+            <span className="font-semibold text-navy tabular">
+              {submittedResult.verification.createdAtLabel}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-[#D5D5CD] pt-5">
+        <Link
+          href={`/proyek/${project.code}#verifikasi-warga`}
+          className="inline-flex items-center rounded-[8px] bg-navy px-5 py-3 text-sm font-semibold text-white hover:bg-navy-soft"
+        >
+          Lihat laporan Anda di halaman proyek
+        </Link>
+
+        <Link
+          href={`/proyek/${project.code}/lapor`}
+          className={`inline-flex items-center rounded-[8px] border px-5 py-3 text-sm font-semibold ${
+            submittedResult.project.badge === "perlu_tindak_lanjut"
+              ? "border-[#F1C1C1] bg-status-red-bg text-status-red hover:bg-[#fbd5d5]"
+              : "border-[#D5D5CD] bg-canvas text-navy hover:bg-sage"
+          }`}
+        >
+          Buat draf SP4N-LAPOR!
+        </Link>
+
+        <Link
+          href="/#daftar-proyek"
+          className="inline-flex items-center rounded-[8px] border border-[#D5D5CD] bg-white px-4 py-3 text-sm font-semibold text-navy hover:bg-canvas"
+        >
+          Cek proyek lain
+        </Link>
+      </div>
+    </section>
+  );
+}

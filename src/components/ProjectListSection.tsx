@@ -153,7 +153,6 @@ export function ProjectListSection({
     >
       <div className="relative z-20 w-full px-5 sm:px-8 lg:px-16 xl:px-20 2xl:px-28">
         <div className="grid items-start gap-10 lg:grid-cols-12 lg:gap-12">
-          {/* Left 4 columns */}
           <div className="lg:col-span-4">
             <h2 className="text-3xl font-bold leading-[1.1] tracking-[-0.025em] text-navy sm:text-4xl lg:text-[42px]">
               Mana yang perlu dicek?
@@ -164,9 +163,7 @@ export function ProjectListSection({
             </p>
           </div>
 
-          {/* Right 8 columns */}
           <div className="relative z-10 min-w-0 lg:col-span-8">
-            {/* Search & Filter Toolbar */}
             <div className="space-y-3">
               <div className="relative">
                 <Search
@@ -282,7 +279,6 @@ export function ProjectListSection({
                 </div>
               </div>
 
-              {/* Result Summary & Active Filter Chips Bar */}
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DCE4D9] bg-[#EEF3EC]/75 px-3.5 py-2.5 text-xs">
                 <p className="font-semibold text-navy tabular">
                   {resultSummaryText}
@@ -377,7 +373,6 @@ export function ProjectListSection({
                       key={project.code}
                       className="group relative flex flex-col justify-between gap-4 rounded-xl border border-[#D5D5CD] bg-white px-4 py-3.5 transition-colors hover:border-[#4E9A47] hover:shadow-[0_8px_24px_rgba(11,31,59,0.06)] xl:grid xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center"
                     >
-                      {/* Stretched card link */}
                       <Link
                         href={`/proyek/${project.code}`}
                         aria-label={`Lihat detail ${project.code} ${project.title}`}
@@ -427,7 +422,6 @@ export function ProjectListSection({
                           <Meteran disbursedPct={project.disbursedPct} progressPct={project.latestProgressPct} />
                         </div>
 
-                        {/* Status + Card Footer Actions */}
                         <div className="flex flex-wrap items-center justify-between gap-2 sm:flex-col sm:items-end">
                           <StatusBadge badge={project.badge} compact />
                           {project.badge === "perlu_tindak_lanjut" &&

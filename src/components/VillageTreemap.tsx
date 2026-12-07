@@ -95,7 +95,6 @@ export function VillageTreemap({
                 </div>
               </div>
 
-              {/* Mobile (< md): clean stacked proportional sector list */}
               <div className="md:hidden">
                 {pembangunan ? (
                   <button
@@ -187,9 +186,7 @@ export function VillageTreemap({
                 </div>
               </div>
 
-              {/* Desktop & Tablet (md+): Mosaic Treemap layout */}
               <div className="hidden md:block">
-                {/* Top row: Pembangunan (8 cols) + Pemerintahan (4 cols) */}
                 <div className="relative z-10 grid grid-cols-12">
                   {pembangunan ? (
                     <button
@@ -240,7 +237,6 @@ export function VillageTreemap({
                   ) : null}
                 </div>
 
-                {/* Bottom row: 3 smaller sage-stepped fields */}
                 <div className="relative grid grid-cols-3 divide-x divide-line border-t border-line">
                   {smallFields.map((field) => {
                     const selected = activeField === field.key;
