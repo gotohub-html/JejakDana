@@ -35,8 +35,8 @@ export async function POST(
     const result = await addOfficialResponse({
       projectCode: code,
       uploadedBy: user,
-      authorName: user.name.split(" (")[0] ?? "Budi Santoso",
-      authorRole: "Kasi Kesejahteraan Desa Contoh Makmur",
+      authorName: "Perangkat Desa",
+      authorRole: "Pemerintah Desa Contoh Makmur",
       message: parsed.data.message,
     });
 
@@ -46,10 +46,11 @@ export async function POST(
 
     return NextResponse.json(result.data, { status: 201 });
   } catch (err) {
+    console.error(err);
     return NextResponse.json(
       {
         error:
-          err instanceof Error ? err.message : "Gagal menyimpan hak jawab resmi.",
+          "Gagal menyimpan hak jawab resmi.",
       },
       { status: 500 },
     );

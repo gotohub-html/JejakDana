@@ -19,7 +19,7 @@ export const DEMO_USERS: readonly DemoUser[] = [
   },
   {
     id: "usr-perangkat-01",
-    name: "Budi Santoso (Kasi Kesejahteraan)",
+    name: "Perangkat Desa (akun demo)",
     email: "perangkat@contohmakmur.id",
     role: "perangkat_desa",
     roleLabel: "Perangkat desa",
@@ -102,7 +102,7 @@ export const SEED_VILLAGE: VillageInfo = {
       key: "pembangunan",
       label: "Pembangunan Desa",
       budgetMillion: 1815,
-      sharePct: 73.4,
+      sharePct: 73.2,
       projectCount: 8,
       note: "8 proyek fisik 2026",
     },
@@ -234,7 +234,7 @@ export const SEED_PROJECTS: readonly ProjectRecord[] = [
         physicalState: "masih_dikerjakan",
         verdict: "tidak_sesuai",
         mismatchReason: "progres_lebih_rendah",
-        note: "Baru sekitar 180 meter yang dicor, sebagian ujung timur masih tanah berbatu.",
+        note: "Yang sudah dicor baru sekitar 90 meter dari ujung barat, sisanya masih tanah berbatu.",
         photoUrl: "/images/road-concrete.png",
         photoHash: "3c7c7e7a52424667",
         distanceM: 16,
@@ -335,8 +335,8 @@ export const SEED_PROJECTS: readonly ProjectRecord[] = [
       {
         id: "resp-cm01-1",
         projectCode: "CM-01",
-        authorName: "Budi Santoso",
-        authorRole: "Kasi Kesejahteraan Desa Contoh Makmur",
+        authorName: "Perangkat Desa",
+        authorRole: "Pemerintah Desa Contoh Makmur",
         message:
           "Pengecoran segmen kedua tertunda karena pasokan semen terlambat. Pekerjaan dilanjutkan awal Desember. Foto progres berikutnya akan diunggah setelah segmen kedua selesai.",
         createdAtIso: "2026-11-24T14:20:00+07:00",

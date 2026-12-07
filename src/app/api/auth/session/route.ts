@@ -3,16 +3,25 @@ import {
   clearSessionCookie,
   findDemoUserByRole,
   getSessionUser,
+  isStaffRole,
   setSessionUser,
+  verifyStaffAccessCode,
 } from "@/lib/auth";
 import { sessionPostSchema } from "@/lib/schemas";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { DEMO_USERS } from "@/lib/seed-data";
 
 export async function GET() {
   const user = await getSessionUser();
   return NextResponse.json({
     user,
-    availableUsers: DEMO_USERS,
+    availableUsers: DEMO_USERS.map(({ id, name, role, roleLabel, accountAgeDays }) => ({
+      id,
+      name,
+      role,
+      roleLabel,
+      accountAgeDays,
+    })),
   });
 }
 
@@ -26,9 +35,15 @@ export async function POST(request: Request) {
     );
   }
 
-  const targetUser = parsed.data.role
-    ? findDemoUserByRole(parsed.data.role)
-    : findDemoUserByRole("warga");
+  const role = parsed.data.role ?? "warga";
+  if (isStaffRole(role) && !verifyStaffAccessCode(parsed.data.accessCode)) {
+    return NextResponse.json(
+      { error: "Kode akses petugas salah atau belum diatur di server." },
+      { status: 403 },
+    );
+  }
+
+  const targetUser = findDemoUserByRole(role);
 
   const resolved = parsed.data.email
     ? { ...targetUser, email: parsed.data.email }
@@ -40,5 +55,11 @@ export async function POST(request: Request) {
 
 export async function DELETE() {
   await clearSessionCookie();
+  try {
+    const supabase = await createSupabaseServerClient();
+    await supabase.auth.signOut();
+  } catch (err) {
+    console.error(err);
+  }
   return NextResponse.json({ ok: true });
 }

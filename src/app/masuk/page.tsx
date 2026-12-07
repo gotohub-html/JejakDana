@@ -25,7 +25,10 @@ function sanitizeNextPath(raw: string | string[] | undefined): string {
 export default async function MasukPage({
   searchParams,
 }: {
-  readonly searchParams: Promise<{ readonly next?: string | string[] }>;
+  readonly searchParams: Promise<{
+    readonly next?: string | string[];
+    readonly galat?: string | string[];
+  }>;
 }) {
   const [user, resolvedSearchParams] = await Promise.all([
     getSessionUser(),
@@ -46,6 +49,11 @@ export default async function MasukPage({
             demoUsers={DEMO_USERS}
             nextPath={safeNext}
             verificationProject={project?.title}
+            authError={
+              typeof resolvedSearchParams.galat === "string"
+                ? resolvedSearchParams.galat
+                : undefined
+            }
           />
         </div>
       </main>

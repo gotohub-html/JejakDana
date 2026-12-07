@@ -50,10 +50,11 @@ export async function POST(
 
     return NextResponse.json(result.data, { status: 201 });
   } catch (err) {
+    console.error(err);
     return NextResponse.json(
       {
         error:
-          err instanceof Error ? err.message : "Gagal menyimpan progres proyek.",
+          "Gagal menyimpan progres proyek.",
       },
       { status: 500 },
     );

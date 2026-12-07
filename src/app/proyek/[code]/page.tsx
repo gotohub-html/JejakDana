@@ -228,7 +228,6 @@ export default async function ProjectDetailPage({
 
       <main className="relative overflow-x-clip bg-[#F2F2ED] pb-16 pt-4 md:pt-6">
         <div className="relative z-[1] w-full px-5 sm:px-8 lg:px-16 xl:px-20 2xl:px-28">
-          {/* Band 1: Intro Detail Proyek */}
           <section className="grid gap-4 pb-5 lg:gap-8 lg:grid-cols-12 lg:items-start">
             <div className="min-w-0 lg:col-span-7">
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
@@ -335,11 +334,7 @@ export default async function ProjectDetailPage({
             frames={timelineFrames}
             initialUser={user}
             summary={(
-                <div className="relative min-w-0 border-l-4 border-field-green-bright bg-navy-soft p-4 sm:p-6">
-                  <div className="pointer-events-none absolute right-0 top-0 flex" aria-hidden="true">
-                    <span className="size-4 bg-field-green-bright" />
-                    <span className="size-4 bg-sage-border" />
-                  </div>
+                <div className="relative min-w-0 bg-navy-soft p-4 sm:p-6">
                   <h2 className="text-base font-bold">Dana cair dan progres fisik</h2>
                   <dl className="mt-3 grid grid-cols-2 gap-3 tabular lg:grid-cols-1">
                     <div>
@@ -373,14 +368,11 @@ export default async function ProjectDetailPage({
           />
         </section>
 
-        {/* Sticky In-Page Section Jump Bar */}
         <ProjectSectionJumpBar />
 
         <div className="relative z-[1] w-full px-5 sm:px-8 lg:px-16 xl:px-20 2xl:px-28">
-          {/* Band 3: Alur Dana, Hak Jawab & Penilaian */}
           <section className="mt-10 grid gap-8 border-t border-[#D5D5CD] pt-10 lg:grid-cols-12 lg:items-start">
             <div className="min-w-0 space-y-10 lg:col-span-8">
-              {/* 1. Alur pencairan & progres fisik */}
               <div id="pencairan-progres" className="scroll-mt-36">
                 <h2 className="text-xl font-bold tracking-tight text-navy">
                   Alur pencairan &amp; progres fisik
@@ -406,7 +398,7 @@ export default async function ProjectDetailPage({
                         ) : null}
                         <div className="relative z-10 inline-flex items-center">
                           {isPaid ? (
-                            <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#4E9A47] text-white">
+                            <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-field-green-dark text-white">
                               <Check
                                 size={14}
                                 strokeWidth={2.75}
@@ -488,7 +480,6 @@ export default async function ProjectDetailPage({
                 ) : null}
               </div>
 
-              {/* 2. Tanggapan perangkat desa (hak jawab) */}
               <div
                 id="hak-jawab"
                 className="scroll-mt-36 border-t border-[#D5D5CD] pt-8"
@@ -541,7 +532,6 @@ export default async function ProjectDetailPage({
                 )}
               </div>
 
-              {/* 3. Penilaian warga terbaru */}
               <div
                 id="verifikasi-warga"
                 className="scroll-mt-36 border-t border-[#D5D5CD] pt-8"
@@ -569,7 +559,6 @@ export default async function ProjectDetailPage({
               </div>
             </div>
 
-            {/* Penilaian warga dan bukti pendukung */}
             <aside
               id="peta-anomali"
               className="min-w-0 scroll-mt-36 space-y-5 lg:col-span-4"
@@ -651,11 +640,10 @@ export default async function ProjectDetailPage({
                 </p>
               </div>
 
-              {/* Aerial Map Preview Card */}
               <div className="overflow-hidden rounded-xl border border-[#D5D5CD] bg-white shadow-[0_6px_24px_rgba(11,31,59,0.04)]">
                 <div className="relative h-[190px] w-full overflow-hidden bg-[#DFE9DB]">
                   <img
-                    src="/images/map-village.png"
+                    src="/images/map-village.webp"
                     alt={`Peta lokasi ${project.title}`}
                     className="h-full w-full object-cover"
                   />
@@ -685,7 +673,6 @@ export default async function ProjectDetailPage({
                 </p>
               </div>
 
-              {/* 2. Unified Explainable AI Anomaly Screening Panel */}
               <AnomalyScreeningPanel
                 anomalies={project.anomalies}
                 unitPriceMillion={project.unitPriceMillion}
@@ -693,7 +680,6 @@ export default async function ProjectDetailPage({
                 targetUnit={project.targetUnit}
               />
 
-              {/* 3. Soft Sage Draf laporan LAPOR! Card */}
               <section className="rounded-xl border border-[#CEDECA] bg-[#DFE9DB] p-5">
                 <h2 className="text-base font-bold tracking-tight text-navy">
                   Draf laporan LAPOR! siap disusun

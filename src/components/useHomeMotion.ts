@@ -68,8 +68,18 @@ export function useHomeMotion() {
                 break;
               case "compare":
                 gsap.from(target.querySelectorAll("[data-fill]"), {
-                  scaleX: 0, transformOrigin: "left", duration: 0.6,
-                  stagger: 0.09, ease, clearProps: "transform,transformOrigin",
+                  scaleX: 0, transformOrigin: "left", duration: 0.7,
+                  stagger: 0.18, ease, clearProps: "transform,transformOrigin",
+                });
+                // Selisih baru muncul setelah kedua batang selesai, supaya mata membaca urutannya.
+                gsap.from(target.querySelectorAll("[data-gap]"), {
+                  opacity: 0, duration: 0.4, delay: 0.85, clearProps: "opacity",
+                });
+                break;
+              case "steps":
+                gsap.from(target.children, {
+                  y: 16, opacity: 0, duration: 0.5, stagger: 0.12,
+                  ease, clearProps: "transform,opacity",
                 });
                 break;
               case "photo":

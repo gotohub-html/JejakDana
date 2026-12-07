@@ -35,7 +35,6 @@ export async function POST(
     const result = await markDisbursementPaid({
       projectCode: code,
       stageId: parsed.data.stageId,
-      dateIso: parsed.data.dateIso,
     });
 
     if (!result.ok) {
@@ -44,12 +43,11 @@ export async function POST(
 
     return NextResponse.json({ project: result.data });
   } catch (err) {
+    console.error(err);
     return NextResponse.json(
       {
         error:
-          err instanceof Error
-            ? err.message
-            : "Gagal memperbarui status pencairan termin.",
+          "Gagal memperbarui status pencairan termin.",
       },
       { status: 500 },
     );

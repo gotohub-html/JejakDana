@@ -1,5 +1,6 @@
 "use client";
 
+import { IllustrationTag } from "@/components/IllustrationTag";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -264,7 +265,7 @@ export function ProjectSectionJumpBar() {
                 setActiveId(item.id);
               }}
               aria-current={isActive ? "location" : undefined}
-              className={`inline-flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-[8px] px-3.5 text-xs font-semibold transition-colors ${
                 isActive
                   ? "bg-[#0B1F3B] text-white"
                   : "border border-[#D5D5CD] bg-white text-[#0B1F3B] hover:border-[#0B1F3B] hover:bg-[#EEF3EC]"
@@ -374,6 +375,7 @@ export function PhotoLightboxModal({
             alt={currentItem.title}
             className="max-h-[62vh] w-auto max-w-full rounded-lg object-contain"
           />
+          <IllustrationTag src={currentItem.photoUrl} />
 
           {hasMultiple ? (
             <>
@@ -527,8 +529,9 @@ export function ProjectPhotoGallery({
               type="button"
               onClick={() => setLightboxIndex(safeIndex)}
               aria-label={`Perbesar foto klaim progres ${activeFrame.progressPct}% ${projectTitle}`}
-              className="block h-full w-full cursor-zoom-in text-left"
+              className="relative block h-full w-full cursor-zoom-in text-left"
             >
+              <IllustrationTag src={activeFrame.photoUrl} />
               <img
                 src={activeFrame.photoUrl}
                 alt={`Foto progres ${projectTitle} ${activeFrame.progressPct}%`}
@@ -730,7 +733,7 @@ export function CitizenVerificationList({
                 setFilter(btn.id);
                 setLightboxIndex(null);
               }}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors tabular ${
+              className={`min-h-11 rounded-[8px] px-3.5 text-xs font-semibold transition-colors tabular ${
                 isActive
                   ? "bg-[#0B1F3B] text-white"
                   : "border border-[#D5D5CD] bg-white text-[#0B1F3B] hover:border-[#0B1F3B]"
@@ -793,6 +796,27 @@ export function CitizenVerificationList({
                   <p className="mt-1 text-sm leading-relaxed text-[#0B1F3B]/90">
                     {v.note}
                   </p>
+                  {v.signPresent !== undefined || v.observedVolume !== undefined ? (
+                    <p className="mt-1 text-xs text-[#0B1F3B] tabular">
+                      {v.signPresent !== undefined
+                        ? `Papan proyek: ${v.signPresent ? "ada" : "tidak ada"}`
+                        : null}
+                      {v.signPresent !== undefined && v.observedVolume !== undefined ? ", " : null}
+                      {v.observedVolume !== undefined
+                        ? `volume terlihat sekitar ${v.observedVolume.toLocaleString("id-ID")}`
+                        : null}
+                    </p>
+                  ) : null}
+                  {v.detailPhotoUrl ? (
+                    <a
+                      href={v.detailPhotoUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-1 inline-flex min-h-11 items-center text-xs font-semibold text-[#256B28] underline underline-offset-4"
+                    >
+                      Lihat foto detail pekerjaan
+                    </a>
+                  ) : null}
                   <p className="mt-1.5 text-xs text-[#576271] tabular">
                     {v.createdAtLabel}, bukti {v.distanceM} m dari titik
                     {!v.countedForRedBadge ? ` (${countLabel})` : ""}

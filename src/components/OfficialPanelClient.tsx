@@ -10,31 +10,32 @@ import {
   ChevronUp,
   ClipboardCheck,
   ExternalLink,
-  FileText,
   LogOut,
   MapPin,
   MessageSquareText,
   RefreshCw,
-  Search,
   ShieldAlert,
   SlidersHorizontal,
   Upload,
-  X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { detectDuplicatePhoto } from "@/lib/anomaly";
 import { processFieldPhotoFromSource, type CapturedFieldPhoto } from "@/lib/camera";
+import { DEMO_TOOLS_ENABLED } from "@/lib/demo-tools";
+import { readDeviceLocation } from "@/lib/device-location";
 import { isWithinGeofence, offsetCoordinatesMeters } from "@/lib/geo";
 import { ARCHIVE_ROAD_CM02_DHASH } from "@/lib/seed-data";
 import { emitSessionChanged, useSyncedSession } from "@/lib/session-events";
 import {
-  formatCompactMillion,
   type BadgeKind,
   type ComputedProject,
   type DemoUser,
   type ProgressUpdate,
 } from "@/lib/types";
-import { SignalChip, StatusBadge } from "./StatusBadge";
+import { StatusBadge } from "./StatusBadge";
+import { HakJawabTab } from "./kelola/HakJawabTab";
+import { TerminTab } from "./kelola/TerminTab";
+import { ProjectPicker } from "./kelola/ProjectPicker";
 
 export type OfficialPanelTab = "progres" | "pencairan" | "hak_jawab";
 
@@ -99,14 +100,6 @@ function loadImageElement(src: string): Promise<HTMLImageElement> {
   });
 }
 
-function getTodayDateInput(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
 function syncPanelQueryParams(code: string, tab: OfficialPanelTab): void {
   if (typeof window === "undefined") {
     return;
@@ -154,11 +147,6 @@ export function OfficialPanelClient({
   const [activeTab, setActiveTab] = useState<OfficialPanelTab>(initialTab);
   const [selectedCode, setSelectedCode] = useState<string>(defaultSelectedCode);
 
-  // Unified Project Picker Popover state
-  const [pickerOpen, setPickerOpen] = useState<boolean>(false);
-  const [pickerQuery, setPickerQuery] = useState<string>("");
-  const pickerRef = useRef<HTMLDivElement | null>(null);
-  const pickerSearchRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     setActiveTab(initialTab);
@@ -175,38 +163,6 @@ export function OfficialPanelClient({
     }
   }, [initialProjectCode, projects]);
 
-  useEffect(() => {
-    if (!pickerOpen) {
-      return;
-    }
-    const focusTimer = window.setTimeout(() => {
-      pickerSearchRef.current?.focus();
-    }, 20);
-
-    function handleClickOutside(event: MouseEvent) {
-      if (
-        pickerRef.current &&
-        !pickerRef.current.contains(event.target as Node)
-      ) {
-        setPickerOpen(false);
-      }
-    }
-
-    function handleEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setPickerOpen(false);
-      }
-    }
-
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleEscape);
-    return () => {
-      window.clearTimeout(focusTimer);
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleEscape);
-    };
-  }, [pickerOpen]);
-
   const selectedProject = useMemo(() => {
     return (
       projects.find((p) => p.code === selectedCode) ??
@@ -215,24 +171,14 @@ export function OfficialPanelClient({
     );
   }, [projects, selectedCode, urgencyProjects]);
 
-  const filteredPickerProjects = useMemo(() => {
-    const q = pickerQuery.trim().toLowerCase();
-    if (!q) {
-      return urgencyProjects;
-    }
-    return urgencyProjects.filter(
-      (p) =>
-        p.code.toLowerCase().includes(q) ||
-        p.title.toLowerCase().includes(q) ||
-        p.locationLabel.toLowerCase().includes(q) ||
-        p.fieldLabel.toLowerCase().includes(q),
-    );
-  }, [urgencyProjects, pickerQuery]);
-
-  // P2-P6 Progress Upload state
   const [showDemoOptions, setShowDemoOptions] = useState<boolean>(false);
   const [gpsMode, setGpsMode] = useState<GpsSimMode>("within");
   const [faceBlurEnabled, setFaceBlurEnabled] = useState<boolean>(true);
+  const [deviceGeo, setDeviceGeo] = useState<{
+    readonly lat: number;
+    readonly lng: number;
+    readonly accuracyM: number;
+  } | null>(null);
   const [cameraOpen, setCameraOpen] = useState<boolean>(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [processingPhoto, setProcessingPhoto] = useState<boolean>(false);
@@ -253,25 +199,6 @@ export function OfficialPanelClient({
     null,
   );
 
-  // K1 Termin state
-  const [confirmStageId, setConfirmStageId] = useState<string | null>(null);
-  const [disbursementDate, setDisbursementDate] = useState<string>(
-    getTodayDateInput(),
-  );
-  const [disbursementLoading, setDisbursementLoading] =
-    useState<boolean>(false);
-  const [disbursementNotice, setDisbursementNotice] = useState<string | null>(
-    null,
-  );
-  const [disbursementError, setDisbursementError] = useState<string | null>(
-    null,
-  );
-
-  // K1 Hak Jawab state
-  const [responseMessage, setResponseMessage] = useState<string>("");
-  const [responseLoading, setResponseLoading] = useState<boolean>(false);
-  const [responseError, setResponseError] = useState<string | null>(null);
-  const [responseNotice, setResponseNotice] = useState<string | null>(null);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -318,6 +245,17 @@ export function OfficialPanelClient({
     };
   }, [selectedProject, gpsMode]);
 
+  const coords = useMemo(() => {
+    if (DEMO_TOOLS_ENABLED) {
+      return { ...simulatedCoords, accuracyM: 11 };
+    }
+    if (!deviceGeo || !selectedProject) {
+      return null;
+    }
+    const check = isWithinGeofence(deviceGeo.lat, deviceGeo.lng, selectedProject.lat, selectedProject.lng);
+    return { ...deviceGeo, distanceM: check.distanceM, withinGeofence: check.withinGeofence };
+  }, [deviceGeo, selectedProject, simulatedCoords]);
+
   const isOfficialRole = user?.role === "perangkat_desa";
 
   const prevProgressPct = selectedProject?.latestProgressPct ?? null;
@@ -326,14 +264,6 @@ export function OfficialPanelClient({
   const decreaseReasonValid =
     !isProgressDecreased || decreaseReason.trim().length >= 8;
 
-  const sortedResponsesChronological = useMemo(() => {
-    if (!selectedProject) {
-      return [];
-    }
-    return [...selectedProject.responses].sort((a, b) =>
-      a.createdAtIso.localeCompare(b.createdAtIso),
-    );
-  }, [selectedProject]);
 
   function handleTabChange(nextTab: OfficialPanelTab) {
     setActiveTab(nextTab);
@@ -345,8 +275,6 @@ export function OfficialPanelClient({
   function handleSelectProject(code: string) {
     stopCameraStream();
     setSelectedCode(code);
-    setPickerOpen(false);
-    setPickerQuery("");
     syncPanelQueryParams(code, activeTab);
     const nextProject = projects.find((p) => p.code === code);
     setCapturedPhoto(null);
@@ -357,30 +285,6 @@ export function OfficialPanelClient({
     setCaption("");
     setDecreaseReason("");
     setProgressPct(nextProject?.latestProgressPct ?? 25);
-    setConfirmStageId(null);
-    setDisbursementNotice(null);
-    setDisbursementError(null);
-    setResponseNotice(null);
-    setResponseError(null);
-  }
-
-  async function handleLoginOfficial() {
-    setAuthLoading(true);
-    try {
-      const res = await fetch("/api/auth/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role: "perangkat_desa" }),
-      });
-      if (res.ok) {
-        const data = (await res.json()) as { readonly user: DemoUser };
-        setUser(data.user);
-        emitSessionChanged(data.user);
-        router.refresh();
-      }
-    } finally {
-      setAuthLoading(false);
-    }
   }
 
   async function handleLogout() {
@@ -398,6 +302,14 @@ export function OfficialPanelClient({
   async function handleStartCamera() {
     if (!isOfficialRole) {
       return;
+    }
+    if (!DEMO_TOOLS_ENABLED) {
+      try {
+        setDeviceGeo(await readDeviceLocation());
+      } catch (err) {
+        setCameraError(err instanceof Error ? err.message : "Lokasi belum terbaca.");
+        return;
+      }
     }
     setCameraError(null);
     if (
@@ -442,7 +354,7 @@ export function OfficialPanelClient({
       const result = await processFieldPhotoFromSource({
         source: videoRef.current,
         projectCode: selectedProject.code,
-        distanceLabel: `${simulatedCoords.distanceM} m`,
+        distanceLabel: coords ? `${coords.distanceM} m` : "lokasi belum terbaca",
         faceBlurEnabled,
       });
       setCapturedPhoto(result);
@@ -475,13 +387,13 @@ export function OfficialPanelClient({
     setUploadError(null);
     try {
       const sourcePath = overrideHash
-        ? "/images/road-concrete.png"
+        ? "/images/road-concrete.webp"
         : selectedProject.heroImage;
       const img = await loadImageElement(sourcePath);
       const result = await processFieldPhotoFromSource({
         source: img,
         projectCode: selectedProject.code,
-        distanceLabel: `${simulatedCoords.distanceM} m`,
+        distanceLabel: coords ? `${coords.distanceM} m` : "lokasi belum terbaca",
         faceBlurEnabled,
         overrideHash,
       });
@@ -513,6 +425,10 @@ export function OfficialPanelClient({
     if (!selectedProject || !capturedPhoto || !isOfficialRole) {
       return;
     }
+    if (!coords) {
+      setUploadError("Lokasi HP belum terbaca. Aktifkan kamera lagi agar lokasi dibaca ulang.");
+      return;
+    }
     setUploadError(null);
     setIsUploading(true);
     setUploadProgressBar(25);
@@ -532,9 +448,9 @@ export function OfficialPanelClient({
             caption: caption.trim(),
             photoDataUrl: capturedPhoto.dataUrl,
             photoHash: capturedPhoto.photoHash,
-            lat: simulatedCoords.lat,
-            lng: simulatedCoords.lng,
-            gpsAccuracyM: 11,
+            lat: coords.lat,
+            lng: coords.lng,
+            gpsAccuracyM: coords.accuracyM,
             faceBlurApplied: capturedPhoto.faceBlur.method !== "off",
             decreaseReason: isProgressDecreased
               ? decreaseReason.trim()
@@ -585,91 +501,11 @@ export function OfficialPanelClient({
     setUploadError(null);
   }
 
-  async function handleConfirmDisbursement(stageId: string) {
-    if (!selectedProject || !isOfficialRole) {
-      return;
-    }
-    setDisbursementLoading(true);
-    setDisbursementError(null);
-    setDisbursementNotice(null);
-    try {
-      const dateIso = new Date(`${disbursementDate}T09:00:00+07:00`).toISOString();
-      const res = await fetch(
-        `/api/projects/${encodeURIComponent(selectedProject.code)}/disbursements`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ stageId, dateIso }),
-        },
-      );
-      const data = (await res.json()) as {
-        readonly project?: ComputedProject;
-        readonly error?: string;
-      };
-      if (!res.ok || !data.project) {
-        setDisbursementError(
-          data.error ?? "Gagal memperbarui status pencairan termin.",
-        );
-        return;
-      }
-      const updated = data.project;
-      setProjects((prev) =>
-        prev.map((p) => (p.code === updated.code ? updated : p)),
-      );
-      setConfirmStageId(null);
-      setDisbursementNotice(
-        `Termin dicatat cair untuk ${updated.code}. Dana cair kini ${updated.disbursedPct}% dengan selisih ${updated.gapPoints ?? 0} poin.`,
-      );
-      router.refresh();
-    } catch {
-      setDisbursementError("Gagal terhubung ke peladen pencairan termin.");
-    } finally {
-      setDisbursementLoading(false);
-    }
+  function replaceProject(updated: ComputedProject) {
+    setProjects((prev) => prev.map((p) => (p.code === updated.code ? updated : p)));
   }
 
-  async function handleSubmitOfficialResponse(e: React.FormEvent) {
-    e.preventDefault();
-    if (!selectedProject || !isOfficialRole) {
-      return;
-    }
-    setResponseLoading(true);
-    setResponseError(null);
-    setResponseNotice(null);
-    try {
-      const res = await fetch(
-        `/api/projects/${encodeURIComponent(selectedProject.code)}/responses`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: responseMessage.trim() }),
-        },
-      );
-      const data = (await res.json()) as {
-        readonly project?: ComputedProject;
-        readonly error?: string;
-      };
-      if (!res.ok || !data.project) {
-        setResponseError(
-          data.error ?? "Gagal menerbitkan hak jawab resmi.",
-        );
-        return;
-      }
-      const updated = data.project;
-      setProjects((prev) =>
-        prev.map((p) => (p.code === updated.code ? updated : p)),
-      );
-      setResponseMessage("");
-      setResponseNotice(
-        `Hak jawab resmi untuk ${updated.code} telah diterbitkan dan langsung tampil pada halaman publik proyek.`,
-      );
-      router.refresh();
-    } catch {
-      setResponseError("Gagal terhubung ke peladen hak jawab.");
-    } finally {
-      setResponseLoading(false);
-    }
-  }
+
 
   if (!selectedProject) {
     return (
@@ -683,7 +519,6 @@ export function OfficialPanelClient({
 
   return (
     <div className="w-full px-5 py-8 sm:px-8 lg:px-16 xl:px-20 2xl:px-28 md:py-12">
-      {/* Breadcrumb */}
       <nav
         aria-label="Breadcrumb"
         className="mb-4 flex flex-wrap items-center gap-y-1 text-xs text-muted"
@@ -697,7 +532,7 @@ export function OfficialPanelClient({
         <span aria-current="page" className="font-semibold text-navy">Panel Perangkat Desa</span>
       </nav>
 
-      <div className="border-l-4 border-field-green-dark pl-4">
+      <div>
         <h1 className="text-2xl font-bold tracking-tight text-navy md:text-[34px] md:leading-[1.15]">
           Panel Perangkat Desa
         </h1>
@@ -706,7 +541,6 @@ export function OfficialPanelClient({
         </p>
       </div>
 
-      {/* Role Gate / Active Session Bar */}
       {!isOfficialRole ? (
         <div
           role="region"
@@ -732,21 +566,11 @@ export function OfficialPanelClient({
             </div>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              disabled={authLoading}
-              onClick={handleLoginOfficial}
-              className="rounded-[8px] bg-navy px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-navy-soft disabled:opacity-60"
-            >
-              {authLoading
-                ? "Mengaktifkan sesi..."
-                : "Masuk sebagai Perangkat Desa (Budi Santoso)"}
-            </button>
             <Link
               href="/masuk?next=/kelola"
-              className="rounded-[8px] border border-[#D5C18A] bg-white px-3.5 py-2.5 text-xs font-semibold text-navy hover:bg-canvas"
+              className="rounded-[8px] bg-navy px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-navy-soft disabled:opacity-60"
             >
-              Halaman Masuk
+              Masuk dengan kode petugas
             </Link>
           </div>
         </div>
@@ -772,10 +596,8 @@ export function OfficialPanelClient({
         </div>
       )}
 
-      {/* Unified Compact Project Selector Bar (persists across all 3 tabs) */}
       <div className="relative mt-4 border border-sage-border bg-sage p-4 sm:p-5 md:p-6">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-          <div aria-hidden="true" className="pointer-events-none absolute right-0 top-0 flex"><span className="size-4 bg-field-green" /><span className="size-4 bg-field-green-dark" /></div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-[4px] bg-navy px-2 py-0.5 text-xs font-bold text-white tabular">
@@ -817,131 +639,12 @@ export function OfficialPanelClient({
             </div>
           </div>
 
-          {/* Right: Searchable Project Picker popover + Public Page Link */}
           <div className="flex flex-wrap items-center gap-2.5">
-            <div ref={pickerRef} className="relative">
-              <button
-                type="button"
-                aria-expanded={pickerOpen}
-                aria-haspopup="listbox"
-                onClick={() => setPickerOpen((prev) => !prev)}
-                className="inline-flex items-center gap-2 rounded-[8px] border border-[#D5D5CD] bg-canvas min-h-11 px-3.5 py-2 text-xs font-semibold text-navy transition-colors hover:border-navy hover:bg-white"
-              >
-                <span>Ganti proyek ({projects.length})</span>
-                <ChevronDown
-                  size={15}
-                  className={`transition-transform ${
-                    pickerOpen ? "rotate-180" : ""
-                  }`}
-                />
-              </button>
-
-              {pickerOpen ? (
-                <div className="absolute left-0 z-40 mt-2 w-[min(calc(100vw-2.5rem),420px)] rounded-xl border border-[#D5D5CD] bg-white p-3 shadow-lg lg:left-auto lg:right-0">
-                  <div className="relative">
-                    <Search
-                      size={14}
-                      aria-hidden="true"
-                      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
-                    />
-                    <input
-                      ref={pickerSearchRef}
-                      type="text"
-                      role="searchbox"
-                      aria-label="Cari kode, nama proyek, atau lokasi"
-                      value={pickerQuery}
-                      onChange={(e) => setPickerQuery(e.target.value)}
-                      placeholder="Cari kode, nama proyek, atau lokasi..."
-                      className="w-full rounded-[8px] border border-[#D5D5CD] bg-canvas py-2 pl-8 pr-8 text-xs text-navy placeholder:text-subtle focus:border-field-green focus:outline-none"
-                    />
-                    {pickerQuery.length > 0 ? (
-                      <button
-                        type="button"
-                        aria-label="Hapus pencarian proyek"
-                        onClick={() => {
-                          setPickerQuery("");
-                          pickerSearchRef.current?.focus();
-                        }}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-[6px] p-1 text-muted hover:bg-white hover:text-navy"
-                      >
-                        <X size={14} aria-hidden="true" />
-                      </button>
-                    ) : null}
-                  </div>
-
-                  <p className="mt-2 text-[11px] text-muted">
-                    Diurutkan dari proyek prioritas (merah, belum ada bukti, perlu dicek, hingga terverifikasi).
-                  </p>
-
-                  <ul
-                    role="listbox"
-                    aria-label="Daftar proyek desa"
-                    className="mt-2 max-h-80 divide-y divide-[#D5D5CD] overflow-y-auto rounded-[8px] border border-[#D5D5CD] bg-canvas"
-                  >
-                    {filteredPickerProjects.length === 0 ? (
-                      <li className="p-4 text-center text-xs text-muted">
-                        Tidak ada proyek yang cocok dengan pencarian.
-                      </li>
-                    ) : (
-                      filteredPickerProjects.map((project) => {
-                        const isSelected =
-                          project.code === selectedProject.code;
-                        return (
-                          <li key={project.code}>
-                            <button
-                              type="button"
-                              role="option"
-                              aria-selected={isSelected}
-                              onClick={() => handleSelectProject(project.code)}
-                              className={`w-full p-3 text-left transition-colors ${
-                                isSelected
-                                  ? "bg-sage"
-                                  : "bg-white hover:bg-canvas"
-                              }`}
-                            >
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <div className="flex items-center gap-1.5">
-                                  <span className="text-xs font-bold text-navy tabular">
-                                    {project.code}
-                                  </span>
-                                  <span className="text-[11px] text-muted tabular">
-                                    TA {project.fiscalYear}
-                                  </span>
-                                </div>
-                                <StatusBadge badge={project.badge} compact />
-                              </div>
-                              <p className="mt-1 text-xs font-bold text-navy">
-                                {project.title}
-                              </p>
-                              <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted tabular">
-                                <span>
-                                  Cair {project.disbursedPct}% | Fisik{" "}
-                                  {project.latestProgressPct !== null
-                                    ? `${project.latestProgressPct}%`
-                                    : "0%"}
-                                </span>
-                                <span className="flex items-center gap-1.5">
-                                  {project.validMismatchCount > 0 ? (
-                                    <span className="font-semibold text-status-red">
-                                      {project.validMismatchCount} tidak sesuai
-                                    </span>
-                                  ) : null}
-                                  {project.responses.length === 0 ? (
-                                    <span className="font-semibold text-status-amber">
-                                      Belum ada hak jawab
-                                    </span>
-                                  ) : null}
-                                </span>
-                              </div>
-                            </button>
-                          </li>
-                        );
-                      })
-                    )}
-                  </ul>
-                </div>
-              ) : null}
-            </div>
+            <ProjectPicker
+              projects={urgencyProjects}
+              selectedCode={selectedProject.code}
+              onSelect={handleSelectProject}
+            />
 
             <Link
               href={`/proyek/${selectedProject.code}`}
@@ -954,7 +657,6 @@ export function OfficialPanelClient({
         </div>
       </div>
 
-      {/* 3 Top-level Tabs */}
       <div
         role="tablist"
         aria-label="Menu pengelolaan perangkat desa"
@@ -1006,10 +708,8 @@ export function OfficialPanelClient({
         </button>
       </div>
 
-      {/* TAB 1: P1 - P6 */}
       {activeTab === "progres" ? (
         <section className="mt-6 space-y-6">
-          {/* P3b: Dark navy uploading status panel */}
           {isUploading ? (
             <div className="rounded-xl bg-navy p-6 text-white">
               <div className="flex items-center justify-between gap-3">
@@ -1033,7 +733,6 @@ export function OfficialPanelClient({
             </div>
           ) : null}
 
-          {/* P4 / P5: Confirmation Result */}
           {uploadOutcome ? (
             uploadOutcome.progress.withinGeofence ? (
               <div className="rounded-xl border border-sage-border bg-sage p-6">
@@ -1138,11 +837,10 @@ export function OfficialPanelClient({
                   <StatusBadge badge={uploadOutcome.project.badge} />
                 </div>
 
-                {/* Aerial map card showing pin outside 50m ring */}
                 <div className="mt-4 overflow-hidden rounded-xl border border-[#EAD39C] bg-white">
                   <div className="relative h-56 w-full overflow-hidden">
                     <img
-                      src="/images/map-village.png"
+                      src="/images/map-village.webp"
                       alt="Peta lokasi proyek dan titik pengambilan foto di luar radius 50 meter"
                       className="h-full w-full object-cover"
                     />
@@ -1192,7 +890,6 @@ export function OfficialPanelClient({
           ) : null}
 
           <div className="grid gap-6 lg:grid-cols-12">
-            {/* P2: Primary Official Camera & Face Blur */}
             <div className="space-y-4 lg:col-span-6">
               <div className="rounded-xl border border-[#D5D5CD] bg-white p-5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -1201,26 +898,25 @@ export function OfficialPanelClient({
                       Ambil / pilih foto progres lapangan
                     </h3>
                     <p className="mt-1 text-xs leading-relaxed text-muted">
-                      Foto diproses langsung di browser untuk menerapkan buram
-                      wajah otomatis dan menghitung sidik gambar dHash 64-bit
-                      sebelum diunggah.
+                      Foto diproses di browser: mencoba memburamkan wajah
+                      (tidak selalu berhasil) dan menghitung sidik gambar dHash
+                      64-bit sebelum diunggah.
                     </p>
                   </div>
                   <span
                     className={`rounded-[4px] px-2 py-0.5 text-[11px] font-semibold tabular ${
-                      simulatedCoords.withinGeofence
+                      coords?.withinGeofence
                         ? "bg-sage text-field-green-dark"
                         : "bg-status-amber-bg text-status-amber"
                     }`}
                   >
-                    GPS {simulatedCoords.distanceM} m
+                    {coords ? `GPS ${coords.distanceM} m` : "GPS belum terbaca"}
                   </span>
                 </div>
 
-                {/* Face blur toggle */}
                 <label className="mt-4 flex cursor-pointer items-center justify-between gap-3 rounded-[8px] border border-[#D5D5CD] bg-canvas px-3.5 py-2.5">
                   <span className="text-xs font-semibold text-navy">
-                    Sensor buram wajah otomatis di browser
+                    Coba buramkan wajah (tidak selalu berhasil)
                   </span>
                   <input
                     type="checkbox"
@@ -1231,8 +927,7 @@ export function OfficialPanelClient({
                   />
                 </label>
 
-                {/* Primary 2 capture buttons */}
-                <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+                <div className={`mt-4 grid gap-2.5 ${DEMO_TOOLS_ENABLED ? "sm:grid-cols-2" : ""}`}>
                   <button
                     type="button"
                     disabled={processingPhoto || !isOfficialRole}
@@ -1243,6 +938,7 @@ export function OfficialPanelClient({
                     <span>Aktifkan kamera perangkat</span>
                   </button>
 
+                  {DEMO_TOOLS_ENABLED ? (
                   <button
                     type="button"
                     disabled={processingPhoto || !isOfficialRole}
@@ -1256,6 +952,7 @@ export function OfficialPanelClient({
                         : "Ambil foto progres baru (Simulasi)"}
                     </span>
                   </button>
+                  ) : null}
                 </div>
 
                 {!isOfficialRole ? (
@@ -1284,7 +981,7 @@ export function OfficialPanelClient({
                         type="button"
                         disabled={processingPhoto || !isOfficialRole}
                         onClick={handleCaptureFromCamera}
-                        className="rounded-[8px] bg-field-green px-4 py-2 text-xs font-semibold text-white hover:bg-field-green-dark disabled:opacity-50"
+                        className="rounded-[8px] bg-field-green-dark px-4 py-2 text-xs font-semibold text-white hover:bg-navy disabled:opacity-50"
                       >
                         Ambil foto dari kamera
                       </button>
@@ -1299,7 +996,7 @@ export function OfficialPanelClient({
                   </div>
                 ) : null}
 
-                {/* Collapsible Demo Simulation Options */}
+                {DEMO_TOOLS_ENABLED ? (
                 <div className="mt-5 border-t border-[#D5D5CD] pt-4">
                   <button
                     type="button"
@@ -1380,10 +1077,10 @@ export function OfficialPanelClient({
                     </div>
                   ) : null}
                 </div>
+                ) : null}
               </div>
             </div>
 
-            {/* P3: Preview and Physical Percentage + P6 Guard */}
             <div className="lg:col-span-6">
               {capturedPhoto ? (
                 <form
@@ -1414,33 +1111,30 @@ export function OfficialPanelClient({
                         </p>
                       </div>
                       <div>
-                        <p className="text-muted">Sensor wajah</p>
+                        <p className="text-muted">Buram wajah</p>
                         <p className="mt-0.5 font-semibold text-field-green-dark">
                           {capturedPhoto.faceBlur.method === "off"
                             ? "Nonaktif"
-                            : `Aktif (${capturedPhoto.faceBlur.facesBlurred} area)`}
+                            : `${capturedPhoto.faceBlur.facesBlurred} area dikira wajah`}
                         </p>
                       </div>
                       <div>
                         <p className="text-muted">Jarak GPS</p>
                         <p
                           className={`mt-0.5 font-semibold tabular ${
-                            simulatedCoords.withinGeofence
+                            coords?.withinGeofence
                               ? "text-field-green-dark"
                               : "text-status-amber"
                           }`}
                         >
-                          {simulatedCoords.distanceM} m (
-                          {simulatedCoords.withinGeofence
-                            ? "dalam radius"
-                            : "luar radius"}
-                          )
+                          {coords
+                            ? `${coords.distanceM} m (${coords.withinGeofence ? "dalam radius" : "luar radius"})`
+                            : "Belum terbaca"}
                         </p>
                       </div>
                     </div>
                   </div>
 
-                  {/* Live Explainable AI duplicate alert */}
                   {duplicateAlert ? (
                     <div className="mt-4 rounded-[8px] border border-[#F1C1C1] bg-status-red-bg p-4">
                       <div className="flex items-start gap-2.5">
@@ -1463,7 +1157,6 @@ export function OfficialPanelClient({
                     </div>
                   ) : null}
 
-                  {/* Progress % slider + number input */}
                   <div className="mt-5">
                     <div className="flex items-center justify-between gap-3">
                       <label
@@ -1505,7 +1198,6 @@ export function OfficialPanelClient({
                     />
                   </div>
 
-                  {/* P6 Progres Turun Guard */}
                   {isProgressDecreased ? (
                     <div className="mt-4 rounded-[8px] border border-[#EAD39C] bg-status-amber-bg p-4">
                       <p className="text-xs font-bold text-status-amber">
@@ -1540,7 +1232,6 @@ export function OfficialPanelClient({
                     </div>
                   ) : null}
 
-                  {/* Caption */}
                   <div className="mt-4">
                     <label
                       htmlFor="progress-caption"
@@ -1582,7 +1273,7 @@ export function OfficialPanelClient({
                         caption.trim().length < 8 ||
                         !decreaseReasonValid
                       }
-                      className="rounded-[8px] bg-field-green px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-field-green-dark disabled:cursor-not-allowed disabled:opacity-50"
+                      className="rounded-[8px] bg-field-green-dark px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-navy disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {isUploading
                         ? "Mengunggah progres..."
@@ -1597,9 +1288,8 @@ export function OfficialPanelClient({
                     Belum ada foto progres dipilih
                   </p>
                   <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-muted">
-                    Aktifkan kamera perangkat atau ambil foto progres baru di
-                    panel sebelah kiri untuk melihat pratinjau dHash, sensor
-                    wajah, dan mengisi persentase progres fisik.
+                    Aktifkan kamera perangkat untuk melihat pratinjau foto,
+                    hasil buram wajah, dan mengisi persentase progres fisik.
                   </p>
                 </div>
               )}
@@ -1608,464 +1298,24 @@ export function OfficialPanelClient({
         </section>
       ) : null}
 
-      {/* TAB 2: K1 Termin Pencairan */}
       {activeTab === "pencairan" ? (
-        <section className="mt-6 space-y-6">
-          <div className="rounded-xl border border-[#D5D5CD] bg-white p-5">
-            <div>
-              <h2 className="text-lg font-bold text-navy">
-                Pencatatan Termin Pencairan Dana
-              </h2>
-              <p className="mt-1 text-sm text-muted">
-                Tandai tahap pencairan yang sudah terealisasi agar persentase
-                dana cair dan selisih terhadap progres fisik otomatis dihitung
-                ulang.
-              </p>
-            </div>
-
-            {/* Recalculated metrics strip */}
-            <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-xl border border-[#D5D5CD] bg-canvas p-4">
-                <p className="text-xs text-muted">Pagu anggaran</p>
-                <p className="font-kpi mt-1 text-2xl font-bold text-navy">
-                  {formatCompactMillion(selectedProject.budgetMillion)}
-                </p>
-              </div>
-              <div className="rounded-xl border border-sage-border bg-sage p-4">
-                <p className="text-xs text-field-green-dark">
-                  Dana cair saat ini
-                </p>
-                <p className="font-kpi mt-1 text-2xl font-bold text-navy">
-                  {selectedProject.disbursedPct}%
-                </p>
-                <p className="mt-0.5 text-xs text-field-green-dark tabular">
-                  {formatCompactMillion(selectedProject.disbursedMillion)}
-                </p>
-              </div>
-              <div className="rounded-xl border border-[#D5D5CD] bg-canvas p-4">
-                <p className="text-xs text-muted">Progres fisik terakhir</p>
-                <p className="font-kpi mt-1 text-2xl font-bold text-navy">
-                  {selectedProject.latestProgressPct !== null
-                    ? `${selectedProject.latestProgressPct}%`
-                    : "0%"}
-                </p>
-              </div>
-              <div className="rounded-xl border border-[#D5D5CD] bg-canvas p-4">
-                <p className="text-xs text-muted">Selisih cair dan fisik</p>
-                <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-kpi text-2xl font-bold text-navy">
-                    {selectedProject.gapPoints !== null
-                      ? `${selectedProject.gapPoints} poin`
-                      : "Belum diukur"}
-                  </p>
-                  <StatusBadge badge={selectedProject.badge} compact />
-                </div>
-              </div>
-            </div>
-
-            {selectedProject.anomalies.length > 0 ? (
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                <span className="text-xs font-semibold text-muted">
-                  Penanda aktif:
-                </span>
-                {selectedProject.anomalies.map((sig) => (
-                  <SignalChip key={`${sig.kind}-${sig.label}`} signal={sig} />
-                ))}
-              </div>
-            ) : null}
-
-            {!isOfficialRole ? (
-              <div className="mt-4 rounded-[8px] border border-[#EAD39C] bg-status-amber-bg px-4 py-3 text-xs text-status-amber">
-                Masuk sebagai Perangkat Desa pada panel di atas untuk menandai
-                pencairan termin anggaran.
-              </div>
-            ) : null}
-
-            {disbursementNotice ? (
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-sage-border bg-sage px-4 py-3 text-xs font-semibold text-field-green-dark tabular">
-                <span>{disbursementNotice}</span>
-                <Link
-                  href={`/proyek/${selectedProject.code}`}
-                  className="underline decoration-sage-border underline-offset-4 hover:text-navy"
-                >
-                  Lihat di halaman publik
-                </Link>
-              </div>
-            ) : null}
-
-            {disbursementError ? (
-              <div className="mt-4 rounded-[8px] border border-[#F1C1C1] bg-status-red-bg px-4 py-3 text-xs font-semibold text-status-red">
-                {disbursementError}
-              </div>
-            ) : null}
-
-            {/* Mobile stacked disbursement cards (< md) */}
-            <div className="mt-5 space-y-3 md:hidden">
-              {selectedProject.disbursements.map((stage) => {
-                const isConfirming = confirmStageId === stage.id;
-                return (
-                  <article
-                    key={stage.id}
-                    className="rounded-xl border border-[#D5D5CD] bg-canvas p-4"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-sm font-bold text-navy">
-                        {stage.label}
-                      </p>
-                      <span
-                        className={`inline-flex rounded-[4px] px-2.5 py-1 text-xs font-semibold ${
-                          stage.status === "cair"
-                            ? "bg-status-green-bg text-status-green"
-                            : "bg-status-slate-bg text-status-slate"
-                        }`}
-                      >
-                        {stage.status === "cair" ? "Cair" : "Rencana"}
-                      </span>
-                    </div>
-
-                    <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-[#D5D5CD] pt-3 text-xs">
-                      <div>
-                        <dt className="text-muted">Porsi pagu</dt>
-                        <dd className="mt-0.5 font-semibold text-navy tabular">
-                          {stage.pct}%
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-muted">Nominal</dt>
-                        <dd className="mt-0.5 font-semibold text-navy tabular">
-                          {formatCompactMillion(stage.amountMillion)}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-muted">Tanggal</dt>
-                        <dd className="mt-0.5 text-muted tabular">
-                          {stage.dateLabel}
-                        </dd>
-                      </div>
-                    </dl>
-
-                    <div className="mt-3 border-t border-[#D5D5CD] pt-3">
-                      {stage.status === "rencana" ? (
-                        isConfirming && isOfficialRole ? (
-                          <div className="flex flex-col gap-2 rounded-[8px] border border-[#D5D5CD] bg-white p-3">
-                            <label
-                              htmlFor={`mobile-date-${stage.id}`}
-                              className="text-xs font-semibold text-navy"
-                            >
-                              Tanggal pencairan
-                            </label>
-                            <input
-                              id={`mobile-date-${stage.id}`}
-                              type="date"
-                              value={disbursementDate}
-                              onChange={(e) =>
-                                setDisbursementDate(e.target.value)
-                              }
-                              className="w-full rounded-[8px] border border-[#D5D5CD] bg-canvas px-2.5 py-1.5 text-xs text-navy tabular"
-                            />
-                            <div className="flex gap-2">
-                              <button
-                                type="button"
-                                disabled={
-                                  disbursementLoading || !isOfficialRole
-                                }
-                                onClick={() =>
-                                  handleConfirmDisbursement(stage.id)
-                                }
-                                className="flex-1 rounded-[8px] bg-field-green px-3 py-2 text-xs font-semibold text-white hover:bg-field-green-dark disabled:cursor-not-allowed disabled:opacity-50"
-                              >
-                                {disbursementLoading
-                                  ? "Menyimpan..."
-                                  : "Konfirmasi cair"}
-                              </button>
-                              <button
-                                type="button"
-                                disabled={disbursementLoading}
-                                onClick={() => setConfirmStageId(null)}
-                                className="rounded-[8px] border border-[#D5D5CD] bg-white px-3 py-2 text-xs font-semibold text-navy"
-                              >
-                                Batal
-                              </button>
-                            </div>
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={!isOfficialRole}
-                            onClick={() => {
-                              setConfirmStageId(stage.id);
-                              setDisbursementDate(getTodayDateInput());
-                            }}
-                            className="w-full rounded-[8px] bg-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-navy-soft disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            Tandai termin cair
-                          </button>
-                        )
-                      ) : (
-                        <span className="text-xs text-muted">
-                          Sudah tercatat
-                        </span>
-                      )}
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-
-            {/* Desktop disbursement stages table (md+) */}
-            <div className="mt-5 hidden overflow-x-auto rounded-xl border border-[#D5D5CD] md:block">
-              <table className="w-full border-collapse text-left text-sm">
-                <thead className="border-b border-[#D5D5CD] bg-canvas text-xs font-bold text-muted">
-                  <tr>
-                    <th className="px-4 py-3">Tahap</th>
-                    <th className="px-4 py-3">Porsi pagu</th>
-                    <th className="px-4 py-3">Nominal</th>
-                    <th className="px-4 py-3">Tanggal</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#D5D5CD] bg-white">
-                  {selectedProject.disbursements.map((stage) => {
-                    const isConfirming = confirmStageId === stage.id;
-                    return (
-                      <tr key={stage.id} className="align-top">
-                        <td className="px-4 py-3.5 font-semibold text-navy">
-                          {stage.label}
-                        </td>
-                        <td className="px-4 py-3.5 text-navy tabular">
-                          {stage.pct}%
-                        </td>
-                        <td className="px-4 py-3.5 font-semibold text-navy tabular">
-                          {formatCompactMillion(stage.amountMillion)}
-                        </td>
-                        <td className="px-4 py-3.5 text-muted tabular">
-                          {stage.dateLabel}
-                        </td>
-                        <td className="px-4 py-3.5">
-                          <span
-                            className={`inline-flex rounded-[4px] px-2.5 py-1 text-xs font-semibold ${
-                              stage.status === "cair"
-                                ? "bg-status-green-bg text-status-green"
-                                : "bg-status-slate-bg text-status-slate"
-                            }`}
-                          >
-                            {stage.status === "cair" ? "Cair" : "Rencana"}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3.5 text-right">
-                          {stage.status === "rencana" ? (
-                            isConfirming && isOfficialRole ? (
-                              <div className="inline-flex flex-col items-end gap-2 rounded-[8px] border border-[#D5D5CD] bg-canvas p-3 text-left">
-                                <label
-                                  htmlFor={`date-${stage.id}`}
-                                  className="text-xs font-semibold text-navy"
-                                >
-                                  Tanggal pencairan
-                                </label>
-                                <input
-                                  id={`date-${stage.id}`}
-                                  type="date"
-                                  value={disbursementDate}
-                                  onChange={(e) =>
-                                    setDisbursementDate(e.target.value)
-                                  }
-                                  className="rounded-[8px] border border-[#D5D5CD] bg-white px-2.5 py-1.5 text-xs text-navy tabular"
-                                />
-                                <div className="flex gap-2">
-                                  <button
-                                    type="button"
-                                    disabled={
-                                      disbursementLoading || !isOfficialRole
-                                    }
-                                    onClick={() =>
-                                      handleConfirmDisbursement(stage.id)
-                                    }
-                                    className="rounded-[8px] bg-field-green px-3 py-1.5 text-xs font-semibold text-white hover:bg-field-green-dark disabled:cursor-not-allowed disabled:opacity-50"
-                                  >
-                                    {disbursementLoading
-                                      ? "Menyimpan..."
-                                      : "Konfirmasi cair"}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    disabled={disbursementLoading}
-                                    onClick={() => setConfirmStageId(null)}
-                                    className="rounded-[8px] border border-[#D5D5CD] bg-white px-3 py-1.5 text-xs font-semibold text-navy"
-                                  >
-                                    Batal
-                                  </button>
-                                </div>
-                              </div>
-                            ) : (
-                              <button
-                                type="button"
-                                disabled={!isOfficialRole}
-                                onClick={() => {
-                                  setConfirmStageId(stage.id);
-                                  setDisbursementDate(getTodayDateInput());
-                                }}
-                                className="rounded-[8px] bg-navy px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-navy-soft disabled:cursor-not-allowed disabled:opacity-50"
-                              >
-                                Tandai termin cair
-                              </button>
-                            )
-                          ) : (
-                            <span className="text-xs text-muted">
-                              Sudah tercatat
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
+        <TerminTab
+          key={selectedProject.code}
+          project={selectedProject}
+          isOfficialRole={isOfficialRole}
+          onProjectUpdated={replaceProject}
+        />
       ) : null}
 
-      {/* TAB 3: K1 Hak Jawab Resmi */}
       {activeTab === "hak_jawab" ? (
-        <section className="mt-6">
-          <div className="rounded-xl border border-[#D5D5CD] bg-white p-5 md:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#D5D5CD] pb-4">
-              <div>
-                <p className="text-xs font-semibold text-muted tabular">
-                  {selectedProject.code}, {selectedProject.locationLabel}
-                </p>
-                <h2 className="mt-1 text-xl font-bold text-navy">
-                  Hak Jawab Resmi: {selectedProject.title}
-                </h2>
-              </div>
-              <StatusBadge badge={selectedProject.badge} />
-            </div>
-
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[#D5D5CD] bg-canvas px-4 py-3 text-xs text-muted tabular">
-              <span>
-                {selectedProject.validMismatchCount} dari{" "}
-                {selectedProject.totalPublishedVerifications} verifikasi warga
-                valid menyatakan tidak sesuai
-              </span>
-              <Link
-                href={`/proyek/${selectedProject.code}`}
-                className="font-semibold text-field-green-dark underline decoration-sage-border underline-offset-4 hover:text-navy"
-              >
-                Lihat di halaman publik {selectedProject.code}
-              </Link>
-            </div>
-
-            {/* Chronological responses */}
-            <div className="mt-5">
-              <h3 className="text-sm font-bold text-navy">
-                Riwayat tanggapan perangkat desa (
-                <span className="tabular">
-                  {sortedResponsesChronological.length}
-                </span>
-                )
-              </h3>
-
-              {sortedResponsesChronological.length === 0 ? (
-                <p className="mt-3 rounded-[8px] border border-[#D5D5CD] bg-canvas p-4 text-xs text-muted">
-                  Belum ada hak jawab resmi untuk proyek ini. Tulis klarifikasi
-                  jadwal, kendala material, atau rencana tindak lanjut di bawah.
-                </p>
-              ) : (
-                <ul className="mt-3 space-y-3">
-                  {sortedResponsesChronological.map((resp) => (
-                    <li
-                      key={resp.id}
-                      className="rounded-[8px] border border-[#D5D5CD] bg-canvas p-4"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <span className="font-bold text-navy">
-                          {resp.authorName} ({resp.authorRole})
-                        </span>
-                        <span className="text-muted tabular">
-                          {resp.createdAtLabel}
-                        </span>
-                      </div>
-                      <p className="mt-2 text-sm leading-relaxed text-navy">
-                        {resp.message}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-
-            {/* Form */}
-            <form
-              onSubmit={handleSubmitOfficialResponse}
-              className="mt-6 border-t border-[#D5D5CD] pt-5"
-            >
-              <label
-                htmlFor="hak-jawab-textarea"
-                className="flex items-center gap-2 text-xs font-bold text-navy"
-              >
-                <FileText size={14} />
-                <span>Tulis hak jawab resmi baru (15 sampai 600 karakter)</span>
-              </label>
-              <textarea
-                id="hak-jawab-textarea"
-                rows={4}
-                maxLength={600}
-                disabled={!isOfficialRole}
-                value={responseMessage}
-                onChange={(e) => setResponseMessage(e.target.value)}
-                placeholder="Contoh: Pengiriman material tahap kedua dijadwalkan ulang pada pekan pertama Desember karena penyesuaian akses truk ke Dusun Krajan."
-                className="mt-2 w-full rounded-[8px] border border-[#D5D5CD] bg-canvas px-3 py-2.5 text-sm text-navy disabled:cursor-not-allowed disabled:opacity-60"
-              />
-              <div className="mt-1.5 flex items-center justify-between text-xs text-muted tabular">
-                <span>Minimal 15 karakter</span>
-                <span>{responseMessage.trim().length} / 600 karakter</span>
-              </div>
-
-              {!isOfficialRole ? (
-                <p className="mt-3 rounded-[8px] border border-[#EAD39C] bg-status-amber-bg px-3 py-2 text-xs text-status-amber">
-                  Aktifkan sesi Perangkat Desa pada panel di atas untuk
-                  menerbitkan hak jawab resmi.
-                </p>
-              ) : null}
-
-              {responseError ? (
-                <p className="mt-3 rounded-[8px] border border-[#F1C1C1] bg-status-red-bg px-3 py-2 text-xs text-status-red">
-                  {responseError}
-                </p>
-              ) : null}
-
-              {responseNotice ? (
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-sage-border bg-sage px-3.5 py-2.5 text-xs font-semibold text-field-green-dark">
-                  <span>{responseNotice}</span>
-                  <Link
-                    href={`/proyek/${selectedProject.code}`}
-                    className="underline decoration-sage-border underline-offset-4 hover:text-navy"
-                  >
-                    Lihat di halaman publik
-                  </Link>
-                </div>
-              ) : null}
-
-              <div className="mt-4 flex justify-end">
-                <button
-                  type="submit"
-                  disabled={
-                    !isOfficialRole ||
-                    responseLoading ||
-                    responseMessage.trim().length < 15
-                  }
-                  className="rounded-[8px] bg-navy px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-navy-soft disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {responseLoading
-                    ? "Menerbitkan..."
-                    : "Terbitkan Hak Jawab Resmi"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </section>
+        <HakJawabTab
+          key={selectedProject.code}
+          project={selectedProject}
+          isOfficialRole={isOfficialRole}
+          onProjectUpdated={replaceProject}
+        />
       ) : null}
+
     </div>
   );
 }

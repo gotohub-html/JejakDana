@@ -133,7 +133,6 @@ export function LaporClient({ project, origin }: LaporClientProps) {
 
   return (
     <div className="mx-auto w-full max-w-[1320px] space-y-5 px-5 sm:px-8 lg:px-12">
-      {/* Header & Breadcrumb Card */}
       <div className="border-b border-navy pb-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
@@ -207,9 +206,7 @@ export function LaporClient({ project, origin }: LaporClientProps) {
         ) : null}
       </div>
 
-      {/* Draf dan alat pengiriman */}
       <div className="grid gap-4 lg:grid-cols-12 lg:items-start lg:gap-6">
-        {/* Right Column: Sticky Action & Submission Guide Card */}
         <aside className="min-w-0 lg:sticky lg:top-24 lg:col-span-4 lg:col-start-9 lg:row-start-1">
           <section className="border-y border-sage-border bg-sage p-4 md:p-5">
             <h2 className="text-base font-bold text-navy">
@@ -293,7 +290,6 @@ export function LaporClient({ project, origin }: LaporClientProps) {
           </section>
         </aside>
 
-        {/* Left Column: Editable Draft + Localhost Warning + Compact Evidence Summary */}
         <div className="min-w-0 space-y-5 lg:col-span-8 lg:col-start-1 lg:row-start-1">
           <section className="border border-line border-t-4 border-t-field-green-dark bg-white px-4 py-5 shadow-sm sm:px-8 sm:py-6">
             <p className="mb-2 text-xs font-bold text-field-green-dark tabular">SP4N-LAPOR! · {project.code}</p>
@@ -340,7 +336,6 @@ export function LaporClient({ project, origin }: LaporClientProps) {
             ) : null}
           </section>
 
-          {/* Compact Evidence Summary */}
           <section className="rounded-xl border border-[#D5D5CD] bg-white p-5 md:p-6">
             <h2 className="text-base font-bold text-navy">
               Ringkasan Bukti yang Disertakan

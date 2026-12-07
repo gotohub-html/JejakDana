@@ -1,5 +1,17 @@
 import { z } from "zod";
 
+// Foto sudah dikompres di klien (target < 500 KB); 900 ribu karakter base64 kira-kira 650 KB.
+export const MAX_PHOTO_DATA_URL_LENGTH = 900_000;
+
+const photoDataUrlSchema = (requiredMessage: string) =>
+  z
+    .string()
+    .min(10, requiredMessage)
+    .max(
+      MAX_PHOTO_DATA_URL_LENGTH,
+      "Ukuran foto terlalu besar. Ambil ulang foto; aplikasi akan mengompresnya otomatis.",
+    );
+
 export const physicalStateSchema = z.enum([
   "belum_ada",
   "masih_dikerjakan",
@@ -21,7 +33,10 @@ export const verificationSubmitSchema = z
     verdict: verdictSchema,
     mismatchReason: mismatchReasonSchema.optional(),
     note: z.string().trim().max(400).default(""),
-    photoDataUrl: z.string().min(10, "Foto lapangan wajib diambil"),
+    photoDataUrl: photoDataUrlSchema("Foto gambaran luas wajib diambil"),
+    detailPhotoDataUrl: photoDataUrlSchema("Foto detail pekerjaan wajib diambil"),
+    signPresent: z.boolean({ error: "Jawab apakah papan proyek terpasang" }),
+    observedVolume: z.number().min(0).max(1_000_000).optional(),
     photoHash: z
       .string()
       .regex(/^[0-9a-f]{16}$/i, "Sidik foto tidak valid")
@@ -35,7 +50,7 @@ export const verificationSubmitSchema = z
   .superRefine((data, ctx) => {
     if (data.verdict === "tidak_sesuai" && !data.mismatchReason) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["mismatchReason"],
         message: "Pilih alasan ketidaksesuaian terlebih dahulu",
       });
@@ -45,7 +60,7 @@ export const verificationSubmitSchema = z
       data.mismatchReason === "belum_dikerjakan"
     ) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["mismatchReason"],
         message:
           "Pilihan 'Sudah selesai' tidak sejalan dengan alasan 'Belum dikerjakan di lapangan'. Periksa kembali laporan Anda.",
@@ -56,7 +71,7 @@ export const verificationSubmitSchema = z
       data.verdict === "sesuai"
     ) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["verdict"],
         message:
           "Jika di lapangan belum ada pekerjaan, periksa kembali apakah proyek benar sudah sesuai.",
@@ -67,7 +82,7 @@ export const verificationSubmitSchema = z
 export const progressSubmitSchema = z.object({
   progressPct: z.number().int().min(0).max(100),
   caption: z.string().trim().min(8, "Tulis keterangan singkat minimal 8 karakter").max(320),
-  photoDataUrl: z.string().min(10, "Foto progres wajib diambil"),
+  photoDataUrl: photoDataUrlSchema("Foto progres wajib diambil"),
   photoHash: z
     .string()
     .regex(/^[0-9a-f]{16}$/i, "Sidik foto tidak valid")
@@ -81,7 +96,6 @@ export const progressSubmitSchema = z.object({
 
 export const disbursementUpdateSchema = z.object({
   stageId: z.string().min(1),
-  dateIso: z.string().min(4).optional(),
 });
 
 export const officialResponseSchema = z.object({
@@ -100,4 +114,5 @@ export const moderationPatchSchema = z.object({
 export const sessionPostSchema = z.object({
   role: z.enum(["warga", "warga_baru", "perangkat_desa", "admin"]).optional(),
   email: z.string().trim().email("Masukkan alamat email yang valid").optional(),
+  accessCode: z.string().trim().max(120).optional(),
 });

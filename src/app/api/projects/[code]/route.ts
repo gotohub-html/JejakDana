@@ -16,10 +16,11 @@ export async function GET(
     }
     return NextResponse.json({ project });
   } catch (err) {
+    console.error(err);
     return NextResponse.json(
       {
         error:
-          err instanceof Error ? err.message : "Gagal memuat detail proyek",
+          "Gagal memuat detail proyek",
       },
       { status: 500 },
     );

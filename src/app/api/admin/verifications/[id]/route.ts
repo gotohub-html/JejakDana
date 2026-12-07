@@ -44,12 +44,11 @@ export async function PATCH(
 
     return NextResponse.json(result.data);
   } catch (err) {
+    console.error(err);
     return NextResponse.json(
       {
         error:
-          err instanceof Error
-            ? err.message
-            : "Gagal memperbarui status moderasi.",
+          "Gagal memperbarui status moderasi.",
       },
       { status: 500 },
     );

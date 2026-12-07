@@ -167,6 +167,10 @@ create table if not exists verifications (
   mismatch_reason mismatch_reason,
   note text not null default '' check (char_length(note) <= 400),
   photo_url text not null,
+  -- Kolom fakta Alur B; null pada data lama sebelum migrasi 0003.
+  detail_photo_url text,
+  sign_present boolean,
+  observed_volume numeric check (observed_volume is null or observed_volume >= 0),
   photo_hash text not null,
   evidence_lat double precision not null,
   evidence_lng double precision not null,
@@ -239,7 +243,10 @@ select
   v.moderation,
   v.moderation_reason,
   v.created_at,
-  v.created_at_label
+  v.created_at_label,
+  v.sign_present,
+  v.observed_volume,
+  v.detail_photo_url
 from verifications v
 join projects pr on pr.id = v.project_id
 join profiles pf on pf.id = v.user_id
@@ -283,7 +290,7 @@ left join lateral (
   where project_id = p.id
 ) d on true
 left join lateral (
-  select progress_pct
+  select id, progress_pct
   from progress_updates
   where project_id = p.id
   order by captured_at desc
@@ -303,6 +310,8 @@ left join lateral (
   join profiles pf on pf.id = v.user_id
   where v.project_id = p.id
     and v.moderation = 'terbit'
+    -- Klaim progres baru membuka penilaian baru, jadi hanya suara untuk klaim terbaru yang dihitung.
+    and v.progress_update_id is not distinct from u.id
 ) vs on true;
 
 create or replace view duplicate_locations as
