@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, LogOut, UserCheck } from "lucide-react";
 import { useState } from "react";
 import { emitSessionChanged, useSyncedSession } from "@/lib/session-events";
+import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import type { DemoUser, UserRole } from "@/lib/types";
 
 interface LoginClientProps {
@@ -12,7 +13,14 @@ interface LoginClientProps {
   readonly demoUsers: readonly DemoUser[];
   readonly nextPath: string;
   readonly verificationProject?: string;
+  readonly authError?: string;
 }
+
+const AUTH_ERROR_MESSAGES: Record<string, string> = {
+  tautan: "Tautan masuk tidak lengkap. Minta tautan baru.",
+  kedaluwarsa: "Tautan masuk sudah kedaluwarsa atau sudah dipakai. Minta tautan baru.",
+  server: "Server gagal menyiapkan akun Anda. Coba lagi beberapa saat lagi.",
+};
 
 const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
   warga:
@@ -42,15 +50,48 @@ export function LoginClient({
   demoUsers,
   nextPath,
   verificationProject,
+  authError,
 }: LoginClientProps) {
   const router = useRouter();
   const { user: currentUser, setUser: setCurrentUser } =
     useSyncedSession(initialUser);
   const [loadingTarget, setLoadingTarget] = useState<string | null>(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(
+    authError ? (AUTH_ERROR_MESSAGES[authError] ?? null) : null,
+  );
+  const [email, setEmail] = useState<string>("");
+  const [sentTo, setSentTo] = useState<string | null>(null);
   const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
   const [accessCode, setAccessCode] = useState<string>("");
   const wantsStaffPage = nextPath.startsWith("/kelola") || nextPath.startsWith("/admin");
+
+  async function handleSendEmailLink(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setLoadingTarget("email");
+    setErrorMsg(null);
+    setNoticeMsg(null);
+    try {
+      const callback = new URL("/auth/callback", window.location.origin);
+      callback.searchParams.set("next", getRoleDestination("warga", nextPath));
+      const { error } = await createSupabaseBrowserClient().auth.signInWithOtp({
+        email: email.trim(),
+        options: { emailRedirectTo: callback.toString() },
+      });
+      if (error) {
+        setErrorMsg(
+          error.status === 429
+            ? "Terlalu banyak permintaan tautan. Tunggu beberapa menit lalu coba lagi."
+            : "Tautan belum bisa dikirim. Periksa alamat email Anda.",
+        );
+        return;
+      }
+      setSentTo(email.trim());
+    } catch {
+      setErrorMsg("Koneksi terganggu saat mengirim tautan masuk.");
+    } finally {
+      setLoadingTarget(null);
+    }
+  }
 
   async function handleEnterAsCitizen() {
     setLoadingTarget("warga-demo");
@@ -219,23 +260,63 @@ export function LoginClient({
             <h2 id="masuk-warga" className="text-lg font-bold tracking-tight text-navy">
               Masuk sebagai warga
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-navy">
-              Versi lomba ini belum mengirim email. Tombol di bawah memasukkan Anda
-              ke akun warga contoh, Warga #701, supaya alur cek lapangan bisa dicoba.
-            </p>
+            {sentTo ? (
+              <div role="status" className="mt-3 rounded-[8px] border border-sage-border bg-sage p-4 text-sm leading-relaxed text-navy">
+                <p className="font-semibold">Tautan masuk sudah dikirim ke {sentTo}.</p>
+                <p className="mt-1">
+                  Buka email itu di HP ini lalu ketuk tautannya. Cek folder spam kalau belum
+                  muncul dalam satu menit.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setSentTo(null)}
+                  className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
+                >
+                  Pakai email lain
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleSendEmailLink} className="mt-3">
+                <p className="text-sm leading-relaxed text-navy">
+                  Kami kirim tautan sekali pakai ke email Anda. Tidak perlu kata sandi atau KTP.
+                </p>
+                <label htmlFor="email-warga" className="mt-4 block text-sm font-semibold text-navy">
+                  Alamat email
+                </label>
+                <input
+                  id="email-warga"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  inputMode="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="mt-1.5 min-h-11 w-full rounded-[8px] border border-[#D5D5CD] bg-white px-3 text-base text-navy"
+                />
+                <button
+                  type="submit"
+                  disabled={loadingTarget === "email"}
+                  className="mt-4 flex min-h-11 w-full items-center justify-center rounded-[8px] bg-navy px-5 text-sm font-semibold text-white transition-colors hover:bg-navy-soft disabled:opacity-60"
+                >
+                  {loadingTarget === "email" ? "Mengirim tautan..." : "Kirim tautan masuk"}
+                </button>
+              </form>
+            )}
             <button
               type="button"
               disabled={loadingTarget === "warga-demo"}
               onClick={handleEnterAsCitizen}
-              className="mt-5 flex min-h-11 w-full items-center justify-center rounded-[8px] bg-navy px-5 text-sm font-semibold text-white transition-colors hover:bg-navy-soft disabled:opacity-60"
+              className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-navy underline underline-offset-4 disabled:opacity-60"
             >
-              {loadingTarget === "warga-demo" ? "Membuka sesi..." : "Masuk demo sebagai warga"}
+              {loadingTarget === "warga-demo"
+                ? "Membuka sesi..."
+                : "Coba tanpa email dengan akun contoh Warga #701"}
             </button>
             <div className="mt-5 rounded-[8px] border border-[#D5D5CD] bg-canvas p-4 text-xs leading-relaxed text-muted">
               <p className="font-semibold text-navy">Yang tampil ke publik</p>
               <p className="mt-1">
-                Hanya label anonim (misalnya Warga #701) dan usia akun. Usia akun dipakai
-                untuk syarat kuorum 7 hari.
+                Hanya label anonim (misalnya Warga #3F9A2) dan usia akun. Email Anda tidak
+                pernah ditampilkan. Usia akun dipakai untuk syarat kuorum 7 hari.
               </p>
             </div>
           </section>

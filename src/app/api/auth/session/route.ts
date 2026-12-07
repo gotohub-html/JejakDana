@@ -8,6 +8,7 @@ import {
   verifyStaffAccessCode,
 } from "@/lib/auth";
 import { sessionPostSchema } from "@/lib/schemas";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { DEMO_USERS } from "@/lib/seed-data";
 
 export async function GET() {
@@ -54,5 +55,11 @@ export async function POST(request: Request) {
 
 export async function DELETE() {
   await clearSessionCookie();
+  try {
+    const supabase = await createSupabaseServerClient();
+    await supabase.auth.signOut();
+  } catch (err) {
+    console.error(err);
+  }
   return NextResponse.json({ ok: true });
 }

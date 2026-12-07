@@ -50,3 +50,27 @@ test("foto seed di /images ditandai ilustrasi", () => {
   expect(isIllustrationPhoto("/images/road-concrete.png")).toBe(true);
   expect(isIllustrationPhoto("https://x.supabase.co/storage/v1/object/public/a.jpg")).toBe(false);
 });
+
+describe("login email warga", () => {
+  test("redirect hanya ke path internal", async () => {
+    const { safeNextPath } = await import("../auth");
+    expect(safeNextPath("/proyek/CM-01/cek")).toBe("/proyek/CM-01/cek");
+    expect(safeNextPath("//evil.example")).toBe("/");
+    expect(safeNextPath("/\\evil.example")).toBe("/");
+    expect(safeNextPath("https://evil.example")).toBe("/");
+    expect(safeNextPath(null)).toBe("/");
+  });
+
+  test("profil email selalu warga dengan label anonim dan usia akun", async () => {
+    const { anonymousCitizenLabel, profileRowToUser } = await import("../auth");
+    const label = anonymousCitizenLabel("3f9a2c10-0000-4000-8000-000000000000");
+    expect(label).toBe("Warga #3F9A2");
+    const now = Date.parse("2026-12-10T00:00:00Z");
+    const user = profileRowToUser(
+      { id: "x", display_name: label, role_label: "Warga", email: "a@b.id", created_at: "2026-12-01T00:00:00Z" },
+      now,
+    );
+    expect(user.role).toBe("warga");
+    expect(user.accountAgeDays).toBe(9);
+  });
+});
