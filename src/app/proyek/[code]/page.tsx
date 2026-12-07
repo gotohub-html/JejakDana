@@ -336,10 +336,6 @@ export default async function ProjectDetailPage({
             initialUser={user}
             summary={(
                 <div className="relative min-w-0 border-l-4 border-field-green-bright bg-navy-soft p-4 sm:p-6">
-                  <div className="pointer-events-none absolute right-0 top-0 flex" aria-hidden="true">
-                    <span className="size-4 bg-field-green-bright" />
-                    <span className="size-4 bg-sage-border" />
-                  </div>
                   <h2 className="text-base font-bold">Dana cair dan progres fisik</h2>
                   <dl className="mt-3 grid grid-cols-2 gap-3 tabular lg:grid-cols-1">
                     <div>
@@ -406,7 +402,7 @@ export default async function ProjectDetailPage({
                         ) : null}
                         <div className="relative z-10 inline-flex items-center">
                           {isPaid ? (
-                            <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#4E9A47] text-white">
+                            <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-field-green-dark text-white">
                               <Check
                                 size={14}
                                 strokeWidth={2.75}
@@ -655,7 +651,7 @@ export default async function ProjectDetailPage({
               <div className="overflow-hidden rounded-xl border border-[#D5D5CD] bg-white shadow-[0_6px_24px_rgba(11,31,59,0.04)]">
                 <div className="relative h-[190px] w-full overflow-hidden bg-[#DFE9DB]">
                   <img
-                    src="/images/map-village.png"
+                    src="/images/map-village.webp"
                     alt={`Peta lokasi ${project.title}`}
                     className="h-full w-full object-cover"
                   />

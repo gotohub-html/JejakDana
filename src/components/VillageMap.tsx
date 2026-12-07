@@ -1,9 +1,9 @@
 "use client";
 
+import { Meteran } from "./Meteran";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  ArrowRight,
   LocateFixed,
   MapPin,
   Maximize2,
@@ -19,7 +19,6 @@ import {
   type ComputedProject,
   type VillageField,
 } from "@/lib/types";
-import { MapPixelBlocks } from "./PixelBlocks";
 import { StatusBadge } from "./StatusBadge";
 
 interface VillageMapProps {
@@ -78,7 +77,6 @@ function ProjectPopupCard({
 }) {
   const physicalPct = project.latestProgressPct;
   const distanceM = project.latestPhoto?.distanceM;
-  const highGap = (project.gapPoints ?? 0) > 20;
 
   return (
     <div className="relative w-full rounded-xl border border-[#D5D5CD] bg-white p-3.5 text-navy shadow-[0_18px_38px_rgba(11,31,59,0.22)]">
@@ -86,7 +84,7 @@ function ProjectPopupCard({
         type="button"
         aria-label="Tutup ringkasan"
         onClick={onClose}
-        className="absolute right-2.5 top-2.5 z-10 flex h-7 w-7 items-center justify-center rounded-full text-[#576271] transition-colors hover:bg-[#EEF3EC] hover:text-navy"
+        className="absolute right-0.5 top-0.5 z-10 flex h-11 w-11 items-center justify-center rounded-[8px] text-[#576271] transition-colors hover:bg-[#EEF3EC] hover:text-navy"
       >
         <X size={14} aria-hidden="true" />
       </button>
@@ -97,6 +95,7 @@ function ProjectPopupCard({
             src={project.latestPhoto?.photoUrl ?? project.heroImage}
             alt={project.latestPhoto ? project.title : ""}
             fill
+            sizes="96px"
             className="object-cover"
           />
         </div>
@@ -117,45 +116,20 @@ function ProjectPopupCard({
         </div>
       </div>
 
-      {/* Mini dual progress bar */}
-      <div className="mt-3 rounded-lg border border-[#E5EAE2] bg-[#F4F6F3] px-3 py-2">
-        <div className="flex items-center justify-between text-[11px] font-semibold tabular">
-          <span className="text-navy">Cair {project.disbursedPct}%</span>
-          <span className={highGap ? "text-[#B82323]" : "text-[#256B28]"}>
-            Fisik {physicalPct == null ? "belum dilaporkan" : `${physicalPct}%`}
-          </span>
-        </div>
-        <div className="mt-1.5 space-y-1">
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#DCE4D9]">
-            <div
-              className="h-full rounded-full bg-[#0B1F3B]"
-              style={{ width: `${project.disbursedPct}%` }}
-            />
-          </div>
-          {physicalPct != null ? (
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#DCE4D9]">
-              <div
-                className={`h-full rounded-full ${
-                  highGap ? "bg-status-red" : "bg-field-green"
-                }`}
-                style={{ width: `${physicalPct}%` }}
-              />
-            </div>
-          ) : null}
-        </div>
+      <div className="mt-3">
+        <Meteran disbursedPct={project.disbursedPct} progressPct={physicalPct ?? null} />
       </div>
 
       <div className="mt-3 flex items-center gap-2">
         <Link
           href={`/proyek/${project.code}`}
-          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-[8px] bg-[#0B1F3B] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#173052]"
+          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-[8px] bg-[#0B1F3B] px-3 text-sm font-semibold text-white transition-colors hover:bg-[#173052]"
         >
-          <span>Lihat Detail</span>
-          <ArrowRight size={14} aria-hidden="true" />
+          Lihat detail
         </Link>
         <Link
           href={`/proyek/${project.code}/cek`}
-          className="inline-flex flex-1 items-center justify-center rounded-[8px] border border-[#CEDECA] bg-[#EEF3EC] px-3 py-2 text-xs font-semibold text-[#256B28] transition-colors hover:bg-[#DFE9DB]"
+          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-[8px] border border-[#CEDECA] bg-[#EEF3EC] px-3 text-sm font-semibold text-[#256B28] transition-colors hover:bg-[#DFE9DB]"
         >
           Cek Lapangan
         </Link>
@@ -323,6 +297,7 @@ function InteractiveMapCanvas({
           src="/images/map-village.webp"
           alt="Peta udara wilayah Desa Contoh Makmur beserta titik proyek APBDes 2026"
           fill
+            sizes="100vw"
           priority={false}
           draggable={false}
           onError={onMapError}
@@ -367,7 +342,7 @@ function InteractiveMapCanvas({
                 left: `${project.mapX}%`,
                 top: `${project.mapY}%`,
               }}
-              className={`pointer-events-auto group absolute -translate-x-1/2 -translate-y-full focus-visible:z-40 focus-visible:outline-white ${
+              className={`pointer-events-auto group absolute -translate-x-1/2 -translate-y-full before:absolute before:left-1/2 before:top-1/2 before:h-11 before:w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[''] focus-visible:z-40 focus-visible:outline-white ${
                 isSelected ? "z-30" : "z-20"
               }`}
             >
@@ -465,7 +440,7 @@ function InteractiveMapCanvas({
           type="button"
           aria-label="Perbesar peta"
           onClick={handleZoomIn}
-          className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-[#D5D5CD] bg-white text-navy shadow-md transition-colors hover:bg-[#EEF3EC]"
+          className="flex h-11 w-11 items-center justify-center rounded-[8px] border border-[#D5D5CD] bg-white text-navy shadow-md transition-colors hover:bg-[#EEF3EC]"
         >
           <Plus size={16} />
         </button>
@@ -473,7 +448,7 @@ function InteractiveMapCanvas({
           type="button"
           aria-label="Perkecil peta"
           onClick={handleZoomOut}
-          className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-[#D5D5CD] bg-white text-navy shadow-md transition-colors hover:bg-[#EEF3EC]"
+          className="flex h-11 w-11 items-center justify-center rounded-[8px] border border-[#D5D5CD] bg-white text-navy shadow-md transition-colors hover:bg-[#EEF3EC]"
         >
           <Minus size={16} />
         </button>
@@ -492,7 +467,7 @@ function InteractiveMapCanvas({
             type="button"
             aria-label="Atur ulang posisi peta"
             onClick={handleResetView}
-            className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-[#D5D5CD] bg-white text-navy shadow-md transition-colors hover:bg-[#EEF3EC]"
+            className="flex h-11 w-11 items-center justify-center rounded-[8px] border border-[#D5D5CD] bg-white text-navy shadow-md transition-colors hover:bg-[#EEF3EC]"
           >
             <LocateFixed size={15} />
           </button>
@@ -520,6 +495,7 @@ export function VillageMap({
   );
   const [mapFailed, setMapFailed] = useState<boolean>(false);
   const [fullscreenOpen, setFullscreenOpen] = useState<boolean>(false);
+  const openMapButtonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   const badgeCounts: Record<BadgeKind, number> = {
@@ -612,6 +588,7 @@ export function VillageMap({
               untuk menyaring lokasi.
             </p>
             <button
+              ref={openMapButtonRef}
               type="button"
               onClick={() => setFullscreenOpen(true)}
               className="mt-7 inline-flex items-center gap-2.5 rounded-[8px] bg-[#0B1F3B] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#173052]"
@@ -677,23 +654,21 @@ export function VillageMap({
                     setStatusFilter("semua");
                     onResetField();
                   }}
-                  className="rounded-full border border-[#CEDECA] bg-[#EEF3EC] px-3 py-1 text-xs font-semibold text-navy transition-colors hover:bg-[#DFE9DB]"
+                  className="min-h-11 rounded-[8px] border border-[#CEDECA] bg-[#EEF3EC] px-3 text-sm font-semibold text-navy transition-colors hover:bg-[#DFE9DB]"
                 >
                   Reset filter peta
                 </button>
                 <button
                   type="button"
                   onClick={handleJumpToList}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#256B28] hover:text-navy"
+                  className="inline-flex min-h-11 items-center text-sm font-semibold text-[#256B28] underline underline-offset-4 hover:text-navy"
                 >
-                  <span>Lihat di daftar</span>
-                  <ArrowRight size={14} aria-hidden="true" />
+                  Lihat di daftar
                 </button>
               </div>
             ) : null}
           </div>
         </div>
-        <MapPixelBlocks />
       </section>
 
       {/* Fullscreen Interactive Map Modal */}
@@ -702,7 +677,10 @@ export function VillageMap({
           data-lenis-prevent
           ref={dialogRef}
           aria-label="Peta lengkap proyek Desa Contoh Makmur"
-          onClose={() => setFullscreenOpen(false)}
+          onClose={() => {
+            setFullscreenOpen(false);
+            openMapButtonRef.current?.focus();
+          }}
           onClick={(event) => {
             if (event.target === event.currentTarget) {
               event.currentTarget.close();
@@ -710,7 +688,7 @@ export function VillageMap({
           }}
           className="fixed inset-0 m-auto max-h-none max-w-none overflow-visible bg-transparent p-0 backdrop:bg-navy/75"
         >
-          <div className="flex h-[84vh] w-[92vw] max-w-[1440px] flex-col overflow-hidden rounded-2xl border border-[#D5D5CD] bg-[#F4F6F3] shadow-2xl">
+          <div className="flex h-[88dvh] w-[94vw] max-w-[1440px] flex-col overflow-hidden rounded-2xl border border-[#D5D5CD] bg-[#F4F6F3] shadow-2xl">
             {/* Modal Top Bar */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D5D5CD] bg-white px-4 py-3 sm:px-6">
               <div>
@@ -728,7 +706,7 @@ export function VillageMap({
                   type="button"
                   aria-pressed={statusFilter === "semua"}
                   onClick={() => setStatusFilter("semua")}
-                  className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                  className={`min-h-11 rounded-[8px] border px-3 text-xs font-semibold transition-colors ${
                     statusFilter === "semua"
                       ? "border-[#0B1F3B] bg-[#0B1F3B] text-white"
                       : "border-[#D8E1D5] bg-[#F4F6F3] text-navy hover:bg-[#EEF3EC]"
@@ -744,7 +722,7 @@ export function VillageMap({
                       type="button"
                       aria-pressed={active}
                       onClick={() => handleToggleStatus(item.badge)}
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                      className={`inline-flex min-h-11 items-center gap-1.5 rounded-[8px] border px-3 text-xs font-semibold transition-colors ${
                         active
                           ? "border-[#0B1F3B] bg-[#EEF3EC] text-navy ring-1 ring-[#0B1F3B]"
                           : "border-[#D8E1D5] bg-white text-[#576271] hover:bg-[#F4F6F3]"

@@ -116,6 +116,9 @@ export interface CitizenVerification {
   readonly mismatchReason?: MismatchReason;
   readonly note: string;
   readonly photoUrl: string;
+  readonly signPresent?: boolean;
+  readonly observedVolume?: number;
+  readonly detailPhotoUrl?: string;
   readonly photoHash: string;
   readonly distanceM: number;
   readonly withinGeofence: boolean;
@@ -138,6 +141,9 @@ export interface PublicCitizenVerification {
   readonly mismatchReason?: MismatchReason;
   readonly note: string;
   readonly photoUrl: string;
+  readonly signPresent?: boolean;
+  readonly observedVolume?: number;
+  readonly detailPhotoUrl?: string;
   readonly distanceM: number;
   readonly withinGeofence: boolean;
   readonly lowAccuracy: boolean;

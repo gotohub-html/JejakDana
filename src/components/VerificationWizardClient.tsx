@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { DEMO_TOOLS_ENABLED } from "@/lib/demo-tools";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -193,7 +194,9 @@ export function VerificationWizardClient({
   const [quickLoginError, setQuickLoginError] = useState<string | null>(null);
 
   const [step, setStep] = useState<WizardStep>(1);
-  const [scenario, setScenario] = useState<DemoScenario>("normal");
+  const [scenario, setScenario] = useState<DemoScenario>(
+    DEMO_TOOLS_ENABLED ? "normal" : "live_gps",
+  );
   const [demoBarOpen, setDemoBarOpen] = useState<boolean>(false);
   const [confirmExitOpen, setConfirmExitOpen] = useState<boolean>(false);
 
@@ -211,6 +214,9 @@ export function VerificationWizardClient({
   const [capturedPhoto, setCapturedPhoto] = useState<CapturedFieldPhoto | null>(
     null,
   );
+  const [detailPhoto, setDetailPhoto] = useState<CapturedFieldPhoto | null>(null);
+  const [signPresent, setSignPresent] = useState<boolean | null>(null);
+  const [observedVolume, setObservedVolume] = useState<string>("");
 
   const [physicalState, setPhysicalState] = useState<PhysicalState | null>(null);
   const [verdict, setVerdict] = useState<CitizenVerdict | null>(null);
@@ -281,14 +287,17 @@ export function VerificationWizardClient({
   }, [liveGeo, project, scenario]);
 
   const isLocationDenied = scenario === "s1_denied";
+  // Tanpa alat demo, lokasi wajib dibaca dari GPS HP sebelum bisa lanjut.
+  const isGeoPending = scenario === "live_gps" && liveGeo === null;
   const isLowAccuracy =
-    !isLocationDenied && activeGeo.gpsAccuracyM > LOW_GPS_ACCURACY_M;
-  const isOutsideRadius = !isLocationDenied && !activeGeo.withinGeofence;
+    !isLocationDenied && !isGeoPending && activeGeo.gpsAccuracyM > LOW_GPS_ACCURACY_M;
+  const isOutsideRadius =
+    !isLocationDenied && !isGeoPending && !activeGeo.withinGeofence;
   const isCameraUnavailable =
     scenario === "s6_no_camera" || cameraUnavailableMsg !== null;
 
   const hasUnsavedWork =
-    (capturedPhoto !== null || note.trim().length > 0) && step < 4;
+    (capturedPhoto !== null || detailPhoto !== null || note.trim().length > 0) && step < 4;
 
   const isNewAccount = user !== null && user.accountAgeDays < MIN_ACCOUNT_AGE_DAYS;
 
@@ -307,6 +316,7 @@ export function VerificationWizardClient({
   }, [mismatchReason, physicalState, verdict]);
 
   const isStep3SelectionComplete =
+    signPresent !== null &&
     physicalState !== null &&
     verdict !== null &&
     (verdict === "sesuai" || mismatchReason !== null);
@@ -317,7 +327,9 @@ export function VerificationWizardClient({
 
   const scenarioTagLabel =
     scenario === "live_gps"
-      ? `GPS Asli ${activeGeo.distanceM} m`
+      ? isGeoPending
+        ? "GPS belum terbaca"
+        : `GPS Asli ${activeGeo.distanceM} m`
       : SCENARIO_OPTIONS.find((s) => s.id === scenario)?.shortTag ??
         "GPS Simulasi 18 m";
 
@@ -402,11 +414,11 @@ export function VerificationWizardClient({
         if (err.code === err.PERMISSION_DENIED) {
           setScenario("s1_denied");
           setGeoMessage(
-            "Izin lokasi ditolak oleh peramban. Aktifkan izin lokasi atau gunakan simulasi demo.",
+            "Izin lokasi ditolak oleh peramban. Aktifkan izin lokasi di pengaturan, lalu coba lagi.",
           );
         } else {
           setGeoMessage(
-            "Gagal mengunci sinyal GPS perangkat. Coba ulangi atau pilih skenario demo.",
+            "Sinyal GPS belum terkunci. Pindah ke tempat terbuka, lalu coba lagi.",
           );
         }
       },
@@ -467,11 +479,15 @@ export function VerificationWizardClient({
         distanceLabel: `${activeGeo.distanceM} m`,
         faceBlurEnabled,
       });
-      setCapturedPhoto(processed);
-      stopWebcamStream();
+      if (capturedPhoto) {
+        setDetailPhoto(processed);
+        stopWebcamStream();
+      } else {
+        setCapturedPhoto(processed);
+      }
     } catch {
       setCameraUnavailableMsg(
-        "Gagal memproses tangkapan kamera. Coba ulangi atau gunakan simulasi kamera.",
+        "Gagal memproses tangkapan kamera. Coba ulangi.",
       );
     } finally {
       setCapturing(false);
@@ -497,7 +513,11 @@ export function VerificationWizardClient({
         distanceLabel: `${activeGeo.distanceM} m`,
         faceBlurEnabled,
       });
-      setCapturedPhoto(processed);
+      if (capturedPhoto) {
+        setDetailPhoto(processed);
+      } else {
+        setCapturedPhoto(processed);
+      }
     } catch {
       setCameraUnavailableMsg(
         "Gagal memproses simulasi foto di kanvas peramban.",
@@ -514,8 +534,13 @@ export function VerificationWizardClient({
     setSubmitError(null);
     setRateLimitState({ active: false, message: "", retrySeconds: 0 });
 
-    if (!capturedPhoto) {
-      setSubmitError("Ambil foto lapangan terlebih dahulu pada Langkah 2.");
+    if (!capturedPhoto || !detailPhoto) {
+      setSubmitError("Ambil dua foto (gambaran luas dan detail pekerjaan) pada Langkah 2.");
+      return;
+    }
+
+    if (signPresent === null) {
+      setSubmitError("Jawab dulu apakah papan proyek terpasang.");
       return;
     }
 
@@ -548,6 +573,12 @@ export function VerificationWizardClient({
               verdict === "tidak_sesuai" ? mismatchReason : undefined,
             note: note.trim(),
             photoDataUrl: capturedPhoto.dataUrl,
+            detailPhotoDataUrl: detailPhoto.dataUrl,
+            signPresent,
+            observedVolume:
+              observedVolume.trim() === ""
+                ? undefined
+                : Number(observedVolume.replace(",", ".")),
             photoHash: capturedPhoto.photoHash,
             lat: activeGeo.lat,
             lng: activeGeo.lng,
@@ -626,10 +657,6 @@ export function VerificationWizardClient({
     <div className="mx-auto w-full max-w-[1040px] px-4 py-4 sm:px-8 sm:py-6">
       <div>
         <header className="relative bg-navy px-4 py-5 text-white sm:px-6 sm:py-6">
-          <div aria-hidden="true" className="pointer-events-none absolute right-0 top-0 flex">
-            <span className="size-4 bg-field-green" />
-            <span className="size-4 bg-sage-border" />
-          </div>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex flex-wrap items-center gap-2.5">
@@ -762,7 +789,7 @@ export function VerificationWizardClient({
                 {user ? "Ganti akun" : "Masuk"}
               </Link>
 
-              {step < 4 ? (
+              {DEMO_TOOLS_ENABLED && step < 4 ? (
                 <button
                   type="button"
                   aria-expanded={demoBarOpen}
@@ -919,7 +946,7 @@ export function VerificationWizardClient({
                   type="button"
                   disabled={geoLoading}
                   onClick={handleRequestRealGps}
-                  className="inline-flex items-center gap-1.5 rounded-[8px] border border-[#D5D5CD] bg-canvas px-3 py-1.5 text-xs font-semibold text-navy hover:bg-[#EAEAE3] disabled:opacity-60"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-[8px] border border-[#D5D5CD] bg-canvas px-3 text-sm font-semibold text-navy hover:bg-[#EAEAE3] disabled:opacity-60"
                 >
                   <LocateFixed size={13} aria-hidden="true" />
                   <span>{geoLoading ? "Mengunci GPS..." : "Baca GPS Asli"}</span>
@@ -934,9 +961,11 @@ export function VerificationWizardClient({
             <div className="mt-4 overflow-hidden rounded-xl border border-[#D5D5CD] bg-canvas">
               <div className="relative h-[210px] w-full sm:h-[235px]">
                 <Image
-                  src="/images/map-village.png"
+                  src="/images/map-village.webp"
                   alt={`Peta lokasi proyek ${project.title}`}
                   fill
+                  priority
+                  sizes="(min-width: 1024px) 900px, 100vw"
                   className="object-cover"
                 />
                 <div
@@ -960,8 +989,7 @@ export function VerificationWizardClient({
                   </div>
                 </div>
 
-                {/* Citizen marker (hidden on S1 denied) */}
-                {!isLocationDenied ? (
+                {!isLocationDenied && !isGeoPending ? (
                   <div
                     style={citizenMarkerStyle}
                     className="absolute -translate-x-1/2 -translate-y-1/2"
@@ -994,7 +1022,7 @@ export function VerificationWizardClient({
                 <div>
                   <p className="text-muted">Jarak ke titik</p>
                   <p className="mt-0.5 text-sm font-bold text-navy tabular">
-                    {isLocationDenied
+                    {isLocationDenied || isGeoPending
                       ? "Belum terbaca"
                       : `${activeGeo.distanceM} m`}
                   </p>
@@ -1002,8 +1030,8 @@ export function VerificationWizardClient({
                 <div>
                   <p className="text-muted">Akurasi GPS</p>
                   <p className="mt-0.5 text-sm font-bold text-navy tabular">
-                    {isLocationDenied
-                      ? "Tidak ada"
+                    {isLocationDenied || isGeoPending
+                      ? "Belum terbaca"
                       : `±${activeGeo.gpsAccuracyM} m`}
                   </p>
                 </div>
@@ -1047,6 +1075,7 @@ export function VerificationWizardClient({
                         <RefreshCw size={14} aria-hidden="true" />
                         <span>Coba izin lokasi ulang</span>
                       </button>
+                      {DEMO_TOOLS_ENABLED ? (
                       <button
                         type="button"
                         onClick={() => handleSelectScenario("normal")}
@@ -1054,6 +1083,7 @@ export function VerificationWizardClient({
                       >
                         Kembali ke simulasi di lokasi
                       </button>
+                      ) : null}
                     </div>
                   </div>
                 </div>
@@ -1122,6 +1152,7 @@ export function VerificationWizardClient({
                       >
                         Lanjut sebagai catatan luar radius
                       </button>
+                      {DEMO_TOOLS_ENABLED ? (
                       <button
                         type="button"
                         onClick={() => handleSelectScenario("normal")}
@@ -1129,14 +1160,37 @@ export function VerificationWizardClient({
                       >
                         Uji simulasi dalam radius 18 m
                       </button>
+                      ) : null}
                     </div>
                   </div>
                 </div>
               </div>
             ) : null}
 
-            {/* Normal V1: Inside 50 m and good GPS */}
-            {!isLocationDenied && !isLowAccuracy && !isOutsideRadius ? (
+            {isGeoPending ? (
+              <div className="mt-4 rounded-xl border border-[#D5D5CD] bg-canvas p-4">
+                <h3 className="text-base font-bold text-navy">Baca lokasi HP kamu dulu</h3>
+                <p className="mt-1 text-sm leading-relaxed text-navy">
+                  Berdirilah di dekat lokasi proyek, lalu izinkan peramban membaca lokasi sekali. Jarak ke titik proyek dihitung dari sini.
+                </p>
+                {geoMessage ? (
+                  <p role="status" className="mt-2 text-sm font-medium text-status-red">
+                    {geoMessage}
+                  </p>
+                ) : null}
+                <button
+                  type="button"
+                  disabled={geoLoading}
+                  onClick={handleRequestRealGps}
+                  className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-[8px] bg-navy px-5 text-sm font-semibold text-white hover:bg-navy-soft disabled:opacity-60"
+                >
+                  <LocateFixed size={16} aria-hidden="true" />
+                  <span>{geoLoading ? "Membaca lokasi..." : "Baca lokasi saya"}</span>
+                </button>
+              </div>
+            ) : null}
+
+            {!isGeoPending && !isLocationDenied && !isLowAccuracy && !isOutsideRadius ? (
               <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex-1 rounded-[8px] border border-sage-border bg-sage px-4 py-3">
                   <div className="flex items-start gap-2.5">
@@ -1164,7 +1218,7 @@ export function VerificationWizardClient({
                 <button
                   type="button"
                   onClick={() => setStep(2)}
-                  className="shrink-0 rounded-[8px] bg-field-green px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-field-green-dark"
+                  className="shrink-0 rounded-[8px] bg-field-green-dark px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-navy"
                 >
                   Lanjut ke kamera lapangan
                 </button>
@@ -1233,7 +1287,7 @@ export function VerificationWizardClient({
             </div>
 
             {/* S6 Camera unavailable view */}
-            {isCameraUnavailable && !capturedPhoto ? (
+            {isCameraUnavailable && !detailPhoto ? (
               <div className="mt-5 rounded-xl border border-[#EAD39C] bg-status-amber-bg p-5">
                 <div className="flex items-start gap-3">
                   <FileWarning
@@ -1250,7 +1304,7 @@ export function VerificationWizardClient({
                         "Peramban tidak dapat mengakses kamera perangkat."}
                     </p>
                     <p className="mt-2 text-xs leading-relaxed text-muted">
-                      Unggah berkas dari galeri dinonaktifkan agar foto lapangan selalu memiliki waktu dan jarak aktual. Beri izin kamera pada pengaturan peramban, atau gunakan foto simulasi demo untuk pengujian pada komputer desktop.
+                      Unggah berkas dari galeri dinonaktifkan agar foto lapangan selalu memiliki waktu dan jarak aktual. Beri izin kamera pada pengaturan peramban, atau buka halaman ini lewat HP.
                     </p>
                     <div className="mt-4 flex flex-wrap gap-3">
                       <button
@@ -1261,6 +1315,7 @@ export function VerificationWizardClient({
                         <RefreshCw size={14} aria-hidden="true" />
                         <span>Coba buka kamera lagi</span>
                       </button>
+                      {DEMO_TOOLS_ENABLED ? (
                       <button
                         type="button"
                         onClick={() => {
@@ -1273,6 +1328,7 @@ export function VerificationWizardClient({
                       >
                         Gunakan Foto Simulasi Demo
                       </button>
+                      ) : null}
                     </div>
                   </div>
                 </div>
@@ -1280,8 +1336,39 @@ export function VerificationWizardClient({
             ) : null}
 
             {/* Camera controls or captured preview */}
-            {!isCameraUnavailable && !capturedPhoto ? (
+            {capturedPhoto ? (
+              <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                {[
+                  { label: "Foto 1 · gambaran luas", photo: capturedPhoto },
+                  { label: "Foto 2 · detail pekerjaan", photo: detailPhoto },
+                ].map((slot) => (
+                  <figure key={slot.label} className="overflow-hidden rounded-lg border border-[#D5D5CD] bg-canvas">
+                    {slot.photo ? (
+                      <img
+                        src={slot.photo.dataUrl}
+                        alt={`${slot.label}, proyek ${project.code}`}
+                        className="aspect-[4/3] w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex aspect-[4/3] items-center justify-center px-4 text-center text-sm text-muted">
+                        Belum diambil
+                      </div>
+                    )}
+                    <figcaption className="border-t border-[#D5D5CD] bg-white px-3 py-2 text-xs font-semibold text-navy">
+                      {slot.label}
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            ) : null}
+
+            {!isCameraUnavailable && !detailPhoto ? (
               <div className="mt-5 space-y-4">
+                <p className="text-sm font-semibold text-navy">
+                  {capturedPhoto
+                    ? "Foto 2 dari 2: dekatkan kamera ke detail pekerjaan, misalnya permukaan cor, sambungan, atau ukuran."
+                    : "Foto 1 dari 2: ambil gambaran luas lokasi proyek. Foto papan proyek saja tidak dihitung sebagai bukti."}
+                </p>
                 {cameraActive ? (
                   <div className="overflow-hidden rounded-xl border border-[#D5D5CD] bg-navy">
                     <video
@@ -1303,7 +1390,7 @@ export function VerificationWizardClient({
                         type="button"
                         disabled={capturing}
                         onClick={handleCaptureFromWebcam}
-                        className="inline-flex items-center gap-2 rounded-[8px] bg-field-green px-5 py-2.5 text-sm font-semibold text-white hover:bg-field-green-dark disabled:opacity-60"
+                        className="inline-flex items-center gap-2 rounded-[8px] bg-field-green-dark px-5 py-2.5 text-sm font-semibold text-white hover:bg-navy disabled:opacity-60"
                       >
                         <Camera size={16} aria-hidden="true" />
                         <span>
@@ -1325,7 +1412,7 @@ export function VerificationWizardClient({
                       Pilih sumber pengambilan foto bukti lapangan
                     </p>
                     <p className="mx-auto mt-1 max-w-lg text-xs leading-relaxed text-muted">
-                      Warga di lokasi menggunakan kamera perangkat langsung. Jika perangkat desktop tidak memiliki kamera, gunakan foto simulasi demo yang tetap diproses nyata lewat kanvas browser.
+                      Foto diambil langsung dari kamera HP di lokasi. Pilihan dari galeri sengaja tidak tersedia.
                     </p>
                     <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
                       <button
@@ -1337,6 +1424,7 @@ export function VerificationWizardClient({
                         <Camera size={16} aria-hidden="true" />
                         <span>Buka Kamera Perangkat</span>
                       </button>
+                      {DEMO_TOOLS_ENABLED ? (
                       <button
                         type="button"
                         disabled={capturing}
@@ -1349,21 +1437,16 @@ export function VerificationWizardClient({
                             : "Gunakan Foto Simulasi Demo"}
                         </span>
                       </button>
+                      ) : null}
                     </div>
                   </div>
                 )}
               </div>
             ) : null}
 
-            {capturedPhoto ? (
+            {capturedPhoto && detailPhoto ? (
               <div className="mt-5 space-y-4">
                 <div className="overflow-hidden rounded-xl border border-[#D5D5CD] bg-canvas">
-                  <img
-                    src={capturedPhoto.dataUrl}
-                    alt={`Pratinjau foto lapangan proyek ${project.code}`}
-                    className="max-h-[380px] w-full object-cover"
-                  />
-
                   <div className="border-t border-[#D5D5CD] bg-white px-4 py-3">
                     <button
                       type="button"
@@ -1410,16 +1493,19 @@ export function VerificationWizardClient({
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <button
                     type="button"
-                    onClick={() => setCapturedPhoto(null)}
-                    className="inline-flex items-center gap-1.5 rounded-[8px] border border-[#D5D5CD] bg-white px-4 py-2.5 text-xs font-semibold text-navy hover:bg-canvas"
+                    onClick={() => {
+                      setCapturedPhoto(null);
+                      setDetailPhoto(null);
+                    }}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-[8px] border border-[#D5D5CD] bg-white px-4 text-sm font-semibold text-navy hover:bg-canvas"
                   >
                     <RefreshCw size={14} aria-hidden="true" />
-                    <span>Ambil ulang</span>
+                    <span>Ulangi kedua foto</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setStep(3)}
-                    className="rounded-[8px] bg-field-green px-5 py-3 text-sm font-semibold text-white hover:bg-field-green-dark"
+                    className="rounded-[8px] bg-field-green-dark px-5 py-3 text-sm font-semibold text-white hover:bg-navy"
                   >
                     Lanjut ke penilaian
                   </button>
@@ -1469,7 +1555,7 @@ export function VerificationWizardClient({
                   return (
                     <label
                       key={option.value}
-                      className={`cursor-pointer rounded-xl border p-4 transition-colors ${
+                      className={`cursor-pointer rounded-xl border p-4 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-navy ${
                         selected
                           ? "border-navy bg-sage"
                           : "border-[#D5D5CD] bg-canvas hover:border-navy"
@@ -1495,6 +1581,53 @@ export function VerificationWizardClient({
               </div>
             </fieldset>
 
+            <fieldset className="mt-6">
+              <legend className="text-sm font-bold text-navy">
+                Apakah papan proyek terpasang di lokasi?
+              </legend>
+              <div className="mt-3 flex flex-wrap gap-3">
+                {[
+                  { value: true, label: "Ya, terpasang" },
+                  { value: false, label: "Tidak ada papan" },
+                ].map((option) => (
+                  <label
+                    key={option.label}
+                    className={`inline-flex min-h-11 cursor-pointer items-center rounded-lg border px-4 text-sm font-semibold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-navy ${
+                      signPresent === option.value
+                        ? "border-navy bg-sage text-navy"
+                        : "border-[#D5D5CD] bg-canvas text-navy hover:border-navy"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="signPresent"
+                      checked={signPresent === option.value}
+                      onChange={() => setSignPresent(option.value)}
+                      className="sr-only"
+                    />
+                    {option.label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <div className="mt-6">
+              <label htmlFor="observed-volume" className="text-sm font-bold text-navy">
+                Volume yang terlihat (opsional)
+              </label>
+              <p className="mt-1 text-xs text-muted">
+                Perkiraan kasar saja, dalam {project.targetUnit ?? "satuan proyek"}. Target proyek{" "}
+                {project.targetVolume ?? "-"} {project.targetUnit ?? "satuan proyek"}.
+              </p>
+              <input
+                id="observed-volume"
+                inputMode="decimal"
+                value={observedVolume}
+                onChange={(e) => setObservedVolume(e.target.value.replace(/[^0-9.,]/g, ""))}
+                className="mt-2 min-h-11 w-40 rounded-lg border border-[#D5D5CD] bg-white px-3 text-sm text-navy tabular"
+              />
+            </div>
+
             {/* Question 2: verdict */}
             <fieldset className="mt-6">
               <legend className="text-sm font-bold text-navy">
@@ -1502,7 +1635,7 @@ export function VerificationWizardClient({
               </legend>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <label
-                  className={`cursor-pointer rounded-xl border p-4 transition-colors ${
+                  className={`cursor-pointer rounded-xl border p-4 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-navy ${
                     verdict === "sesuai"
                       ? "border-field-green bg-sage"
                       : "border-[#D5D5CD] bg-canvas hover:border-navy"
@@ -1528,7 +1661,7 @@ export function VerificationWizardClient({
                 </label>
 
                 <label
-                  className={`cursor-pointer rounded-xl border p-4 transition-colors ${
+                  className={`cursor-pointer rounded-xl border p-4 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-navy ${
                     verdict === "tidak_sesuai"
                       ? "border-status-red bg-status-red-bg"
                       : "border-[#D5D5CD] bg-canvas hover:border-navy"
@@ -1653,6 +1786,7 @@ export function VerificationWizardClient({
                   detik lagi.
                 </p>
                 <div className="mt-4 flex flex-wrap gap-3">
+                  {DEMO_TOOLS_ENABLED ? (
                   <button
                     type="button"
                     onClick={() => handleSelectScenario("normal")}
@@ -1660,6 +1794,7 @@ export function VerificationWizardClient({
                   >
                     Matikan simulasi batas dan uji kirim ulang
                   </button>
+                  ) : null}
                   <Link
                     href={`/proyek/${project.code}`}
                     className="rounded-[8px] border border-[#D5D5CD] bg-white px-4 py-2 text-xs font-semibold text-navy hover:bg-canvas"
@@ -1702,7 +1837,7 @@ export function VerificationWizardClient({
                     !isStep3SelectionComplete ||
                     contradictionMessage !== null
                   }
-                  className="rounded-[8px] bg-field-green px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-field-green-dark disabled:cursor-not-allowed disabled:opacity-60"
+                  className="rounded-[8px] bg-field-green-dark px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-navy disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {submitting
                     ? "Mengirim laporan..."

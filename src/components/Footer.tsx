@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSyncedSession } from "@/lib/session-events";
 import { BrandLogo } from "./BrandHeader";
-import { FooterPixelBlocks } from "./PixelBlocks";
 import { StampChip } from "./StatusBadge";
 
 export function Footer() {
@@ -46,7 +45,6 @@ export function Footer() {
 
   return (
     <footer className="relative w-full overflow-hidden border-t border-[#DCDCD3] bg-[#F1F1EC] text-navy">
-      <FooterPixelBlocks />
 
       <div className="relative z-20 flex w-full flex-col gap-5 px-5 py-8 sm:px-8 lg:px-16 xl:px-20 2xl:px-28">
         <div className="flex flex-col justify-between gap-5 2xl:flex-row 2xl:items-center">
@@ -117,6 +115,7 @@ export function Footer() {
               >
                 {user ? "Ganti Peran / Akun" : "Masuk"}
               </Link>
+              {user?.role === "admin" ? (
               <button
                 type="button"
                 disabled={resetting}
@@ -133,6 +132,7 @@ export function Footer() {
                     ? "Data Dipulihkan"
                     : "Reset Data Demo"}
               </button>
+              ) : null}
             </nav>
           </div>
         </div>

@@ -122,6 +122,9 @@ interface PublicVerificationRow {
   readonly mismatch_reason: MismatchReason | null;
   readonly note: string;
   readonly photo_url: string;
+  readonly sign_present: boolean | null;
+  readonly observed_volume: number | string | null;
+  readonly detail_photo_url: string | null;
   readonly distance_m: number;
   readonly within_geofence: boolean;
   readonly low_accuracy: boolean;
@@ -142,6 +145,9 @@ interface AdminVerificationRow {
   readonly mismatch_reason: MismatchReason | null;
   readonly note: string;
   readonly photo_url: string;
+  readonly sign_present: boolean | null;
+  readonly observed_volume: number | string | null;
+  readonly detail_photo_url: string | null;
   readonly photo_hash: string;
   readonly distance_m: number;
   readonly within_geofence: boolean;
@@ -409,7 +415,7 @@ export async function getVillageSnapshot(
       ? supabase
           .from("verifications")
           .select(
-            "id, project_id, user_id, user_label, physical_state, verdict, mismatch_reason, note, photo_url, photo_hash, distance_m, within_geofence, gps_accuracy_m, low_accuracy, face_blur_applied, moderation, moderation_reason, created_at, created_at_label, profiles(created_at)",
+            "id, project_id, user_id, user_label, physical_state, verdict, mismatch_reason, note, photo_url, sign_present, observed_volume, detail_photo_url, photo_hash, distance_m, within_geofence, gps_accuracy_m, low_accuracy, face_blur_applied, moderation, moderation_reason, created_at, created_at_label, profiles(created_at)",
           )
           .order("created_at", { ascending: false })
       : supabase
@@ -448,11 +454,13 @@ export async function getVillageSnapshot(
   }
 
   const fieldRows = (fieldsRes.data ?? []) as BudgetFieldRow[];
+  const totalFieldBudget = fieldRows.reduce((sum, f) => sum + toNumber(f.budget_million), 0);
   const fields: VillageField[] = fieldRows.map((f) => ({
     key: f.field_key,
     label: f.label,
     budgetMillion: toNumber(f.budget_million),
-    sharePct: toNumber(f.share_pct),
+    // Persentase dihitung dari anggaran agar tidak bisa bertentangan dengan angka rupiahnya.
+    sharePct: totalFieldBudget > 0 ? (100 * toNumber(f.budget_million)) / totalFieldBudget : 0,
     projectCount: f.project_count,
     note: f.note,
   }));
@@ -560,6 +568,9 @@ export async function getVillageSnapshot(
         mismatchReason: v.mismatch_reason ?? undefined,
         note: v.note,
         photoUrl: v.photo_url,
+        signPresent: v.sign_present ?? undefined,
+        observedVolume: v.observed_volume == null ? undefined : toNumber(v.observed_volume),
+        detailPhotoUrl: v.detail_photo_url ?? undefined,
         photoHash: v.photo_hash,
         distanceM: Math.round(v.distance_m),
         withinGeofence: v.within_geofence,
@@ -587,6 +598,9 @@ export async function getVillageSnapshot(
         mismatchReason: v.mismatch_reason ?? undefined,
         note: v.note,
         photoUrl: v.photo_url,
+        signPresent: v.sign_present ?? undefined,
+        observedVolume: v.observed_volume == null ? undefined : toNumber(v.observed_volume),
+        detailPhotoUrl: v.detail_photo_url ?? undefined,
         photoHash: "0000000000000000",
         distanceM: Math.round(v.distance_m),
         withinGeofence: v.within_geofence,
@@ -715,6 +729,9 @@ export async function submitCitizenVerification(params: {
   readonly mismatchReason?: MismatchReason;
   readonly note: string;
   readonly photoDataUrl: string;
+  readonly detailPhotoDataUrl: string;
+  readonly signPresent: boolean;
+  readonly observedVolume?: number;
   readonly photoHash: string;
   readonly lat: number;
   readonly lng: number;
@@ -746,7 +763,8 @@ export async function submitCitizenVerification(params: {
     throw new Error(`Gagal memeriksa batas kirim verifikasi: ${rateError.message}`);
   }
 
-  if (params.simulateRateLimit || (recentCount ?? 0) >= MAX_VERIFICATIONS_PER_HOUR) {
+  const simulated = params.simulateRateLimit === true && process.env.NEXT_PUBLIC_DEMO_TOOLS === "true";
+  if (simulated || (recentCount ?? 0) >= MAX_VERIFICATIONS_PER_HOUR) {
     return {
       ok: false,
       status: 429,
@@ -814,6 +832,11 @@ export async function submitCitizenVerification(params: {
     folder: "verifications",
     projectCode: target.code,
   });
+  const uploadedDetail = await uploadEvidencePhoto({
+    input: params.detailPhotoDataUrl,
+    folder: "verifications",
+    projectCode: target.code,
+  });
 
   const verificationId = `ver-${target.code.toLowerCase()}-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`;
 
@@ -828,6 +851,9 @@ export async function submitCitizenVerification(params: {
     mismatch_reason: params.mismatchReason ?? null,
     note: params.note,
     photo_url: uploaded.publicUrl,
+    detail_photo_url: uploadedDetail.publicUrl,
+    sign_present: params.signPresent,
+    observed_volume: params.observedVolume ?? null,
     photo_hash: params.photoHash,
     evidence_lat: params.lat,
     evidence_lng: params.lng,
@@ -872,6 +898,9 @@ export async function submitCitizenVerification(params: {
     mismatchReason: params.mismatchReason,
     note: params.note,
     photoUrl: uploaded.publicUrl,
+    detailPhotoUrl: uploadedDetail.publicUrl,
+    signPresent: params.signPresent,
+    observedVolume: params.observedVolume,
     photoHash: params.photoHash,
     distanceM,
     withinGeofence,
@@ -1393,6 +1422,9 @@ export async function resetDemoDatabase(): Promise<VillageSnapshot> {
         mismatch_reason: v.mismatchReason ?? null,
         note: v.note,
         photo_url: v.photoUrl,
+        detail_photo_url: v.detailPhotoUrl ?? null,
+        sign_present: v.signPresent ?? null,
+        observed_volume: v.observedVolume ?? null,
         photo_hash: v.photoHash,
         evidence_lat: approxCoords.lat,
         evidence_lng: approxCoords.lng,

@@ -1,10 +1,10 @@
 "use client";
 
+import { IllustrationTag } from "@/components/IllustrationTag";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
-  ArrowRight,
   CheckCircle2,
   ChevronDown,
   Eye,
@@ -183,25 +183,6 @@ export function ModerationClient({
     });
   }, [allEntries, statusFilter, verdictFilter, projectFilter, searchQuery]);
 
-  async function handleLoginAdmin() {
-    setAuthLoading(true);
-    try {
-      const res = await fetch("/api/auth/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role: "admin" }),
-      });
-      if (res.ok) {
-        const data = (await res.json()) as { readonly user: DemoUser };
-        setUser(data.user);
-        emitSessionChanged(data.user);
-        router.refresh();
-      }
-    } finally {
-      setAuthLoading(false);
-    }
-  }
-
   async function handleLogout() {
     setAuthLoading(true);
     try {
@@ -342,7 +323,6 @@ export function ModerationClient({
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy underline decoration-[#D5D5CD] underline-offset-4 hover:text-field-green-dark"
         >
           <span>Lihat Daftar Proyek</span>
-          <ArrowRight size={13} aria-hidden="true" />
         </Link>
       </div>
 
@@ -387,21 +367,11 @@ export function ModerationClient({
             </div>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              disabled={authLoading}
-              onClick={handleLoginAdmin}
-              className="rounded-[8px] bg-navy px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-navy-soft disabled:opacity-60"
-            >
-              {authLoading
-                ? "Mengaktifkan sesi..."
-                : "Masuk sebagai Admin Moderasi"}
-            </button>
             <Link
               href="/masuk?next=/admin/moderasi"
-              className="rounded-[8px] border border-[#D5C18A] bg-white px-3.5 py-2.5 text-xs font-semibold text-navy hover:bg-canvas"
+              className="rounded-[8px] bg-navy px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-navy-soft disabled:opacity-60"
             >
-              Halaman Masuk
+              Masuk dengan kode petugas
             </Link>
           </div>
         </div>
@@ -590,7 +560,8 @@ export function ModerationClient({
                 <div className="grid gap-5 lg:grid-cols-12">
                   {/* Authentic Photo Thumbnail */}
                   <div className="lg:col-span-3">
-                    <div className="overflow-hidden rounded-[8px] border border-[#D5D5CD] bg-canvas">
+                    <div className="relative overflow-hidden rounded-[8px] border border-[#D5D5CD] bg-canvas">
+                      <IllustrationTag src={v.photoUrl} />
                       <img
                         src={v.photoUrl}
                         alt={`Foto laporan ${v.userLabel} untuk ${p.code}`}

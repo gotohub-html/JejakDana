@@ -8,10 +8,12 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Moderasi Laporan | JejakDana" };
 
 export default async function ModerationPage() {
-  const [snapshot, user] = await Promise.all([
-    getVillageSnapshot({ includeHidden: true }),
-    getSessionUser(),
-  ]);
+  const user = await getSessionUser();
+  // Laporan tersembunyi dan user_id hanya diambil untuk admin; tamu menerima daftar kosong.
+  const projects =
+    user?.role === "admin"
+      ? (await getVillageSnapshot({ includeHidden: true })).projects
+      : [];
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-navy">
@@ -24,7 +26,7 @@ export default async function ModerationPage() {
           </div>
         <div className="relative z-[1]">
           <ModerationClient
-            initialProjects={snapshot.projects}
+            initialProjects={projects}
             initialUser={user}
           />
         </div>

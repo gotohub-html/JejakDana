@@ -24,6 +24,8 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { detectDuplicatePhoto } from "@/lib/anomaly";
 import { processFieldPhotoFromSource, type CapturedFieldPhoto } from "@/lib/camera";
+import { DEMO_TOOLS_ENABLED } from "@/lib/demo-tools";
+import { readDeviceLocation } from "@/lib/device-location";
 import { isWithinGeofence, offsetCoordinatesMeters } from "@/lib/geo";
 import { ARCHIVE_ROAD_CM02_DHASH } from "@/lib/seed-data";
 import { emitSessionChanged, useSyncedSession } from "@/lib/session-events";
@@ -233,6 +235,11 @@ export function OfficialPanelClient({
   const [showDemoOptions, setShowDemoOptions] = useState<boolean>(false);
   const [gpsMode, setGpsMode] = useState<GpsSimMode>("within");
   const [faceBlurEnabled, setFaceBlurEnabled] = useState<boolean>(true);
+  const [deviceGeo, setDeviceGeo] = useState<{
+    readonly lat: number;
+    readonly lng: number;
+    readonly accuracyM: number;
+  } | null>(null);
   const [cameraOpen, setCameraOpen] = useState<boolean>(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [processingPhoto, setProcessingPhoto] = useState<boolean>(false);
@@ -318,6 +325,17 @@ export function OfficialPanelClient({
     };
   }, [selectedProject, gpsMode]);
 
+  const coords = useMemo(() => {
+    if (DEMO_TOOLS_ENABLED) {
+      return { ...simulatedCoords, accuracyM: 11 };
+    }
+    if (!deviceGeo || !selectedProject) {
+      return null;
+    }
+    const check = isWithinGeofence(deviceGeo.lat, deviceGeo.lng, selectedProject.lat, selectedProject.lng);
+    return { ...deviceGeo, distanceM: check.distanceM, withinGeofence: check.withinGeofence };
+  }, [deviceGeo, selectedProject, simulatedCoords]);
+
   const isOfficialRole = user?.role === "perangkat_desa";
 
   const prevProgressPct = selectedProject?.latestProgressPct ?? null;
@@ -364,25 +382,6 @@ export function OfficialPanelClient({
     setResponseError(null);
   }
 
-  async function handleLoginOfficial() {
-    setAuthLoading(true);
-    try {
-      const res = await fetch("/api/auth/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role: "perangkat_desa" }),
-      });
-      if (res.ok) {
-        const data = (await res.json()) as { readonly user: DemoUser };
-        setUser(data.user);
-        emitSessionChanged(data.user);
-        router.refresh();
-      }
-    } finally {
-      setAuthLoading(false);
-    }
-  }
-
   async function handleLogout() {
     setAuthLoading(true);
     try {
@@ -398,6 +397,14 @@ export function OfficialPanelClient({
   async function handleStartCamera() {
     if (!isOfficialRole) {
       return;
+    }
+    if (!DEMO_TOOLS_ENABLED) {
+      try {
+        setDeviceGeo(await readDeviceLocation());
+      } catch (err) {
+        setCameraError(err instanceof Error ? err.message : "Lokasi belum terbaca.");
+        return;
+      }
     }
     setCameraError(null);
     if (
@@ -442,7 +449,7 @@ export function OfficialPanelClient({
       const result = await processFieldPhotoFromSource({
         source: videoRef.current,
         projectCode: selectedProject.code,
-        distanceLabel: `${simulatedCoords.distanceM} m`,
+        distanceLabel: coords ? `${coords.distanceM} m` : "lokasi belum terbaca",
         faceBlurEnabled,
       });
       setCapturedPhoto(result);
@@ -475,13 +482,13 @@ export function OfficialPanelClient({
     setUploadError(null);
     try {
       const sourcePath = overrideHash
-        ? "/images/road-concrete.png"
+        ? "/images/road-concrete.webp"
         : selectedProject.heroImage;
       const img = await loadImageElement(sourcePath);
       const result = await processFieldPhotoFromSource({
         source: img,
         projectCode: selectedProject.code,
-        distanceLabel: `${simulatedCoords.distanceM} m`,
+        distanceLabel: coords ? `${coords.distanceM} m` : "lokasi belum terbaca",
         faceBlurEnabled,
         overrideHash,
       });
@@ -513,6 +520,10 @@ export function OfficialPanelClient({
     if (!selectedProject || !capturedPhoto || !isOfficialRole) {
       return;
     }
+    if (!coords) {
+      setUploadError("Lokasi HP belum terbaca. Aktifkan kamera lagi agar lokasi dibaca ulang.");
+      return;
+    }
     setUploadError(null);
     setIsUploading(true);
     setUploadProgressBar(25);
@@ -532,9 +543,9 @@ export function OfficialPanelClient({
             caption: caption.trim(),
             photoDataUrl: capturedPhoto.dataUrl,
             photoHash: capturedPhoto.photoHash,
-            lat: simulatedCoords.lat,
-            lng: simulatedCoords.lng,
-            gpsAccuracyM: 11,
+            lat: coords.lat,
+            lng: coords.lng,
+            gpsAccuracyM: coords.accuracyM,
             faceBlurApplied: capturedPhoto.faceBlur.method !== "off",
             decreaseReason: isProgressDecreased
               ? decreaseReason.trim()
@@ -732,21 +743,11 @@ export function OfficialPanelClient({
             </div>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              disabled={authLoading}
-              onClick={handleLoginOfficial}
-              className="rounded-[8px] bg-navy px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-navy-soft disabled:opacity-60"
-            >
-              {authLoading
-                ? "Mengaktifkan sesi..."
-                : "Masuk sebagai Perangkat Desa (Budi Santoso)"}
-            </button>
             <Link
               href="/masuk?next=/kelola"
-              className="rounded-[8px] border border-[#D5C18A] bg-white px-3.5 py-2.5 text-xs font-semibold text-navy hover:bg-canvas"
+              className="rounded-[8px] bg-navy px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-navy-soft disabled:opacity-60"
             >
-              Halaman Masuk
+              Masuk dengan kode petugas
             </Link>
           </div>
         </div>
@@ -775,7 +776,6 @@ export function OfficialPanelClient({
       {/* Unified Compact Project Selector Bar (persists across all 3 tabs) */}
       <div className="relative mt-4 border border-sage-border bg-sage p-4 sm:p-5 md:p-6">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-          <div aria-hidden="true" className="pointer-events-none absolute right-0 top-0 flex"><span className="size-4 bg-field-green" /><span className="size-4 bg-field-green-dark" /></div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-[4px] bg-navy px-2 py-0.5 text-xs font-bold text-white tabular">
@@ -1142,7 +1142,7 @@ export function OfficialPanelClient({
                 <div className="mt-4 overflow-hidden rounded-xl border border-[#EAD39C] bg-white">
                   <div className="relative h-56 w-full overflow-hidden">
                     <img
-                      src="/images/map-village.png"
+                      src="/images/map-village.webp"
                       alt="Peta lokasi proyek dan titik pengambilan foto di luar radius 50 meter"
                       className="h-full w-full object-cover"
                     />
@@ -1208,12 +1208,12 @@ export function OfficialPanelClient({
                   </div>
                   <span
                     className={`rounded-[4px] px-2 py-0.5 text-[11px] font-semibold tabular ${
-                      simulatedCoords.withinGeofence
+                      coords?.withinGeofence
                         ? "bg-sage text-field-green-dark"
                         : "bg-status-amber-bg text-status-amber"
                     }`}
                   >
-                    GPS {simulatedCoords.distanceM} m
+                    {coords ? `GPS ${coords.distanceM} m` : "GPS belum terbaca"}
                   </span>
                 </div>
 
@@ -1232,7 +1232,7 @@ export function OfficialPanelClient({
                 </label>
 
                 {/* Primary 2 capture buttons */}
-                <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+                <div className={`mt-4 grid gap-2.5 ${DEMO_TOOLS_ENABLED ? "sm:grid-cols-2" : ""}`}>
                   <button
                     type="button"
                     disabled={processingPhoto || !isOfficialRole}
@@ -1243,6 +1243,7 @@ export function OfficialPanelClient({
                     <span>Aktifkan kamera perangkat</span>
                   </button>
 
+                  {DEMO_TOOLS_ENABLED ? (
                   <button
                     type="button"
                     disabled={processingPhoto || !isOfficialRole}
@@ -1256,6 +1257,7 @@ export function OfficialPanelClient({
                         : "Ambil foto progres baru (Simulasi)"}
                     </span>
                   </button>
+                  ) : null}
                 </div>
 
                 {!isOfficialRole ? (
@@ -1284,7 +1286,7 @@ export function OfficialPanelClient({
                         type="button"
                         disabled={processingPhoto || !isOfficialRole}
                         onClick={handleCaptureFromCamera}
-                        className="rounded-[8px] bg-field-green px-4 py-2 text-xs font-semibold text-white hover:bg-field-green-dark disabled:opacity-50"
+                        className="rounded-[8px] bg-field-green-dark px-4 py-2 text-xs font-semibold text-white hover:bg-navy disabled:opacity-50"
                       >
                         Ambil foto dari kamera
                       </button>
@@ -1299,7 +1301,7 @@ export function OfficialPanelClient({
                   </div>
                 ) : null}
 
-                {/* Collapsible Demo Simulation Options */}
+                {DEMO_TOOLS_ENABLED ? (
                 <div className="mt-5 border-t border-[#D5D5CD] pt-4">
                   <button
                     type="button"
@@ -1380,6 +1382,7 @@ export function OfficialPanelClient({
                     </div>
                   ) : null}
                 </div>
+                ) : null}
               </div>
             </div>
 
@@ -1425,16 +1428,14 @@ export function OfficialPanelClient({
                         <p className="text-muted">Jarak GPS</p>
                         <p
                           className={`mt-0.5 font-semibold tabular ${
-                            simulatedCoords.withinGeofence
+                            coords?.withinGeofence
                               ? "text-field-green-dark"
                               : "text-status-amber"
                           }`}
                         >
-                          {simulatedCoords.distanceM} m (
-                          {simulatedCoords.withinGeofence
-                            ? "dalam radius"
-                            : "luar radius"}
-                          )
+                          {coords
+                            ? `${coords.distanceM} m (${coords.withinGeofence ? "dalam radius" : "luar radius"})`
+                            : "Belum terbaca"}
                         </p>
                       </div>
                     </div>
@@ -1582,7 +1583,7 @@ export function OfficialPanelClient({
                         caption.trim().length < 8 ||
                         !decreaseReasonValid
                       }
-                      className="rounded-[8px] bg-field-green px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-field-green-dark disabled:cursor-not-allowed disabled:opacity-50"
+                      className="rounded-[8px] bg-field-green-dark px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-navy disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {isUploading
                         ? "Mengunggah progres..."
@@ -1772,7 +1773,7 @@ export function OfficialPanelClient({
                                 onClick={() =>
                                   handleConfirmDisbursement(stage.id)
                                 }
-                                className="flex-1 rounded-[8px] bg-field-green px-3 py-2 text-xs font-semibold text-white hover:bg-field-green-dark disabled:cursor-not-allowed disabled:opacity-50"
+                                className="flex-1 rounded-[8px] bg-field-green-dark px-3 py-2 text-xs font-semibold text-white hover:bg-navy disabled:cursor-not-allowed disabled:opacity-50"
                               >
                                 {disbursementLoading
                                   ? "Menyimpan..."
@@ -1881,7 +1882,7 @@ export function OfficialPanelClient({
                                     onClick={() =>
                                       handleConfirmDisbursement(stage.id)
                                     }
-                                    className="rounded-[8px] bg-field-green px-3 py-1.5 text-xs font-semibold text-white hover:bg-field-green-dark disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="rounded-[8px] bg-field-green-dark px-3 py-1.5 text-xs font-semibold text-white hover:bg-navy disabled:cursor-not-allowed disabled:opacity-50"
                                   >
                                     {disbursementLoading
                                       ? "Menyimpan..."

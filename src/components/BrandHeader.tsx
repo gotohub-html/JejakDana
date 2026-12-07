@@ -33,16 +33,6 @@ export const QUICK_DEMO_ROLES: readonly {
     label: "Warga #701",
     hint: "Verifikasi lokasi proyek",
   },
-  {
-    role: "perangkat_desa",
-    label: "Perangkat Desa",
-    hint: "Panel progres & hak jawab",
-  },
-  {
-    role: "admin",
-    label: "Admin Moderasi",
-    hint: "Tinjau laporan warga",
-  },
 ];
 
 export function formatShortUserName(user: DemoUser): string {
@@ -533,7 +523,7 @@ export function BrandHeader({
               <p className="whitespace-nowrap">Transparansi APBDes</p>
               <p className="whitespace-nowrap">Desa Contoh Makmur</p>
             </div>
-            <span className="hidden shrink-0 xl:inline-flex">
+            <span className="inline-flex shrink-0">
               <StampChip label="DATA DEMO" />
             </span>
           </div>

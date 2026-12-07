@@ -33,7 +33,7 @@ on conflict (id) do update set
 insert into profiles (id, village_id, role, display_name, role_label, email, created_at) values
   ('usr-warga-701', 'desa-contoh-makmur', 'warga', 'Warga #701 (Akun Terverifikasi)', 'Warga', 'warga701@contohmakmur.id', now() - interval '42 days'),
   ('usr-warga-baru-815', 'desa-contoh-makmur', 'warga_baru', 'Warga #815 (Akun Baru 2 Hari)', 'Warga baru (< 7 hari)', 'warga815@contohmakmur.id', now() - interval '2 days'),
-  ('usr-perangkat-01', 'desa-contoh-makmur', 'perangkat_desa', 'Budi Santoso (Kasi Kesejahteraan)', 'Perangkat desa', 'perangkat@contohmakmur.id', now() - interval '365 days'),
+  ('usr-perangkat-01', 'desa-contoh-makmur', 'perangkat_desa', 'Perangkat Desa (akun demo)', 'Perangkat desa', 'perangkat@contohmakmur.id', now() - interval '365 days'),
   ('usr-admin-01', 'desa-contoh-makmur', 'admin', 'Admin Moderasi JejakDana', 'Admin moderasi', 'admin@jejakdana.id', now() - interval '400 days'),
   ('usr-warga-412', 'desa-contoh-makmur', 'warga', 'Warga #412', 'Warga', 'warga412@contohmakmur.id', now() - interval '48 days'),
   ('usr-warga-287', 'desa-contoh-makmur', 'warga', 'Warga #287', 'Warga', 'warga287@contohmakmur.id', now() - interval '91 days'),
@@ -53,7 +53,7 @@ on conflict (id) do update set
 insert into budget_fields (
   id, village_id, field_key, label, budget_million, budget_idr, share_pct, project_count, note, sort_order
 ) values
-  ('bf-pembangunan', 'desa-contoh-makmur', 'pembangunan', 'Pembangunan Desa', 1815, 1815000000, 73.4, 8, '8 proyek fisik 2026', 1),
+  ('bf-pembangunan', 'desa-contoh-makmur', 'pembangunan', 'Pembangunan Desa', 1815, 1815000000, 73.2, 8, '8 proyek fisik 2026', 1),
   ('bf-pemerintahan', 'desa-contoh-makmur', 'pemerintahan', 'Penyelenggaraan Pemerintahan', 435, 435000000, 17.5, 0, 'Operasional desa', 2),
   ('bf-pemberdayaan', 'desa-contoh-makmur', 'pemberdayaan', 'Pemberdayaan Masyarakat', 90, 90000000, 3.6, 1, '1 program pelatihan', 3),
   ('bf-bencana', 'desa-contoh-makmur', 'bencana', 'Penanggulangan Bencana', 80, 80000000, 3.2, 1, '1 proyek lumbung', 4),
@@ -190,7 +190,7 @@ insert into verifications (
   face_blur_applied, moderation, moderation_reason,
   created_at, created_at_label
 ) values
-  ('ver-cm01-1', 'proj-cm-01', 'prog-cm01-2', 'usr-warga-412', 'Warga #412', 'masih_dikerjakan', 'tidak_sesuai', 'progres_lebih_rendah', 'Baru sekitar 180 meter yang dicor, sebagian ujung timur masih tanah berbatu.', '/images/road-concrete.png', '3c7c7e7a52424667', -7.05129, 110.43821, 16, true, 11, false, true, 'terbit', null, '2026-11-21T16:12:00+07:00', '21 Nov 2026 16:12 WIB'),
+  ('ver-cm01-1', 'proj-cm-01', 'prog-cm01-2', 'usr-warga-412', 'Warga #412', 'masih_dikerjakan', 'tidak_sesuai', 'progres_lebih_rendah', 'Yang sudah dicor baru sekitar 90 meter dari ujung barat, sisanya masih tanah berbatu.', '/images/road-concrete.png', '3c7c7e7a52424667', -7.05129, 110.43821, 16, true, 11, false, true, 'terbit', null, '2026-11-21T16:12:00+07:00', '21 Nov 2026 16:12 WIB'),
   ('ver-cm01-2', 'proj-cm-01', 'prog-cm01-2', 'usr-warga-287', 'Warga #287', 'masih_dikerjakan', 'tidak_sesuai', 'progres_lebih_rendah', 'Pekerjaan berhenti tiga minggu terakhir, sisa pasir belum diratakan di depan musala.', '/images/field-treemap.png', '1a3c7e5e5c381814', -7.05134, 110.43826, 24, true, 15, false, true, 'terbit', null, '2026-11-22T07:45:00+07:00', '22 Nov 2026 07:45 WIB'),
   ('ver-cm01-3', 'proj-cm-01', 'prog-cm01-2', 'usr-warga-118', 'Warga #118', 'masih_dikerjakan', 'tidak_sesuai', 'progres_lebih_rendah', 'Dana cair sudah 70 persen tetapi panjang cor di lapangan belum sampai separuh jalan.', '/images/road-concrete.png', '3c7c7e7a52424661', -7.05131, 110.43823, 19, true, 10, false, true, 'terbit', null, '2026-11-23T11:05:00+07:00', '23 Nov 2026 11:05 WIB'),
   ('ver-cm01-4', 'proj-cm-01', 'prog-cm01-2', 'usr-warga-640', 'Warga #640', 'masih_dikerjakan', 'sesuai', null, 'Segmen pertama sudah rapi dan bisa dilewati motor, tinggal menunggu kiriman semen tahap lanjut.', '/images/field-treemap.png', '1a3c7e5e5c381819', -7.05138, 110.43829, 28, true, 14, false, true, 'terbit', null, '2026-11-24T08:15:00+07:00', '24 Nov 2026 08:15 WIB'),
@@ -211,8 +211,8 @@ insert into responses (
   'resp-cm01-1',
   'proj-cm-01',
   'usr-perangkat-01',
-  'Budi Santoso',
-  'Kasi Kesejahteraan Desa Contoh Makmur',
+  'Perangkat Desa',
+  'Pemerintah Desa Contoh Makmur',
   'Pengecoran segmen kedua tertunda karena pasokan semen terlambat. Pekerjaan dilanjutkan awal Desember. Foto progres berikutnya akan diunggah setelah segmen kedua selesai.',
   null,
   '2026-11-24T14:20:00+07:00',

@@ -4,12 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
-  ArrowRight,
   CheckCircle2,
   Clock,
   LogOut,
   Mail,
-  ShieldCheck,
   UserCheck,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -64,6 +62,8 @@ export function LoginClient({
   const [loadingTarget, setLoadingTarget] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
+  const [accessCode, setAccessCode] = useState<string>("");
+  const wantsStaffPage = nextPath.startsWith("/kelola") || nextPath.startsWith("/admin");
 
   useEffect(() => {
     if (authStep !== "w2" || countdown <= 0) {
@@ -130,6 +130,11 @@ export function LoginClient({
   }
 
   async function handleSwitchRole(role: UserRole) {
+    const isStaff = role === "perangkat_desa" || role === "admin";
+    if (isStaff && !accessCode.trim()) {
+      setErrorMsg("Isi kode akses petugas dulu. Kode hanya dibagikan ke perangkat desa dan admin.");
+      return;
+    }
     setLoadingTarget(role);
     setErrorMsg(null);
     setNoticeMsg(null);
@@ -137,7 +142,7 @@ export function LoginClient({
       const response = await fetch("/api/auth/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role }),
+        body: JSON.stringify(isStaff ? { role, accessCode } : { role }),
       });
       const payload = (await response.json()) as {
         readonly user?: DemoUser;
@@ -205,10 +210,6 @@ export function LoginClient({
 
       <div className="mt-4 grid items-start overflow-hidden border border-sage-border bg-white lg:grid-cols-[minmax(15rem,1fr)_minmax(22rem,1.25fr)]">
         <header className="relative h-full bg-field-green-dark p-5 text-white sm:p-8">
-          <div aria-hidden="true" className="pointer-events-none absolute right-0 top-0 flex">
-            <span className="size-5 bg-field-green-bright" />
-            <span className="size-5 bg-sage-border" />
-          </div>
           <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl">Masuk ke JejakDana</h1>
           {verificationProject ? (
             <p className="mt-2 text-sm leading-relaxed text-white/90">Setelah masuk, lanjutkan verifikasi <strong>{verificationProject}</strong>.</p>
@@ -365,7 +366,7 @@ export function LoginClient({
                     type="button"
                     disabled={loadingTarget === "magic"}
                     onClick={handleSimulateMagicLinkOpen}
-                    className="flex w-full items-center justify-center rounded-[8px] bg-field-green px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-field-green-dark disabled:opacity-60"
+                    className="flex w-full items-center justify-center rounded-[8px] bg-field-green-dark px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-navy disabled:opacity-60"
                   >
                     {loadingTarget === "magic"
                       ? "Membuka sesi masuk..."
@@ -423,11 +424,27 @@ export function LoginClient({
             ) : null}
           </section>
 
-          <details className="my-3 border border-sage-border bg-canvas p-4 sm:mb-6">
-            <summary className="min-h-7 cursor-pointer text-sm font-semibold text-navy">Pilih akun demo</summary>
+          <details
+            open={wantsStaffPage}
+            className="my-3 border border-sage-border bg-canvas p-4 sm:mb-6"
+          >
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-navy">
+              Akun demo dan petugas desa
+            </summary>
             <p className="mt-3 text-xs leading-relaxed text-muted">
-              Cocok untuk pengujian instan tanpa menunggu email. Pilih salah satu akun demo di bawah untuk menguji aturan usia akun 7 hari, panel perangkat desa, atau moderasi laporan warga.
+              Akun warga demo bisa dipakai siapa saja. Perangkat desa dan admin wajib memasukkan kode akses petugas.
             </p>
+            <label htmlFor="staff-code" className="mt-4 block text-sm font-semibold text-navy">
+              Kode akses petugas
+            </label>
+            <input
+              id="staff-code"
+              type="password"
+              autoComplete="off"
+              value={accessCode}
+              onChange={(e) => setAccessCode(e.target.value)}
+              className="mt-2 min-h-11 w-full rounded-[8px] border border-[#8A8070] bg-white px-3.5 text-sm text-navy"
+            />
 
             <div className="mt-5 grid gap-3">
               {demoUsers.map((card) => {
@@ -448,7 +465,7 @@ export function LoginClient({
                         <span className="text-sm font-bold text-navy">
                           {card.name}
                         </span>
-                        <span className="rounded-[4px] bg-field-green px-2 py-0.5 text-[11px] font-semibold text-white tabular">
+                        <span className="rounded-[4px] bg-field-green-dark px-2 py-0.5 text-[11px] font-semibold text-white tabular">
                           Sedang aktif
                         </span>
                       </div>
@@ -464,7 +481,6 @@ export function LoginClient({
                           className="inline-flex items-center gap-1.5 rounded-[8px] bg-navy px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-navy-soft"
                         >
                           <span>Buka halaman peran</span>
-                          <ArrowRight size={14} aria-hidden="true" />
                         </Link>
                       </div>
                     </div>
@@ -502,7 +518,7 @@ export function LoginClient({
                                 ? "Buka Moderasi"
                                 : verificationProject ? "Lanjutkan verifikasi" : "Masuk sebagai warga"}
                         </span>
-                        {!isBusy ? <ArrowRight size={14} aria-hidden="true" /> : null}
+                        
                       </span>
                     </div>
                   </button>

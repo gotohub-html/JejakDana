@@ -3,10 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import {
-  ArrowRight,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Search,
   X,
 } from "lucide-react";
@@ -17,7 +14,7 @@ import {
   type ComputedProject,
   type VillageFieldKey,
 } from "@/lib/types";
-import { ListPixelBlocks } from "./PixelBlocks";
+import { Meteran } from "./Meteran";
 import { SignalChip, StatusBadge } from "./StatusBadge";
 
 interface ProjectListSectionProps {
@@ -30,7 +27,6 @@ interface ProjectListSectionProps {
 
 type SortKey = "selisih" | "pagu" | "kode";
 
-const PAGE_SIZE = 4;
 
 const BADGE_FILTERS: readonly {
   readonly value: BadgeKind | "semua";
@@ -67,8 +63,6 @@ export function ProjectListSection({
   const [yearFilter, setYearFilter] = useState<"2026" | "semua">("2026");
   const [sortBy, setSortBy] = useState<SortKey>("selisih");
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [currentPage, setCurrentPage] = useState<number>(1);
-  const [showAll, setShowAll] = useState<boolean>(false);
 
   useEffect(() => {
     if (selectedStatus !== undefined) {
@@ -128,21 +122,8 @@ export function ProjectListSection({
     });
   }, [projects, yearFilter, activeField, badgeFilter, searchQuery, sortBy]);
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [activeField, badgeFilter, yearFilter, searchQuery, sortBy]);
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const safePage = Math.min(currentPage, totalPages);
-  const visibleProjects = showAll
-    ? filtered
-    : filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
-  const isPaginated = !showAll && filtered.length > PAGE_SIZE;
-  const rangeStart = (safePage - 1) * PAGE_SIZE + 1;
-  const rangeEnd = Math.min(safePage * PAGE_SIZE, filtered.length);
-  const resultSummaryText = isPaginated
-    ? `Menampilkan ${rangeStart}-${rangeEnd} dari ${filtered.length} proyek`
-    : filtered.length !== yearScopedTotal
+  const visibleProjects = filtered;
+  const resultSummaryText = filtered.length !== yearScopedTotal
       ? `Menampilkan ${filtered.length} dari ${yearScopedTotal} proyek`
       : `Menampilkan ${filtered.length} proyek`;
 
@@ -163,7 +144,6 @@ export function ProjectListSection({
     setYearFilter("2026");
     setSearchQuery("");
     setSortBy("selisih");
-    setCurrentPage(1);
   }
 
   return (
@@ -182,20 +162,6 @@ export function ProjectListSection({
               Temukan proyek dengan indikasi ketidaksesuaian antara dana cair
               dan progres di lapangan.
             </p>
-            {filtered.length > PAGE_SIZE ? (
-              <button
-                type="button"
-                onClick={() => setShowAll((prev) => !prev)}
-                className="mt-7 inline-flex items-center gap-2.5 rounded-[8px] bg-[#0B1F3B] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#173052]"
-              >
-                <span>
-                  {showAll
-                    ? "Tampilkan 4 per Halaman"
-                    : `Lihat Semua Proyek (${filtered.length})`}
-                </span>
-                <ArrowRight size={14} aria-hidden="true" />
-              </button>
-            ) : null}
           </div>
 
           {/* Right 8 columns */}
@@ -215,14 +181,14 @@ export function ProjectListSection({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Cari kode, nama proyek, atau RT/Dusun..."
-                  className="w-full rounded-full border border-[#D5D5CD] bg-white py-2.5 pl-10 pr-10 text-xs font-medium text-navy shadow-[0_2px_8px_rgba(11,31,59,0.04)] placeholder:text-[#576271] focus:border-[#4E9A47] focus:outline-none"
+                  className="min-h-11 w-full rounded-[8px] border border-[#D5D5CD] bg-white pl-10 pr-12 text-sm font-medium text-navy placeholder:text-[#576271] focus:border-navy"
                 />
                 {searchQuery.length > 0 ? (
                   <button
                     type="button"
                     aria-label="Hapus pencarian"
                     onClick={() => setSearchQuery("")}
-                    className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-[#576271] transition-colors hover:bg-[#EEF3EC] hover:text-navy"
+                    className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-[8px] text-[#576271] transition-colors hover:bg-[#EEF3EC] hover:text-navy"
                   >
                     <X size={14} aria-hidden="true" />
                   </button>
@@ -240,7 +206,7 @@ export function ProjectListSection({
                           e.target.value as VillageFieldKey | "semua",
                         )
                       }
-                      className="jejak-select appearance-none rounded-full border border-[#D5D5CD] bg-white py-2 pl-4 pr-9 text-xs font-semibold text-navy shadow-[0_2px_8px_rgba(11,31,59,0.04)] hover:border-navy/35"
+                      className="jejak-select min-h-11 appearance-none rounded-[8px] border border-[#D5D5CD] bg-white pl-3.5 pr-9 text-sm font-semibold text-navy hover:border-navy/35"
                     >
                       {FIELD_FILTERS.map((item) => (
                         <option key={item.value} value={item.value}>
@@ -262,7 +228,7 @@ export function ProjectListSection({
                       onChange={(e) =>
                         setBadgeFilter(e.target.value as BadgeKind | "semua")
                       }
-                      className="jejak-select appearance-none rounded-full border border-[#D5D5CD] bg-white py-2 pl-4 pr-9 text-xs font-semibold text-navy shadow-[0_2px_8px_rgba(11,31,59,0.04)] hover:border-navy/35"
+                      className="jejak-select min-h-11 appearance-none rounded-[8px] border border-[#D5D5CD] bg-white pl-3.5 pr-9 text-sm font-semibold text-navy hover:border-navy/35"
                     >
                       {BADGE_FILTERS.map((item) => (
                         <option key={item.value} value={item.value}>
@@ -284,7 +250,7 @@ export function ProjectListSection({
                       onChange={(e) =>
                         setYearFilter(e.target.value as "2026" | "semua")
                       }
-                      className="jejak-select appearance-none rounded-full border border-[#D5D5CD] bg-white py-2 pl-4 pr-9 text-xs font-semibold text-navy shadow-[0_2px_8px_rgba(11,31,59,0.04)] hover:border-navy/35"
+                      className="jejak-select min-h-11 appearance-none rounded-[8px] border border-[#D5D5CD] bg-white pl-3.5 pr-9 text-sm font-semibold text-navy hover:border-navy/35"
                     >
                       <option value="2026">TA 2026</option>
                       <option value="semua">Semua Tahun</option>
@@ -302,7 +268,7 @@ export function ProjectListSection({
                     aria-label="Urutkan proyek"
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value as SortKey)}
-                    className="jejak-select appearance-none rounded-full border border-[#D5D5CD] bg-white py-2 pl-4 pr-9 text-xs font-semibold text-navy shadow-[0_2px_8px_rgba(11,31,59,0.04)] hover:border-navy/35"
+                    className="jejak-select min-h-11 appearance-none rounded-[8px] border border-[#D5D5CD] bg-white pl-3.5 pr-9 text-sm font-semibold text-navy hover:border-navy/35"
                   >
                     <option value="selisih">Urutkan: Selisih Terbesar</option>
                     <option value="pagu">Urutkan: Pagu Terbesar</option>
@@ -328,7 +294,7 @@ export function ProjectListSection({
                       <button
                         type="button"
                         onClick={() => onChangeField("semua")}
-                        className="inline-flex items-center gap-1 rounded-full border border-[#CEDECA] bg-white px-2.5 py-1 text-[11px] font-semibold text-navy hover:bg-[#FDE8E8]"
+                        className="inline-flex min-h-11 items-center gap-1 rounded-[8px] border border-[#CEDECA] bg-white px-3 text-xs font-semibold text-navy hover:bg-[#FDE8E8]"
                       >
                         <span>Bidang: {activeFieldLabel}</span>
                         <X size={11} aria-hidden="true" />
@@ -339,7 +305,7 @@ export function ProjectListSection({
                       <button
                         type="button"
                         onClick={() => setBadgeFilter("semua")}
-                        className="inline-flex items-center gap-1 rounded-full border border-[#CEDECA] bg-white px-2.5 py-1 text-[11px] font-semibold text-navy hover:bg-[#FDE8E8]"
+                        className="inline-flex min-h-11 items-center gap-1 rounded-[8px] border border-[#CEDECA] bg-white px-3 text-xs font-semibold text-navy hover:bg-[#FDE8E8]"
                       >
                         <span>Status: {activeBadgeLabel}</span>
                         <X size={11} aria-hidden="true" />
@@ -350,7 +316,7 @@ export function ProjectListSection({
                       <button
                         type="button"
                         onClick={() => setYearFilter("2026")}
-                        className="inline-flex items-center gap-1 rounded-full border border-[#CEDECA] bg-white px-2.5 py-1 text-[11px] font-semibold text-navy hover:bg-[#FDE8E8]"
+                        className="inline-flex min-h-11 items-center gap-1 rounded-[8px] border border-[#CEDECA] bg-white px-3 text-xs font-semibold text-navy hover:bg-[#FDE8E8]"
                       >
                         <span>Tahun: Semua Tahun</span>
                         <X size={11} aria-hidden="true" />
@@ -361,7 +327,7 @@ export function ProjectListSection({
                       <button
                         type="button"
                         onClick={() => setSearchQuery("")}
-                        className="inline-flex items-center gap-1 rounded-full border border-[#CEDECA] bg-white px-2.5 py-1 text-[11px] font-semibold text-navy hover:bg-[#FDE8E8]"
+                        className="inline-flex min-h-11 items-center gap-1 rounded-[8px] border border-[#CEDECA] bg-white px-3 text-xs font-semibold text-navy hover:bg-[#FDE8E8]"
                       >
                         <span>Pencarian: &ldquo;{trimmedSearch}&rdquo;</span>
                         <X size={11} aria-hidden="true" />
@@ -371,7 +337,7 @@ export function ProjectListSection({
                     <button
                       type="button"
                       onClick={resetFilters}
-                      className="rounded-full px-2 py-1 text-[11px] font-semibold text-[#256B28] underline underline-offset-2 hover:text-navy"
+                      className="inline-flex min-h-11 items-center px-2 text-xs font-semibold text-[#256B28] underline underline-offset-2 hover:text-navy"
                     >
                       Reset semua filter
                     </button>
@@ -400,8 +366,6 @@ export function ProjectListSection({
             ) : (
               <div className="mt-5 flex flex-col gap-3">
                 {visibleProjects.map((project) => {
-                  const physicalPct = project.latestProgressPct ?? 0;
-                  const highGap = (project.gapPoints ?? 0) > 20;
                   const extraSignals = project.anomalies.filter(
                     (a) =>
                       a.kind === "titik_ganda" ||
@@ -427,6 +391,7 @@ export function ProjectListSection({
                               src={project.latestPhoto.photoUrl}
                               alt={project.title}
                               fill
+            sizes="106px"
                               className="object-cover transition-transform duration-300 motion-safe:group-hover:scale-105"
                             />
                           </div>
@@ -458,46 +423,8 @@ export function ProjectListSection({
                       </div>
 
                       <div className="flex flex-col gap-3 border-t border-line/70 pt-3 sm:flex-row sm:items-center sm:justify-between xl:border-0 xl:pt-0">
-                        {/* Explicit Dual Progress Bars: Cair + Fisik */}
-                        <div className="min-w-[168px] space-y-1.5 tabular">
-                          <div className="flex items-center justify-between gap-2 text-[11px]">
-                            <span className="font-semibold text-navy">
-                              Cair {project.disbursedPct}%
-                            </span>
-                            <span
-                              className={
-                                highGap
-                                  ? "font-bold text-[#B82323]"
-                                  : "font-semibold text-[#256B28]"
-                              }
-                            >
-                              Fisik {physicalPct}%
-                            </span>
-                          </div>
-                          <div data-motion="compare" className="space-y-1">
-                            <div
-                              aria-label={`Dana cair ${project.disbursedPct}%`}
-                              className="h-1.5 w-full overflow-hidden rounded-full bg-[#E6EBE2]"
-                            >
-                              <div
-                                className="h-full rounded-full bg-[#0B1F3B]"
-                                data-fill
-                                style={{ width: `${project.disbursedPct}%` }}
-                              />
-                            </div>
-                            <div
-                              aria-label={`Progres fisik ${physicalPct}%`}
-                              className="h-1.5 w-full overflow-hidden rounded-full bg-[#E6EBE2]"
-                            >
-                              <div
-                                className={`h-full rounded-full ${
-                                  highGap ? "bg-[#B82323]" : "bg-[#4E9A47]"
-                                }`}
-                                data-fill
-                                style={{ width: `${physicalPct}%` }}
-                              />
-                            </div>
-                          </div>
+                        <div className="w-full shrink-0 sm:w-[280px]">
+                          <Meteran disbursedPct={project.disbursedPct} progressPct={project.latestProgressPct} />
                         </div>
 
                         {/* Status + Card Footer Actions */}
@@ -512,17 +439,12 @@ export function ProjectListSection({
                             </p>
                           ) : null}
                           <div className="flex items-center gap-2 pt-0.5">
-                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-navy group-hover:text-[#256B28]">
-                              <span>Lihat Detail</span>
-                              <ArrowRight
-                                size={14}
-                                aria-hidden="true"
-                                className="transition-transform group-hover:translate-x-0.5"
-                              />
+                            <span className="whitespace-nowrap text-xs font-semibold text-navy underline-offset-4 group-hover:underline">
+                              Lihat detail
                             </span>
                             <Link
                               href={`/proyek/${project.code}/cek`}
-                              className="relative z-20 rounded-[8px] border border-[#CEDECA] bg-[#EEF3EC] px-2.5 py-1 text-[11px] font-semibold text-[#256B28] transition-colors hover:bg-[#DFE9DB]"
+                              className="relative z-20 inline-flex min-h-11 items-center rounded-[8px] border border-[#CEDECA] bg-[#EEF3EC] px-4 text-sm font-semibold text-[#256B28] transition-colors hover:bg-[#DFE9DB]"
                             >
                               Cek
                             </Link>
@@ -535,55 +457,9 @@ export function ProjectListSection({
               </div>
             )}
 
-            {/* Bottom circular pagination */}
-            {!showAll && totalPages > 1 ? (
-              <div className="mt-7 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  aria-label="Halaman sebelumnya"
-                  disabled={safePage <= 1}
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  className="flex h-9 w-9 items-center justify-center rounded-full border border-[#D5D5CD] bg-white text-navy transition-colors hover:bg-[#EAEAE3] disabled:opacity-45"
-                >
-                  <ChevronLeft size={15} />
-                </button>
-
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                  (page) => (
-                    <button
-                      key={page}
-                      type="button"
-                      aria-label={`Halaman ${page}`}
-                      aria-current={page === safePage ? "page" : undefined}
-                      onClick={() => setCurrentPage(page)}
-                      className={`flex h-9 w-9 items-center justify-center rounded-full text-xs font-semibold tabular transition-colors ${
-                        page === safePage
-                          ? "bg-[#0B1F3B] text-white"
-                          : "border border-[#D5D5CD] bg-white text-navy hover:bg-[#EAEAE3]"
-                      }`}
-                    >
-                      {page}
-                    </button>
-                  ),
-                )}
-
-                <button
-                  type="button"
-                  aria-label="Halaman berikutnya"
-                  disabled={safePage >= totalPages}
-                  onClick={() =>
-                    setCurrentPage((p) => Math.min(totalPages, p + 1))
-                  }
-                  className="flex h-9 w-9 items-center justify-center rounded-full border border-[#D5D5CD] bg-white text-navy transition-colors hover:bg-[#EAEAE3] disabled:opacity-45"
-                >
-                  <ChevronRight size={15} />
-                </button>
-              </div>
-            ) : null}
           </div>
         </div>
       </div>
-      <ListPixelBlocks />
     </section>
   );
 }

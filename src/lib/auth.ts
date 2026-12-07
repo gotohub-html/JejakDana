@@ -4,12 +4,38 @@ import { DEMO_USERS } from "./seed-data";
 import type { DemoUser, UserRole } from "./types";
 
 const SESSION_COOKIE = "jejakdana_session";
-const SESSION_SECRET =
-  process.env.JEJAKDANA_SESSION_SECRET ?? "jejakdana-demo-secret-2026";
+const DEV_ONLY_SECRET = crypto.randomBytes(32).toString("hex");
+
+function getSessionSecret(): string {
+  const configured = process.env.JEJAKDANA_SESSION_SECRET?.trim();
+  if (configured && configured.length >= 32) {
+    return configured;
+  }
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("JEJAKDANA_SESSION_SECRET wajib diisi (minimal 32 karakter) di produksi.");
+  }
+  // Sesi lokal hilang tiap server dimulai ulang; disengaja agar tidak ada rahasia tetap di repo.
+  return DEV_ONLY_SECRET;
+}
+
+/** Peran petugas hanya bisa dibuka dengan kode akses dari server, bukan pilihan bebas di UI. */
+export function isStaffRole(role: UserRole): boolean {
+  return role === "perangkat_desa" || role === "admin";
+}
+
+export function verifyStaffAccessCode(code: string | undefined): boolean {
+  const expected = process.env.JEJAKDANA_STAFF_CODE?.trim();
+  if (!expected || !code) {
+    return false;
+  }
+  const a = Buffer.from(crypto.createHash("sha256").update(code.trim()).digest("hex"));
+  const b = Buffer.from(crypto.createHash("sha256").update(expected).digest("hex"));
+  return crypto.timingSafeEqual(a, b);
+}
 
 function signUserId(userId: string): string {
   const sig = crypto
-    .createHmac("sha256", SESSION_SECRET)
+    .createHmac("sha256", getSessionSecret())
     .update(userId)
     .digest("hex")
     .slice(0, 24);

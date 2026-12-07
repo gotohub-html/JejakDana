@@ -19,6 +19,13 @@ export async function POST(
     );
   }
 
+  if (user.role !== "warga" && user.role !== "warga_baru") {
+    return NextResponse.json(
+      { error: "Penilaian lapangan hanya untuk akun warga. Petugas desa memakai hak jawab." },
+      { status: 403 },
+    );
+  }
+
   const json: unknown = await request.json().catch(() => null);
   const parsed = verificationSubmitSchema.safeParse(json);
   if (!parsed.success) {
@@ -48,12 +55,11 @@ export async function POST(
 
     return NextResponse.json(result.data, { status: 201 });
   } catch (err) {
+    console.error(err);
     return NextResponse.json(
       {
         error:
-          err instanceof Error
-            ? err.message
-            : "Gagal menyimpan laporan verifikasi lapangan.",
+          "Gagal menyimpan laporan verifikasi lapangan.",
       },
       { status: 500 },
     );
