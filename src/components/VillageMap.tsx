@@ -1,9 +1,7 @@
 "use client";
 
-import { Meteran } from "./Meteran";
-import Image from "next/image";
-import Link from "next/link";
 import {
+  ArrowUpRight,
   LocateFixed,
   MapPin,
   Maximize2,
@@ -12,6 +10,9 @@ import {
   RotateCcw,
   X,
 } from "lucide-react";
+import dynamic from "next/dynamic";
+import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
   formatCompactMillion,
@@ -19,7 +20,25 @@ import {
   type ComputedProject,
   type VillageField,
 } from "@/lib/types";
+import { Meteran } from "./Meteran";
 import { StatusBadge } from "./StatusBadge";
+
+function MapLoadingPlaceholder() {
+  return (
+    <div className="flex h-full w-full items-center justify-center bg-[#EEF2EF] text-xs font-medium text-[#556270]">
+      Memuat peta wilayah desa...
+    </div>
+  );
+}
+
+const LiveVillageMapCanvas = dynamic(
+  () =>
+    import("./LiveVillageMapCanvas").then((mod) => mod.LiveVillageMapCanvas),
+  {
+    ssr: false,
+    loading: () => <MapLoadingPlaceholder />,
+  },
+);
 
 interface VillageMapProps {
   readonly projects: readonly ComputedProject[];
@@ -79,18 +98,18 @@ function ProjectPopupCard({
   const distanceM = project.latestPhoto?.distanceM;
 
   return (
-    <div className="relative w-full rounded-xl border border-[#D5D5CD] bg-white p-3.5 text-navy shadow-[0_18px_38px_rgba(11,31,59,0.22)]">
+    <div className="relative w-full rounded-[22px] p-3.5 text-navy jejak-glass-panel">
       <button
         type="button"
         aria-label="Tutup ringkasan"
         onClick={onClose}
-        className="absolute right-0.5 top-0.5 z-10 flex h-11 w-11 items-center justify-center rounded-[8px] text-[#576271] transition-colors hover:bg-[#EEF3EC] hover:text-navy"
+        className="absolute right-1.5 top-1.5 z-10 flex min-h-11 min-w-11 items-center justify-center rounded-full text-[#556270] transition-colors hover:bg-[#EBF3EA] hover:text-navy"
       >
-        <X size={14} aria-hidden="true" />
+        <X size={15} aria-hidden="true" />
       </button>
 
-      <div className="flex items-start gap-3 pr-7">
-        <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-[#EAEAE3]">
+      <div className="flex items-start gap-3 pr-9">
+        <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-[12px] bg-[#EEF2EF]">
           <Image
             src={project.latestPhoto?.photoUrl ?? project.heroImage}
             alt={project.latestPhoto ? project.title : ""}
@@ -106,7 +125,7 @@ function ProjectPopupCard({
           <p className="mt-1.5 wrap-break-word text-[15px] font-bold leading-snug text-navy">
             {project.title}
           </p>
-          <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[#576271] tabular">
+          <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[#556270] tabular">
             <MapPin size={11} className="shrink-0" aria-hidden="true" />
             <span className="truncate">
               {project.code}, Pagu {formatCompactMillion(project.budgetMillion)}{" "}
@@ -117,19 +136,22 @@ function ProjectPopupCard({
       </div>
 
       <div className="mt-3">
-        <Meteran disbursedPct={project.disbursedPct} progressPct={physicalPct ?? null} />
+        <Meteran
+          disbursedPct={project.disbursedPct}
+          progressPct={physicalPct ?? null}
+        />
       </div>
 
       <div className="mt-3 flex items-center gap-2">
         <Link
           href={`/proyek/${project.code}`}
-          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-[8px] bg-[#0B1F3B] px-3 text-sm font-semibold text-white transition-colors hover:bg-[#173052]"
+          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-[#0B1F3B] px-3 text-sm font-semibold text-white transition-colors hover:bg-[#173052]"
         >
           Lihat detail
         </Link>
         <Link
           href={`/proyek/${project.code}/cek`}
-          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-[8px] border border-[#CEDECA] bg-[#EEF3EC] px-3 text-sm font-semibold text-[#256B28] transition-colors hover:bg-[#DFE9DB]"
+          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-[#EBF3EA] px-3 text-sm font-semibold text-[#256B28] transition-colors hover:bg-[#D8E9D6]"
         >
           Cek Lapangan
         </Link>
@@ -138,7 +160,7 @@ function ProjectPopupCard({
   );
 }
 
-interface InteractiveMapCanvasProps {
+interface StaticVillageMapFallbackProps {
   readonly projects: readonly ComputedProject[];
   readonly selected: ComputedProject | null;
   readonly onSelectCode: (code: string | null) => void;
@@ -146,10 +168,12 @@ interface InteractiveMapCanvasProps {
   readonly onMapError: () => void;
   readonly onRetryMap: () => void;
   readonly showFeather?: boolean;
+  readonly showInlineDesktopPopup?: boolean;
   readonly zoomControlBottomClass?: string;
+  readonly eagerMap?: boolean;
 }
 
-function InteractiveMapCanvas({
+function StaticVillageMapFallback({
   projects,
   selected,
   onSelectCode,
@@ -157,8 +181,10 @@ function InteractiveMapCanvas({
   onMapError,
   onRetryMap,
   showFeather = false,
-  zoomControlBottomClass = "bottom-6 right-4 lg:bottom-36 lg:right-10",
-}: InteractiveMapCanvasProps) {
+  showInlineDesktopPopup = true,
+  zoomControlBottomClass = "bottom-4 right-4",
+  eagerMap = false,
+}: StaticVillageMapFallbackProps) {
   const [zoom, setZoom] = useState<number>(1);
   const [pan, setPan] = useState<{ readonly x: number; readonly y: number }>({
     x: 0,
@@ -252,18 +278,18 @@ function InteractiveMapCanvas({
 
   if (mapFailed) {
     return (
-      <div className="flex h-full flex-col items-center justify-center bg-[#EAEAE3] p-8 text-center">
+      <div className="flex h-full flex-col items-center justify-center bg-[#EEF2EF] p-8 text-center">
         <p className="text-base font-bold text-navy">
           Peta tidak dapat dimuat saat ini
         </p>
-        <p className="mt-2 max-w-md text-sm text-[#576271]">
+        <p className="mt-2 max-w-md text-sm text-[#556270]">
           Seluruh data proyek tetap dapat diperiksa melalui daftar proyek di
           bawah.
         </p>
         <button
           type="button"
           onClick={onRetryMap}
-          className="mt-4 rounded-[8px] bg-[#0B1F3B] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#173052]"
+          className="mt-4 min-h-11 rounded-full bg-[#0B1F3B] px-5 text-xs font-semibold text-white transition-colors hover:bg-[#173052]"
         >
           Muat ulang peta
         </button>
@@ -286,7 +312,9 @@ function InteractiveMapCanvas({
     >
       <div
         className={`relative z-0 h-full w-full ${
-          isDragging ? "" : "motion-safe:transition-transform duration-200 ease-out"
+          isDragging
+            ? ""
+            : "motion-safe:transition-transform duration-200 ease-out"
         }`}
         style={{
           transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
@@ -296,32 +324,33 @@ function InteractiveMapCanvas({
           src="/images/map-village.webp"
           alt="Peta udara wilayah Desa Contoh Makmur beserta titik proyek APBDes 2026"
           fill
-            sizes="100vw"
-          priority={false}
+          sizes="100vw"
+          priority={eagerMap}
+          loading={eagerMap ? "eager" : undefined}
           draggable={false}
           onError={onMapError}
           className="object-cover"
         />
       </div>
 
-      {/* Gradasi tepi hanya di lapisan gambar (z-10) supaya pin dan popup tetap tajam */}
       {showFeather ? (
         <>
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-0 z-10 hidden w-10 bg-gradient-to-r from-[#F1F1EC] to-transparent lg:block"
+            className="pointer-events-none absolute inset-y-0 left-0 z-10 hidden w-10 bg-gradient-to-r from-[#F4F7F5] to-transparent lg:block"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 z-10 h-10 bg-gradient-to-b from-[#F1F1EC]/80 to-transparent"
+            className="pointer-events-none absolute inset-x-0 top-0 z-10 h-10 bg-gradient-to-b from-[#F4F7F5]/80 to-transparent"
           />
         </>
       ) : null}
 
-      {/* Pin ikut transform gambar peta agar posisinya tetap pas saat diperbesar */}
       <div
         className={`pointer-events-none absolute inset-0 z-20 ${
-          isDragging ? "" : "motion-safe:transition-transform duration-200 ease-out"
+          isDragging
+            ? ""
+            : "motion-safe:transition-transform duration-200 ease-out"
         }`}
         style={{
           transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
@@ -406,7 +435,11 @@ function InteractiveMapCanvas({
                     />
                   )}
                 </svg>
-                <span className={`absolute top-full mt-0.5 whitespace-nowrap rounded bg-navy px-1.5 py-0.5 text-xs font-bold leading-none text-white tabular ${isSelected ? "" : "hidden group-focus-visible:block md:block"}`}>
+                <span
+                  className={`absolute top-full mt-0.5 whitespace-nowrap rounded bg-navy px-1.5 py-0.5 text-xs font-bold leading-none text-white tabular ${
+                    isSelected ? "" : "hidden group-focus-visible:block md:block"
+                  }`}
+                >
                   {project.code}
                 </span>
               </span>
@@ -415,7 +448,7 @@ function InteractiveMapCanvas({
         })}
       </div>
 
-      {selected && !showFeather ? (
+      {selected && showInlineDesktopPopup && !showFeather ? (
         <div className="pointer-events-auto absolute right-4 top-4 z-30 hidden w-[340px] md:block lg:w-[376px]">
           <ProjectPopupCard
             project={selected}
@@ -431,13 +464,13 @@ function InteractiveMapCanvas({
       ) : null}
 
       <div
-        className={`absolute z-30 flex flex-col gap-1.5 ${zoomControlBottomClass}`}
+        className={`absolute z-30 flex flex-col items-end gap-1.5 ${zoomControlBottomClass}`}
       >
         <button
           type="button"
           aria-label="Perbesar peta"
           onClick={handleZoomIn}
-          className="flex h-11 w-11 items-center justify-center rounded-[8px] border border-[#D5D5CD] bg-white text-navy shadow-md transition-colors hover:bg-[#EEF3EC]"
+          className="flex h-11 w-11 items-center justify-center rounded-full text-navy transition-colors jejak-glass-dock hover:bg-white"
         >
           <Plus size={16} />
         </button>
@@ -445,7 +478,7 @@ function InteractiveMapCanvas({
           type="button"
           aria-label="Perkecil peta"
           onClick={handleZoomOut}
-          className="flex h-11 w-11 items-center justify-center rounded-[8px] border border-[#D5D5CD] bg-white text-navy shadow-md transition-colors hover:bg-[#EEF3EC]"
+          className="flex h-11 w-11 items-center justify-center rounded-full text-navy transition-colors jejak-glass-dock hover:bg-white"
         >
           <Minus size={16} />
         </button>
@@ -454,7 +487,7 @@ function InteractiveMapCanvas({
             type="button"
             aria-label="Reset zoom dan posisi peta"
             onClick={handleResetView}
-            className="flex h-9 items-center justify-center gap-1 rounded-[8px] bg-[#0B1F3B] px-2.5 text-[11px] font-semibold text-white shadow-md transition-colors hover:bg-[#173052]"
+            className="flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-semibold text-navy transition-colors jejak-glass-dock hover:bg-white"
           >
             <RotateCcw size={12} aria-hidden="true" />
             <span>Reset</span>
@@ -464,7 +497,7 @@ function InteractiveMapCanvas({
             type="button"
             aria-label="Atur ulang posisi peta"
             onClick={handleResetView}
-            className="flex h-11 w-11 items-center justify-center rounded-[8px] border border-[#D5D5CD] bg-white text-navy shadow-md transition-colors hover:bg-[#EEF3EC]"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-navy transition-colors jejak-glass-dock hover:bg-white"
           >
             <LocateFixed size={15} />
           </button>
@@ -491,6 +524,7 @@ export function VillageMap({
     projects2026[0]?.code ?? null,
   );
   const [mapFailed, setMapFailed] = useState<boolean>(false);
+  const [useStaticFallback, setUseStaticFallback] = useState<boolean>(false);
   const [fullscreenOpen, setFullscreenOpen] = useState<boolean>(false);
   const openMapButtonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -504,14 +538,16 @@ export function VillageMap({
   for (const project of fieldProjects) {
     badgeCounts[project.badge] += 1;
   }
-  const visibleProjects = statusFilter === "semua"
-    ? fieldProjects
-    : fieldProjects.filter((project) => project.badge === statusFilter);
-  const selected = selectedCode === null
-    ? null
-    : (visibleProjects.find((project) => project.code === selectedCode) ??
-      visibleProjects[0] ??
-      null);
+  const visibleProjects =
+    statusFilter === "semua"
+      ? fieldProjects
+      : fieldProjects.filter((project) => project.badge === statusFilter);
+  const selected =
+    selectedCode === null
+      ? null
+      : (visibleProjects.find((project) => project.code === selectedCode) ??
+        visibleProjects[0] ??
+        null);
 
   useEffect(() => {
     if (!fullscreenOpen) {
@@ -532,7 +568,11 @@ export function VillageMap({
     const next = statusFilter === badge ? "semua" : badge;
     setStatusFilter(next);
     if (selectedCode === null) {
-      setSelectedCode(fieldProjects.find((project) => next === "semua" || project.badge === next)?.code ?? null);
+      setSelectedCode(
+        fieldProjects.find(
+          (project) => next === "semua" || project.badge === next,
+        )?.code ?? null,
+      );
     }
   }
 
@@ -548,120 +588,160 @@ export function VillageMap({
 
   return (
     <>
-      <section
-        id="peta-desa"
-        className="relative grid w-full overflow-hidden bg-[#F1F1EC] lg:block lg:min-h-[580px]"
-      >
-        <div className="relative row-start-2 h-[280px] w-full overflow-hidden sm:h-[460px] lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[60%]">
-          <InteractiveMapCanvas
-            projects={visibleProjects}
-            selected={selected}
-            onSelectCode={setSelectedCode}
-            mapFailed={mapFailed}
-            onMapError={() => setMapFailed(true)}
-            onRetryMap={() => setMapFailed(false)}
-            showFeather
-          />
-        </div>
+      <section id="peta-desa" className="bg-white jejak-ambient-surface py-12 lg:py-16">
+        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 xl:px-12">
+          <div
+            data-motion="map-shell"
+            className="rounded-[28px] p-5 sm:p-8 lg:p-10 jejak-glass-card"
+          >
+            <div className="grid grid-cols-1 gap-7 lg:grid-cols-12 lg:items-stretch">
+              <div className="flex flex-col justify-between gap-5 lg:col-span-5">
+                <div>
+                  <h2 className="text-3xl font-bold leading-[1.1] tracking-[-0.025em] text-navy sm:text-4xl lg:text-[42px]">
+                    Lihat di mana uang itu menjadi proyek.
+                  </h2>
+                  <p className="mt-4 text-[15px] leading-relaxed text-[#556270]">
+                    Pilih pin untuk membuka bukti proyek. Gunakan status di
+                    bawah untuk menyaring lokasi.
+                  </p>
+                  <button
+                    ref={openMapButtonRef}
+                    type="button"
+                    onClick={() => setFullscreenOpen(true)}
+                    className="mt-6 inline-flex min-h-11 items-center gap-2.5 rounded-full bg-[#0B1F3B] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#173052]"
+                  >
+                    <Maximize2 size={15} aria-hidden="true" />
+                    <span>Buka Peta Lengkap</span>
+                  </button>
+                </div>
 
-        {selected ? (
-          <div className="row-start-3 mx-5 mt-3 sm:mx-8 lg:hidden">
-            <ProjectPopupCard
-              project={selected}
-              onClose={() => setSelectedCode(null)}
-            />
-          </div>
-        ) : null}
-
-        <div className="pointer-events-none relative z-20 contents lg:flex lg:min-h-[580px] lg:w-full lg:flex-col lg:justify-between lg:px-16 lg:py-14 xl:px-20 2xl:px-28">
-          <div className="pointer-events-auto row-start-1 mx-5 mb-5 mt-11 max-w-[440px] sm:mx-8 lg:m-0 lg:max-w-[min(31vw,480px)]">
-            <h2 className="text-3xl font-bold leading-[1.1] tracking-[-0.025em] text-navy sm:text-4xl lg:text-[42px]">
-              Lihat di mana uang itu menjadi proyek.
-            </h2>
-            <p className="mt-5 text-[15px] leading-relaxed text-[#4F5A69]">
-              Pilih pin untuk membuka bukti proyek. Gunakan status di bawah
-              untuk menyaring lokasi.
-            </p>
-            <button
-              ref={openMapButtonRef}
-              type="button"
-              onClick={() => setFullscreenOpen(true)}
-              className="mt-7 inline-flex items-center gap-2.5 rounded-[8px] bg-[#0B1F3B] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#173052]"
-            >
-              <Maximize2 size={15} aria-hidden="true" />
-              <span>Buka Peta Lengkap</span>
-            </button>
-          </div>
-
-          {selected && (
-            <div className="pointer-events-auto mt-6 hidden w-[min(31vw,480px)] lg:block">
-              <ProjectPopupCard project={selected} onClose={() => setSelectedCode(null)} />
-            </div>
-          )}
-
-          <div className="pointer-events-auto row-start-4 mx-5 mb-11 mt-4 w-auto rounded-xl border border-line bg-white p-4 sm:mx-8 sm:px-5 lg:mx-0 lg:mb-0 lg:mt-8 lg:w-[min(31vw,480px)]">
-            <div className="mb-3 border-b border-line pb-2.5">
-              <p role="status" className="text-sm font-semibold text-navy tabular">
-                {visibleProjects.length === 0
-                  ? "Tidak ada proyek untuk filter ini"
-                  : `${visibleProjects.length} dari ${fieldProjects.length} proyek di peta`}
-              </p>
-              <p className="mt-1 text-xs text-muted">
-                {activeField?.label ?? "Semua bidang"} · TA 2026
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
-                {STATUS_FILTER_OPTIONS.map((item) => {
-                  const isActive = statusFilter === item.badge;
-                  return (
-                    <button
-                      key={item.badge}
-                      type="button"
-                      aria-pressed={isActive}
-                      onClick={() => handleToggleStatus(item.badge)}
-                      className={`min-h-11 rounded-lg px-3 py-2 text-left transition-colors ${
-                        isActive
-                          ? "bg-[#EEF3EC] ring-2 ring-[#0B1F3B]"
-                          : "bg-[#F4F6F3]/60 hover:bg-[#EEF3EC]"
-                      }`}
+                <div className="rounded-[20px] px-4 py-1 jejak-glass-panel">
+                  <div className="border-b border-[#E4EAE6] py-3">
+                    <p
+                      role="status"
+                      className="text-sm font-semibold text-navy tabular"
                     >
-                      <span className="flex items-center gap-1.5 text-[11px] font-medium text-[#576271]">
-                        <span
-                          className="h-2 w-2 shrink-0 rounded-full"
-                          style={{ backgroundColor: item.dotColor }}
-                        />
-                        <span>{item.label}</span>
-                      </span>
-                      <span className="font-kpi mt-1 block text-lg font-bold leading-none text-navy tabular">
-                        {badgeCounts[item.badge]}
-                      </span>
-                    </button>
-                  );
-                })}
-            </div>
+                      {visibleProjects.length === 0
+                        ? "Tidak ada proyek untuk filter ini"
+                        : `${visibleProjects.length} dari ${fieldProjects.length} proyek di peta`}
+                    </p>
+                    <p className="mt-0.5 text-xs text-[#556270]">
+                      {activeField?.label ?? "Semua bidang"}, TA 2026
+                    </p>
+                  </div>
 
-            {statusFilter !== "semua" || activeField ? (
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#E5EAE2] pt-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStatusFilter("semua");
-                    onResetField();
-                  }}
-                  className="min-h-11 rounded-[8px] border border-[#CEDECA] bg-[#EEF3EC] px-3 text-sm font-semibold text-navy transition-colors hover:bg-[#DFE9DB]"
-                >
-                  Reset filter peta
-                </button>
-                <button
-                  type="button"
-                  onClick={handleJumpToList}
-                  className="inline-flex min-h-11 items-center text-sm font-semibold text-[#256B28] underline underline-offset-4 hover:text-navy"
-                >
-                  Lihat di daftar
-                </button>
+                  <div className="divide-y divide-[#E4EAE6]">
+                    {STATUS_FILTER_OPTIONS.map((item) => {
+                      const isActive = statusFilter === item.badge;
+                      return (
+                        <button
+                          key={item.badge}
+                          type="button"
+                          data-map-row
+                          aria-pressed={isActive}
+                          onClick={() => handleToggleStatus(item.badge)}
+                          className={`flex min-h-12 w-full items-center justify-between gap-3 py-2.5 text-left transition-colors ${
+                            isActive
+                              ? "text-[#256B28]"
+                              : "text-navy hover:text-[#256B28]"
+                          }`}
+                        >
+                          <span className="flex items-center gap-2.5 text-sm font-medium">
+                            <span
+                              className="h-2.5 w-2.5 shrink-0 rounded-full"
+                              style={{ backgroundColor: item.dotColor }}
+                            />
+                            <span className={isActive ? "font-bold" : ""}>
+                              {item.label}
+                            </span>
+                          </span>
+                          <span className="flex items-center gap-2.5">
+                            <span className="font-kpi text-base font-bold tabular">
+                              {badgeCounts[item.badge]}
+                            </span>
+                            <ArrowUpRight
+                              size={15}
+                              aria-hidden="true"
+                              className={
+                                isActive ? "text-[#256B28]" : "text-[#556270]"
+                              }
+                            />
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {statusFilter !== "semua" || activeField ? (
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E4EAE6] py-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStatusFilter("semua");
+                          onResetField();
+                        }}
+                        className="min-h-11 rounded-full border border-[#CEDECA] bg-[#EBF3EA] px-4 text-xs font-semibold text-navy transition-colors hover:bg-[#D8E9D6]"
+                      >
+                        Reset filter peta
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleJumpToList}
+                        className="inline-flex min-h-11 items-center text-sm font-semibold text-[#256B28] underline underline-offset-4 hover:text-navy"
+                      >
+                        Lihat di daftar
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+
+                {selected ? (
+                  <div className="hidden lg:block">
+                    <ProjectPopupCard
+                      project={selected}
+                      onClose={() => setSelectedCode(null)}
+                    />
+                  </div>
+                ) : null}
               </div>
-            ) : null}
+
+              <div className="flex flex-col gap-5 lg:col-span-7">
+                <div className="relative h-[320px] overflow-hidden rounded-[22px] border border-[#DDE4DF] bg-white sm:h-[420px] lg:h-full lg:min-h-[560px]">
+                  {useStaticFallback ? (
+                    <StaticVillageMapFallback
+                      projects={visibleProjects}
+                      selected={selected}
+                      onSelectCode={setSelectedCode}
+                      mapFailed={mapFailed}
+                      onMapError={() => setMapFailed(true)}
+                      onRetryMap={() => setMapFailed(false)}
+                      showFeather={false}
+                      showInlineDesktopPopup={false}
+                      zoomControlBottomClass="bottom-4 right-4"
+                    />
+                  ) : (
+                    <LiveVillageMapCanvas
+                      projects={visibleProjects}
+                      selected={selected}
+                      onSelectCode={setSelectedCode}
+                      eagerMap={false}
+                      isFullscreen={false}
+                      zoomControlBottomClass="bottom-4 right-4"
+                      onWebGLFallback={() => setUseStaticFallback(true)}
+                    />
+                  )}
+                </div>
+
+                {selected ? (
+                  <div className="lg:hidden">
+                    <ProjectPopupCard
+                      project={selected}
+                      onClose={() => setSelectedCode(null)}
+                    />
+                  </div>
+                ) : null}
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -682,15 +762,15 @@ export function VillageMap({
           }}
           className="fixed inset-0 m-auto max-h-none max-w-none overflow-visible bg-transparent p-0 backdrop:bg-navy/75"
         >
-          <div className="flex h-[88dvh] w-[94vw] max-w-[1440px] flex-col overflow-hidden rounded-2xl border border-[#D5D5CD] bg-[#F4F6F3] shadow-2xl">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D5D5CD] bg-white px-4 py-3 sm:px-6">
+          <div className="flex h-[88dvh] w-[94vw] max-w-[1440px] flex-col overflow-hidden rounded-[28px] shadow-2xl jejak-glass-card">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 jejak-glass-bar">
               <div>
                 <h3 className="text-base font-bold text-navy sm:text-lg">
                   Peta Lengkap Proyek APBDes 2026
                 </h3>
-                <p role="status" className="text-xs text-muted tabular">
-                  {visibleProjects.length} dari {fieldProjects.length} proyek
-                  {" · "}{activeField?.label ?? "Semua bidang"}
+                <p role="status" className="text-xs text-[#556270] tabular">
+                  {visibleProjects.length} dari {fieldProjects.length} proyek,{" "}
+                  {activeField?.label ?? "Semua bidang"}
                 </p>
               </div>
 
@@ -699,10 +779,10 @@ export function VillageMap({
                   type="button"
                   aria-pressed={statusFilter === "semua"}
                   onClick={() => setStatusFilter("semua")}
-                  className={`min-h-11 rounded-[8px] border px-3 text-xs font-semibold transition-colors ${
+                  className={`min-h-11 rounded-full border px-4 text-xs font-semibold transition-colors ${
                     statusFilter === "semua"
                       ? "border-[#0B1F3B] bg-[#0B1F3B] text-white"
-                      : "border-[#D8E1D5] bg-[#F4F6F3] text-navy hover:bg-[#EEF3EC]"
+                      : "border-[#DCE4DF] bg-[#F4F7F5] text-navy hover:bg-[#EBF3EA]"
                   }`}
                 >
                   Semua status ({fieldProjects.length})
@@ -715,10 +795,10 @@ export function VillageMap({
                       type="button"
                       aria-pressed={active}
                       onClick={() => handleToggleStatus(item.badge)}
-                      className={`inline-flex min-h-11 items-center gap-1.5 rounded-[8px] border px-3 text-xs font-semibold transition-colors ${
+                      className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition-colors ${
                         active
-                          ? "border-[#0B1F3B] bg-[#EEF3EC] text-navy ring-1 ring-[#0B1F3B]"
-                          : "border-[#D8E1D5] bg-white text-[#576271] hover:bg-[#F4F6F3]"
+                          ? "border-[#0B1F3B] bg-[#EBF3EA] text-navy ring-1 ring-[#0B1F3B]"
+                          : "border-[#DCE4DF] bg-white text-[#556270] hover:bg-[#F4F7F5]"
                       }`}
                     >
                       <span
@@ -735,7 +815,7 @@ export function VillageMap({
                   type="button"
                   aria-label="Tutup peta lengkap"
                   onClick={() => dialogRef.current?.close()}
-                  className="ml-1 inline-flex items-center gap-1.5 rounded-[8px] border border-[#D5D5CD] bg-white px-3 py-1.5 text-xs font-semibold text-navy transition-colors hover:bg-[#FDE8E8] hover:text-[#B82323]"
+                  className="ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#DCE4DF] bg-white px-4 text-xs font-semibold text-navy transition-colors hover:bg-[#FDE8E8] hover:text-[#B82323]"
                 >
                   <X size={14} aria-hidden="true" />
                   <span>Tutup</span>
@@ -743,20 +823,45 @@ export function VillageMap({
               </div>
             </div>
 
-            <div className="relative flex-1 overflow-hidden">
-              <InteractiveMapCanvas
-                projects={visibleProjects}
-                selected={selected}
-                onSelectCode={setSelectedCode}
-                mapFailed={mapFailed}
-                onMapError={() => setMapFailed(true)}
-                onRetryMap={() => setMapFailed(false)}
-                zoomControlBottomClass="bottom-5 right-4 sm:right-6"
-              />
+            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden p-3 sm:p-4 md:flex-row">
+              <div className="relative min-h-0 flex-1 overflow-hidden rounded-[20px] border border-[#DDE4DF] bg-white">
+                {useStaticFallback ? (
+                  <StaticVillageMapFallback
+                    projects={visibleProjects}
+                    selected={selected}
+                    onSelectCode={setSelectedCode}
+                    mapFailed={mapFailed}
+                    onMapError={() => setMapFailed(true)}
+                    onRetryMap={() => setMapFailed(false)}
+                    eagerMap
+                    showInlineDesktopPopup={false}
+                    zoomControlBottomClass="bottom-4 right-4"
+                  />
+                ) : (
+                  <LiveVillageMapCanvas
+                    projects={visibleProjects}
+                    selected={selected}
+                    onSelectCode={setSelectedCode}
+                    eagerMap
+                    isFullscreen
+                    zoomControlBottomClass="bottom-4 right-4"
+                    onWebGLFallback={() => setUseStaticFallback(true)}
+                  />
+                )}
+              </div>
+
+              {selected ? (
+                <div className="hidden w-[320px] shrink-0 overflow-y-auto md:block lg:w-[360px]">
+                  <ProjectPopupCard
+                    project={selected}
+                    onClose={() => setSelectedCode(null)}
+                  />
+                </div>
+              ) : null}
             </div>
 
             {selected ? (
-              <div className="border-t border-[#D5D5CD] bg-[#F4F6F3] p-3 md:hidden">
+              <div className="border-t border-[#DCE4DF] bg-[#F4F7F5] p-3 md:hidden">
                 <ProjectPopupCard
                   project={selected}
                   onClose={() => setSelectedCode(null)}

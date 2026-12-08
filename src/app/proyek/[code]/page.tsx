@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertCircle, Check, MapPin } from "lucide-react";
+import { AlertCircle, Check } from "lucide-react";
 import { BrandHeader } from "@/components/BrandHeader";
 import { Footer } from "@/components/Footer";
+import { ProjectLocationMap } from "@/components/ProjectLocationMap";
 import {
   CitizenVerificationList,
-  MobileStickyActionBar,
   ProjectActionBar,
   ProjectPhotoGallery,
   ProjectQuickSwitcher,
@@ -21,7 +21,7 @@ import {
 } from "@/components/StatusBadge";
 import { getSessionUser } from "@/lib/auth";
 import { distanceMeters } from "@/lib/geo";
-import { getProjectSnapshot, getVillageSnapshot } from "@/lib/store";
+import { getVillageSnapshot } from "@/lib/store";
 import {
   GAP_WARN_POINTS,
   GEOFENCE_RADIUS_M,
@@ -118,11 +118,14 @@ export default async function ProjectDetailPage({
   params,
 }: ProjectDetailPageProps) {
   const { code } = await params;
-  const [project, snapshot, user] = await Promise.all([
-    getProjectSnapshot(code),
+  const [snapshot, user] = await Promise.all([
     getVillageSnapshot(),
     getSessionUser(),
   ]);
+  const normalizedCode = code.trim().toUpperCase();
+  const project =
+    snapshot.projects.find((p) => p.code.toUpperCase() === normalizedCode) ??
+    null;
   if (!project) {
     notFound();
   }
@@ -223,10 +226,10 @@ export default async function ProjectDetailPage({
   }
 
   return (
-    <div className="pb-20 lg:pb-0">
+    <div>
       <BrandHeader initialUser={user} />
 
-      <main className="relative overflow-x-clip bg-[#F2F2ED] pb-16 pt-4 md:pt-6">
+      <main className="relative overflow-x-clip bg-white pb-16 pt-4 md:pt-6">
         <div className="relative z-[1] w-full px-5 sm:px-8 lg:px-16 xl:px-20 2xl:px-28">
           <section className="grid gap-4 pb-5 lg:gap-8 lg:grid-cols-12 lg:items-start">
             <div className="min-w-0 lg:col-span-7">
@@ -268,13 +271,13 @@ export default async function ProjectDetailPage({
 
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <StatusBadge badge={project.badge} />
-                <span className="inline-flex items-center rounded-[4px] bg-[#DCEFD8] px-2.5 py-1 text-xs font-semibold text-[#256B28]">
+                <span className="inline-flex items-center rounded-full bg-[#EBF3EA] px-3 py-1 text-xs font-semibold text-[#256B28]">
                   {project.fieldLabel}
                 </span>
                 {project.anomalies.map((signal) => (
                   <span
                     key={`${signal.kind}-${signal.relatedCode ?? ""}`}
-                    className="inline-flex items-center rounded-[4px] border border-dashed border-[#A8B0A6] bg-white/70 px-2.5 py-1 text-xs font-medium text-navy tabular"
+                    className="inline-flex items-center rounded-full border border-dashed border-[#DCE3DF] bg-[#F4F7F5] px-3 py-1 text-xs font-medium text-navy tabular"
                   >
                     {formatAnomalyChipText(signal, duplicateDistanceM)}
                   </span>
@@ -295,7 +298,7 @@ export default async function ProjectDetailPage({
             </div>
 
             <div className="min-w-0 lg:col-span-5 lg:pt-6">
-              <div className="grid grid-cols-3 gap-2.5 rounded-xl border border-[#CEDECA] bg-[#DFE9DB] px-3.5 py-3.5 sm:gap-4 sm:px-5 sm:py-4">
+              <div className="grid grid-cols-3 gap-2.5 rounded-[24px] p-4 sm:gap-4 sm:p-5 jejak-glass-card">
                 <div className="min-w-0">
                   <p className="text-[11px] font-medium text-muted sm:text-[11.5px]">
                     Pagu anggaran
@@ -334,28 +337,28 @@ export default async function ProjectDetailPage({
             frames={timelineFrames}
             initialUser={user}
             summary={(
-                <div className="relative min-w-0 bg-navy-soft p-4 sm:p-6">
-                  <h2 className="text-base font-bold">Dana cair dan progres fisik</h2>
+                <div className="relative min-w-0 rounded-[20px] border border-white/10 bg-[#0B1F3B] p-4 sm:p-6">
+                  <h2 className="text-base font-bold text-white">Dana cair dan progres fisik</h2>
                   <dl className="mt-3 grid grid-cols-2 gap-3 tabular lg:grid-cols-1">
                     <div>
                       <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
                         <dt className="text-sm text-white/85">Dana cair</dt>
                         <dd className="font-kpi text-2xl font-bold leading-none">{project.disbursedPct}%</dd>
                       </div>
-                      <div aria-hidden="true" className="mt-1.5 h-1.5 bg-white/20">
-                        <div className="h-full bg-white" style={{ width: `${project.disbursedPct}%` }} />
+                      <div aria-hidden="true" className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/20">
+                        <div className="h-full rounded-full bg-white" style={{ width: `${project.disbursedPct}%` }} />
                       </div>
                     </div>
                     <div>
                       <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
                         <dt className="text-sm text-white/85">Progres fisik</dt>
-                        <dd className="font-kpi text-lg font-bold leading-none text-sage">
+                        <dd className="font-kpi text-lg font-bold leading-none text-[#DCE8DA]">
                           {project.latestProgressPct === null ? "Belum dilaporkan" : `${project.latestProgressPct}%`}
                         </dd>
                       </div>
                       {project.latestProgressPct !== null && (
-                        <div aria-hidden="true" className="mt-2 h-2 bg-white/20">
-                          <div className="h-full bg-sage-border" style={{ width: `${project.latestProgressPct}%` }} />
+                        <div aria-hidden="true" className="mt-2 h-2 overflow-hidden rounded-full bg-white/20">
+                          <div className="h-full rounded-full bg-[#4E9A47]" style={{ width: `${project.latestProgressPct}%` }} />
                         </div>
                       )}
                     </div>
@@ -371,7 +374,7 @@ export default async function ProjectDetailPage({
         <ProjectSectionJumpBar />
 
         <div className="relative z-[1] w-full px-5 sm:px-8 lg:px-16 xl:px-20 2xl:px-28">
-          <section className="mt-10 grid gap-8 border-t border-[#D5D5CD] pt-10 lg:grid-cols-12 lg:items-start">
+          <section className="mt-10 grid gap-8 border-t border-[#E6ECE8] pt-10 lg:grid-cols-12 lg:items-start">
             <div className="min-w-0 space-y-10 lg:col-span-8">
               <div id="pencairan-progres" className="scroll-mt-36">
                 <h2 className="text-xl font-bold tracking-tight text-navy">
@@ -393,7 +396,7 @@ export default async function ProjectDetailPage({
                         {hasNext ? (
                           <div
                             aria-hidden="true"
-                            className="absolute left-6 right-[-1.25rem] top-[11px] hidden h-[2px] bg-[#D5D5CD] sm:block"
+                            className="absolute left-6 right-[-1.25rem] top-[11px] hidden h-[2px] bg-[#E2E8E4] sm:block"
                           />
                         ) : null}
                         <div className="relative z-10 inline-flex items-center">
@@ -406,7 +409,7 @@ export default async function ProjectDetailPage({
                               />
                             </span>
                           ) : (
-                            <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border-2 border-navy bg-[#F1F1EC]" />
+                            <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border-2 border-navy bg-[#F4F7F5]" />
                           )}
                         </div>
                         <p className="mt-2.5 text-sm font-bold text-navy tabular">
@@ -437,7 +440,7 @@ export default async function ProjectDetailPage({
                         {project.disbursedPct}%
                       </span>
                     </div>
-                    <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-[#E3E3DB]">
+                    <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-[#E6ECE8]">
                       <div
                         className="h-full rounded-full bg-navy"
                         style={{
@@ -461,7 +464,7 @@ export default async function ProjectDetailPage({
                           : "Belum ada"}
                       </span>
                     </div>
-                    <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-[#E3E3DB]">
+                    <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-[#E6ECE8]">
                       <div
                         className="h-full rounded-full bg-[#4E9A47]"
                         style={{
@@ -474,7 +477,7 @@ export default async function ProjectDetailPage({
 
                 {project.gapPoints !== null &&
                 project.gapPoints > GAP_WARN_POINTS ? (
-                  <div className="mt-5 rounded-[8px] border border-[#EAD39C] bg-[#FDF3D7] px-4 py-3 text-xs font-medium text-[#92540C] tabular">
+                  <div className="mt-5 rounded-[20px] border border-[#EAD39C] bg-[#FDF3D7] px-4 py-3.5 text-xs font-medium text-[#92540C] tabular">
                     Selisih {project.gapPoints} poin: dana mendahului pekerjaan. Batas wajar yang kami pakai {GAP_WARN_POINTS} poin.
                   </div>
                 ) : null}
@@ -482,7 +485,7 @@ export default async function ProjectDetailPage({
 
               <div
                 id="hak-jawab"
-                className="scroll-mt-36 border-t border-[#D5D5CD] pt-8"
+                className="scroll-mt-36 border-t border-[#E6ECE8] pt-8"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-xl font-bold tracking-tight text-navy">
@@ -496,7 +499,7 @@ export default async function ProjectDetailPage({
                     ) : null}
                     <Link
                       href={`/kelola?proyek=${project.code}&tab=hak_jawab`}
-                      className="font-semibold text-field-green-dark underline decoration-[#CEDECA] underline-offset-4 hover:text-navy"
+                      className="inline-flex min-h-11 items-center rounded-full border border-[#DCE8DA] bg-[#EBF3EA] px-4 font-semibold text-field-green-dark transition-colors hover:bg-[#DCE8DA] hover:text-navy"
                     >
                       Tulis hak jawab
                     </Link>
@@ -507,7 +510,7 @@ export default async function ProjectDetailPage({
                 </p>
 
                 {chronologicalResponses.length === 0 ? (
-                  <div className="mt-4 rounded-xl border border-[#D5D5CD] bg-white p-5 text-sm text-muted">
+                  <div className="mt-4 rounded-[24px] p-5 text-sm text-muted jejak-glass-card">
                     Belum ada tanggapan resmi perangkat desa untuk proyek ini.
                   </div>
                 ) : (
@@ -515,7 +518,7 @@ export default async function ProjectDetailPage({
                     {chronologicalResponses.map((resp) => (
                       <article
                         key={resp.id}
-                        className="rounded-xl border border-[#D5D5CD] bg-white p-5"
+                        className="rounded-[24px] p-5 jejak-glass-card"
                       >
                         <p className="text-sm italic leading-relaxed text-navy">
                           &ldquo;{resp.message}&rdquo;
@@ -534,7 +537,7 @@ export default async function ProjectDetailPage({
 
               <div
                 id="verifikasi-warga"
-                className="scroll-mt-36 border-t border-[#D5D5CD] pt-8"
+                className="scroll-mt-36 border-t border-[#E6ECE8] pt-8"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-xl font-bold tracking-tight text-navy">
@@ -542,7 +545,7 @@ export default async function ProjectDetailPage({
                   </h2>
                   <Link
                     href={`/proyek/${project.code}/cek`}
-                    className="text-xs font-semibold text-field-green-dark underline decoration-[#CEDECA] underline-offset-4 hover:text-navy"
+                    className="inline-flex min-h-11 items-center rounded-full border border-[#DCE8DA] bg-[#EBF3EA] px-4 text-xs font-semibold text-field-green-dark transition-colors hover:bg-[#DCE8DA] hover:text-navy"
                   >
                     Cek proyek ini
                   </Link>
@@ -563,7 +566,7 @@ export default async function ProjectDetailPage({
               id="peta-anomali"
               className="min-w-0 scroll-mt-36 space-y-5 lg:col-span-4"
             >
-              <div className="rounded-xl border border-[#D5D5CD] bg-white p-6 shadow-[0_8px_24px_rgba(11,31,59,0.05)]">
+              <div className="rounded-[24px] p-6 jejak-glass-card">
                 <div className="flex items-center gap-2">
                   <span
                     aria-hidden="true"
@@ -604,7 +607,7 @@ export default async function ProjectDetailPage({
                   </span>
                 </div>
 
-                <dl className="mt-5 divide-y divide-[#ECECE6] border-t border-[#ECECE6] text-xs">
+                <dl className="mt-5 divide-y divide-[#E6ECE8] border-t border-[#E6ECE8] text-xs">
                   <div className="py-3">
                     <dt className="text-muted">Syarat merah</dt>
                     <dd className="mt-1 font-semibold leading-relaxed text-navy tabular">
@@ -635,39 +638,22 @@ export default async function ProjectDetailPage({
                   </div>
                 </dl>
 
-                <p className="mt-2 border-t border-[#ECECE6] pt-4 text-[11.5px] leading-relaxed text-muted">
+                <p className="mt-2 border-t border-[#E6ECE8] pt-4 text-[11.5px] leading-relaxed text-muted">
                   Penilaian &apos;sesuai&apos; tidak membatalkan lencana merah, supaya tidak bisa ditutup dengan suara bayaran.
                 </p>
               </div>
 
-              <div className="overflow-hidden rounded-xl border border-[#D5D5CD] bg-white shadow-[0_6px_24px_rgba(11,31,59,0.04)]">
-                <div className="relative h-[190px] w-full overflow-hidden bg-[#DFE9DB]">
-                  <img
-                    src="/images/map-village.webp"
-                    alt={`Peta lokasi ${project.title}`}
-                    className="h-full w-full object-cover"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-0 flex items-center justify-center"
-                  >
-                    <div
-                      className="flex h-24 w-24 items-center justify-center rounded-full border-2 border-dashed"
-                      style={{
-                        borderColor: badgeStyle.fillHex,
-                        backgroundColor: "rgba(255, 255, 255, 0.22)",
-                      }}
-                    >
-                      <span
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-full text-white shadow-md"
-                        style={{ backgroundColor: badgeStyle.fillHex }}
-                      >
-                        <MapPin size={16} aria-hidden="true" />
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                <p className="border-t border-[#ECECE6] px-4 py-3 text-xs text-muted tabular">
+              <div className="overflow-hidden rounded-[24px] jejak-glass-card">
+                <ProjectLocationMap
+                  projectLat={project.lat}
+                  projectLng={project.lng}
+                  projectCode={project.code}
+                  projectTitle={project.title}
+                  pinColorHex={badgeStyle.fillHex}
+                  radiusM={GEOFENCE_RADIUS_M}
+                  heightClass="h-[220px]"
+                />
+                <p className="border-t border-[#E6ECE8] bg-white/60 px-4 py-3 text-xs text-muted backdrop-blur-sm tabular">
                   {snapshot.village.name}, {project.locationLabel}, radius{" "}
                   {GEOFENCE_RADIUS_M} m
                 </p>
@@ -680,7 +666,7 @@ export default async function ProjectDetailPage({
                 targetUnit={project.targetUnit}
               />
 
-              <section className="rounded-xl border border-[#CEDECA] bg-[#DFE9DB] p-5">
+              <section className="rounded-[24px] p-5 jejak-glass-card">
                 <h2 className="text-base font-bold tracking-tight text-navy">
                   Draf laporan LAPOR! siap disusun
                 </h2>
@@ -690,7 +676,7 @@ export default async function ProjectDetailPage({
                 </p>
                 <Link
                   href={`/proyek/${project.code}/lapor`}
-                  className="mt-4 inline-flex items-center justify-center rounded-[8px] bg-navy px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-navy-soft"
+                  className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full bg-navy px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-navy-soft"
                 >
                   Buka Draf Laporan
                 </Link>
@@ -701,7 +687,6 @@ export default async function ProjectDetailPage({
       </main>
 
       <Footer />
-      <MobileStickyActionBar projectCode={project.code} />
     </div>
   );
 }
