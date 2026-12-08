@@ -368,10 +368,14 @@ export function buildLaporDraft(project: ComputedProject, originUrl: string): st
     project.anomalies.length > 0
       ? project.anomalies.map((a) => `- ${a.label}: ${a.summary}`).join("\n")
       : "- Tidak ada penanda tambahan";
+  const hasMismatch = project.validMismatchCount > 0;
+  const citizenSummary = project.totalPublishedVerifications === 0
+    ? "Belum ada penilaian warga yang diterbitkan."
+    : `${project.totalPublishedVerifications} penilaian terbit, ${project.sesuaiCount} menyatakan sesuai, dan ${project.validMismatchCount} penilaian tidak sesuai memenuhi syarat kuorum.`;
 
   return [
-    `LAPORAN DUGAAN KETIDAKSESUAIAN PROYEK DANA DESA`,
-    `Desa Contoh Makmur, Kec. Contoh, Kab. Contoh`,
+    hasMismatch ? "LAPORAN DUGAAN KETIDAKSESUAIAN PROYEK DANA DESA" : "DRAF PERMINTAAN KLARIFIKASI PROYEK DANA DESA",
+    "Data demo JejakDana",
     ``,
     `Kode Proyek: ${project.code}`,
     `Nama Proyek: ${project.title}`,
@@ -380,13 +384,15 @@ export function buildLaporDraft(project: ComputedProject, originUrl: string): st
     `Pagu Anggaran: ${formatCompactMillion(project.budgetMillion)}`,
     `Dana Cair: ${formatCompactMillion(project.disbursedMillion)} (${project.disbursedPct}%)`,
     `Progres Fisik Terakhir: ${latestLine}`,
-    `Status Verifikasi Warga: ${project.validMismatchCount} dari ${project.totalPublishedVerifications} verifikasi valid dalam radius 50 m menyatakan tidak sesuai`,
+    `Status Verifikasi Warga: ${citizenSummary}`,
     ``,
     `Penanda Otomatis Sistem:`,
     anomalyLines,
     ``,
     `Ringkasan Temuan Warga:`,
-    `Berdasarkan pengecekan langsung di lapangan oleh warga di sekitar lokasi proyek, kondisi fisik proyek belum sesuai dengan persentase dana yang telah dicairkan. Mohon klarifikasi dan peninjauan lapangan oleh pihak berwenang.`,
+    hasMismatch
+      ? "Terdapat penilaian warga yang menyatakan tidak sesuai. Mohon klarifikasi dan peninjauan berdasarkan bukti yang tercatat."
+      : "Mohon klarifikasi atas realisasi pekerjaan dan pencairan berdasarkan data yang tersedia.",
     ``,
     `Tautan Bukti Publik JejakDana:`,
     `${originUrl}/proyek/${project.code}`,

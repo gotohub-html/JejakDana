@@ -188,4 +188,14 @@ describe("JejakDana deterministic badge & anomaly rules", () => {
     expect(draft.toLowerCase()).not.toContain("korupsi");
     expect(draft.toLowerCase()).not.toContain("penyelewengan");
   });
+
+  test("LAPOR! uses clarification language for verified projects and projects without photos", () => {
+    const verified = computeProjectSummary(SEED_PROJECTS.find((project) => project.code === "CM-03")!, SEED_PROJECTS);
+    const undocumented = computeProjectSummary(SEED_PROJECTS.find((project) => project.code === "CM-07")!, SEED_PROJECTS);
+
+    const verifiedDraft = buildLaporDraft(verified, "https://jejakdana.id");
+    expect(verifiedDraft).toContain("1 menyatakan sesuai");
+    expect(verifiedDraft).not.toContain("LAPORAN DUGAAN KETIDAKSESUAIAN");
+    expect(buildLaporDraft(undocumented, "https://jejakdana.id")).toContain("Belum ada foto progres");
+  });
 });

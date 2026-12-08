@@ -49,7 +49,20 @@ export async function POST(request: Request) {
     ? { ...targetUser, email: parsed.data.email }
     : targetUser;
 
-  await setSessionUser(resolved);
+  try {
+    await setSessionUser(resolved);
+  } catch (error) {
+    console.error(error);
+    return NextResponse.json(
+      {
+        error:
+          error instanceof Error
+            ? error.message
+            : "Gagal menyiapkan cookie sesi di server.",
+      },
+      { status: 500 },
+    );
+  }
   return NextResponse.json({ user: resolved });
 }
 

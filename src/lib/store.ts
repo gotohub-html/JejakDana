@@ -367,15 +367,30 @@ async function fetchProjectRowByCode(code: string): Promise<ProjectRow | null> {
   return (data as ProjectRow | null) ?? null;
 }
 
-/**
- * Mengambil snapshot desa beserta seluruh proyek terkomputasi dari Supabase.
- * Mode publik (`includeHidden: false`) memakai anon client + view `public_verifications`
- * dan `project_summary` sehingga `user_id` serta koordinat bukti warga tidak pernah diakses.
- */
-export async function getVillageSnapshot(
-  options?: SnapshotOptions,
+const SEED_WEBP_OVERRIDES: Record<string, string> = {
+  "/images/field-treemap.png": "/images/field-treemap.webp",
+  "/images/road-concrete.png": "/images/road-concrete.webp",
+  "/images/map-village.png": "/images/map-village.webp",
+};
+
+function normalizeStaticSeedPhotoUrl(url: string): string {
+  return SEED_WEBP_OVERRIDES[url] ?? url;
+}
+
+const PUBLIC_SNAPSHOT_TTL_MS = 15_000;
+let publicSnapshotCache:
+  | { readonly expiresAt: number; readonly data: VillageSnapshot }
+  | null = null;
+let inflightPublicSnapshot: Promise<VillageSnapshot> | null = null;
+
+export function invalidatePublicSnapshotCache(): void {
+  publicSnapshotCache = null;
+  inflightPublicSnapshot = null;
+}
+
+async function fetchVillageSnapshot(
+  includeHidden: boolean,
 ): Promise<VillageSnapshot> {
-  const includeHidden = options?.includeHidden ?? false;
   const supabase = includeHidden
     ? getSupabaseAdmin()
     : await createSupabaseServerClient();
@@ -510,7 +525,7 @@ export async function getVillageSnapshot(
       id: u.id,
       projectCode,
       progressPct: u.progress_pct,
-      photoUrl: u.photo_url,
+      photoUrl: normalizeStaticSeedPhotoUrl(u.photo_url),
       photoHash: u.photo_hash,
       caption: u.caption,
       capturedAtIso: u.captured_at,
@@ -567,10 +582,12 @@ export async function getVillageSnapshot(
         verdict: v.verdict,
         mismatchReason: v.mismatch_reason ?? undefined,
         note: v.note,
-        photoUrl: v.photo_url,
+        photoUrl: normalizeStaticSeedPhotoUrl(v.photo_url),
         signPresent: v.sign_present ?? undefined,
         observedVolume: v.observed_volume == null ? undefined : toNumber(v.observed_volume),
-        detailPhotoUrl: v.detail_photo_url ?? undefined,
+        detailPhotoUrl: v.detail_photo_url
+          ? normalizeStaticSeedPhotoUrl(v.detail_photo_url)
+          : undefined,
         photoHash: v.photo_hash,
         distanceM: Math.round(v.distance_m),
         withinGeofence: v.within_geofence,
@@ -597,10 +614,12 @@ export async function getVillageSnapshot(
         verdict: v.verdict,
         mismatchReason: v.mismatch_reason ?? undefined,
         note: v.note,
-        photoUrl: v.photo_url,
+        photoUrl: normalizeStaticSeedPhotoUrl(v.photo_url),
         signPresent: v.sign_present ?? undefined,
         observedVolume: v.observed_volume == null ? undefined : toNumber(v.observed_volume),
-        detailPhotoUrl: v.detail_photo_url ?? undefined,
+        detailPhotoUrl: v.detail_photo_url
+          ? normalizeStaticSeedPhotoUrl(v.detail_photo_url)
+          : undefined,
         photoHash: "0000000000000000",
         distanceM: Math.round(v.distance_m),
         withinGeofence: v.within_geofence,
@@ -641,7 +660,7 @@ export async function getVillageSnapshot(
     lng: p.lng,
     mapX: toNumber(p.map_x, 50),
     mapY: toNumber(p.map_y, 50),
-    heroImage: p.hero_image,
+    heroImage: normalizeStaticSeedPhotoUrl(p.hero_image),
     disbursements: disbursementsByProject.get(p.id) ?? [],
     progressUpdates: progressByProject.get(p.id) ?? [],
     verifications: verificationsByProject.get(p.id) ?? [],
@@ -710,6 +729,41 @@ export async function getVillageSnapshot(
       badgeCounts,
     },
   };
+}
+
+/**
+ * Mengambil snapshot desa beserta seluruh proyek terkomputasi dari Supabase.
+ * Mode publik (`includeHidden: false`) memakai anon client + view `public_verifications`
+ * dan `project_summary` sehingga `user_id` serta koordinat bukti warga tidak pernah diakses.
+ */
+export async function getVillageSnapshot(
+  options?: SnapshotOptions,
+): Promise<VillageSnapshot> {
+  const includeHidden = options?.includeHidden ?? false;
+  if (includeHidden) {
+    return fetchVillageSnapshot(true);
+  }
+  if (publicSnapshotCache && Date.now() < publicSnapshotCache.expiresAt) {
+    return publicSnapshotCache.data;
+  }
+  if (inflightPublicSnapshot) {
+    return inflightPublicSnapshot;
+  }
+  const promise = fetchVillageSnapshot(false)
+    .then((data) => {
+      publicSnapshotCache = {
+        expiresAt: Date.now() + PUBLIC_SNAPSHOT_TTL_MS,
+        data,
+      };
+      return data;
+    })
+    .finally(() => {
+      if (inflightPublicSnapshot === promise) {
+        inflightPublicSnapshot = null;
+      }
+    });
+  inflightPublicSnapshot = promise;
+  return promise;
 }
 
 export async function getProjectSnapshot(
@@ -880,6 +934,8 @@ export async function submitCitizenVerification(params: {
     throw new Error(`Gagal menyimpan verifikasi warga: ${insertError.message}`);
   }
 
+  invalidatePublicSnapshotCache();
+
   const updatedProject = await getProjectSnapshot(target.code);
   if (!updatedProject) {
     return { ok: false, status: 404, error: "Proyek tidak ditemukan" };
@@ -1012,6 +1068,8 @@ export async function submitOfficialProgress(params: {
     throw new Error(`Gagal menyimpan progres proyek: ${insertError.message}`);
   }
 
+  invalidatePublicSnapshotCache();
+
   const updatedProject = await getProjectSnapshot(target.code);
   if (!updatedProject) {
     return { ok: false, status: 404, error: "Proyek tidak ditemukan" };
@@ -1087,6 +1145,8 @@ export async function markDisbursementPaid(params: {
     throw new Error(`Gagal memperbarui status termin: ${updateErr.message}`);
   }
 
+  invalidatePublicSnapshotCache();
+
   const updatedProject = await getProjectSnapshot(target.code);
   if (!updatedProject) {
     return { ok: false, status: 404, error: "Proyek tidak ditemukan" };
@@ -1144,6 +1204,8 @@ export async function addOfficialResponse(params: {
   if (insertError) {
     throw new Error(`Gagal menyimpan hak jawab resmi: ${insertError.message}`);
   }
+
+  invalidatePublicSnapshotCache();
 
   const updatedProject = await getProjectSnapshot(target.code);
   if (!updatedProject) {
@@ -1205,6 +1267,8 @@ export async function moderateCitizenVerification(params: {
   if (updateErr) {
     throw new Error(`Gagal memperbarui moderasi laporan: ${updateErr.message}`);
   }
+
+  invalidatePublicSnapshotCache();
 
   const { data: projRow, error: projErr } = await admin
     .from("projects")
@@ -1484,5 +1548,6 @@ export async function resetDemoDatabase(): Promise<VillageSnapshot> {
   }
 
   await clearUploadedStorageFiles();
+  invalidatePublicSnapshotCache();
   return getVillageSnapshot();
 }
