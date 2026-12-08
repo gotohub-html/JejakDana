@@ -17,26 +17,26 @@ export function Meteran({ disbursedPct, progressPct, tone = "light", size = "sm"
       ? `Dana cair ${disbursedPct}%, progres fisik belum dilaporkan`
       : `Dana cair ${disbursedPct}%, progres fisik ${progressPct}%${showGap ? `, selisih ${gap} poin` : ""}`;
 
-  const track = dark ? "bg-white/15" : "bg-[#E6E6DF]";
+  const track = dark ? "bg-white/15" : "bg-[#E6ECE8]";
   const cash = dark ? "bg-white" : "bg-navy";
   const work = gap !== null && gap >= 25 ? "bg-status-red" : dark ? "bg-sage-border" : "bg-field-green-dark";
   const barH = size === "lg" ? "h-2.5" : "h-2";
   const text = dark ? "text-white" : "text-navy";
-  const muted = dark ? "text-white/70" : "text-muted";
+  const muted = dark ? "text-white/75" : "text-muted";
 
   return (
     <div role="img" aria-label={label} data-motion="compare" className={`w-full ${text}`}>
       <div className="grid grid-cols-[4.5rem_1fr_2.75rem] items-center gap-x-3 gap-y-2 text-xs sm:text-sm">
         <span className={muted}>Dana cair</span>
-        <span className={`relative ${barH} ${track}`}>
-          <span data-fill className={`absolute inset-y-0 left-0 ${cash}`} style={{ width: `${disbursedPct}%` }} />
+        <span className={`relative overflow-hidden rounded-full ${barH} ${track}`}>
+          <span data-fill className={`absolute inset-y-0 left-0 rounded-full ${cash}`} style={{ width: `${disbursedPct}%` }} />
         </span>
         <strong className="font-kpi text-right tabular">{disbursedPct}%</strong>
 
         <span className={muted}>Fisik</span>
-        <span className={`relative ${barH} ${track}`}>
+        <span className={`relative overflow-hidden rounded-full ${barH} ${track}`}>
           {progressPct !== null ? (
-            <span data-fill className={`absolute inset-y-0 left-0 ${work}`} style={{ width: `${progressPct}%` }} />
+            <span data-fill className={`absolute inset-y-0 left-0 rounded-full ${work}`} style={{ width: `${progressPct}%` }} />
           ) : null}
         </span>
         <strong className="font-kpi text-right tabular">{progressPct === null ? "-" : `${progressPct}%`}</strong>
@@ -46,7 +46,7 @@ export function Meteran({ disbursedPct, progressPct, tone = "light", size = "sm"
           {TICKS.map((t) => (
             <span
               key={t}
-              className={`absolute top-0 w-px ${dark ? "bg-white/40" : "bg-[#B9BDB4]"} ${t % 50 === 0 ? "h-2.5" : "h-1.5"}`}
+              className={`absolute top-0 w-px ${dark ? "bg-white/40" : "bg-[#BAC4BE]"} ${t % 50 === 0 ? "h-2.5" : "h-1.5"}`}
               style={{ left: `${t}%` }}
             />
           ))}

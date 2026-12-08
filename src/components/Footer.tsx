@@ -44,28 +44,27 @@ export function Footer() {
   }
 
   return (
-    <footer className="relative w-full overflow-hidden border-t border-[#DCDCD3] bg-[#F1F1EC] text-navy">
-
-      <div className="relative z-20 flex w-full flex-col gap-5 px-5 py-8 sm:px-8 lg:px-16 xl:px-20 2xl:px-28">
-        <div className="flex flex-col justify-between gap-5 2xl:flex-row 2xl:items-center">
+    <footer className="relative w-full overflow-hidden border-t border-[#E2E8E4] bg-[#F4F7F5]/85 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] text-navy">
+      <div className="relative z-20 mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-4 py-10 sm:px-6 lg:px-10 xl:px-12">
+        <div className="flex flex-col justify-between gap-6 2xl:flex-row 2xl:items-center">
           <div className="flex flex-wrap items-center gap-3">
-            <Link href="/" className="shrink-0">
+            <Link href="/" className="inline-flex min-h-11 shrink-0 items-center">
               <BrandLogo />
             </Link>
             <span
               aria-hidden="true"
-              className="hidden h-6 w-px shrink-0 bg-[#C9C9C0] sm:block"
+              className="hidden h-6 w-px shrink-0 bg-[#DCE3DF] sm:block"
             />
-            <p className="text-xs text-[#576271]">
+            <p className="text-xs text-muted">
               Transparansi APBDes untuk Desa yang Lebih Baik
             </p>
             <StampChip label="DATA DEMO" />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
             <nav
               aria-label="Navigasi publik footer"
-              className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-[#576271]"
+              className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-muted"
             >
               <Link
                 href="/#alokasi-apbdes"
@@ -95,7 +94,7 @@ export function Footer() {
 
             <nav
               aria-label="Akses peran footer"
-              className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-[#576271]"
+              className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-muted"
             >
               <Link
                 href="/kelola"
@@ -111,33 +110,33 @@ export function Footer() {
               </Link>
               <Link
                 href="/masuk"
-                className="whitespace-nowrap font-semibold text-navy transition-colors hover:text-[#2F6E38]"
+                className="whitespace-nowrap font-semibold text-navy transition-colors hover:text-field-green-dark"
               >
                 {user ? "Ganti Peran / Akun" : "Masuk"}
               </Link>
               {user?.role === "admin" ? (
-              <button
-                type="button"
-                disabled={resetting}
-                onClick={handleResetDemo}
-                className={`whitespace-nowrap rounded-[8px] border px-2.5 py-1 text-[11px] font-semibold transition-colors disabled:opacity-60 ${
-                  resetDone
-                    ? "border-[#CEDECA] bg-[#EEF3EC] text-[#256B28]"
-                    : "border-[#D5D5CD] bg-white text-navy hover:bg-[#EAEAE3]"
-                }`}
-              >
-                {resetting
-                  ? "Mengembalikan..."
-                  : resetDone
-                    ? "Data Dipulihkan"
-                    : "Reset Data Demo"}
-              </button>
+                <button
+                  type="button"
+                  disabled={resetting}
+                  onClick={handleResetDemo}
+                  className={`inline-flex min-h-9 items-center whitespace-nowrap rounded-full border px-3.5 text-[11px] font-semibold transition-colors disabled:opacity-60 ${
+                    resetDone
+                      ? "border-[#D1E2CF] bg-[#EBF3EA] text-[#256B28]"
+                      : "border-[#DCE3DF] bg-white text-navy hover:bg-[#EBF3EA]"
+                  }`}
+                >
+                  {resetting
+                    ? "Mengembalikan..."
+                    : resetDone
+                      ? "Data Dipulihkan"
+                      : "Reset Data Demo"}
+                </button>
               ) : null}
             </nav>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#DCDCD3] pt-4 text-xs text-[#576271]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8E4] pt-5 text-xs text-muted">
           <p>Desa Contoh Makmur, Tahun Anggaran 2026</p>
           <p className="whitespace-nowrap text-sm font-semibold italic text-navy">
             Data yang bisa dibuktikan.

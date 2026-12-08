@@ -1,11 +1,24 @@
 import { isIllustrationPhoto } from "@/lib/illustration";
 
-export function IllustrationTag({ src }: { readonly src: string | null | undefined }) {
+export function IllustrationTag({
+  src,
+  position = "top-left",
+}: {
+  readonly src: string | null | undefined;
+  readonly position?: "top-left" | "top-right";
+}) {
   if (!isIllustrationPhoto(src)) {
     return null;
   }
+  const positionClass =
+    position === "top-right"
+      ? "right-4 top-4 sm:right-5 sm:top-5"
+      : "left-2 top-2";
+
   return (
-    <span className="pointer-events-none absolute left-1.5 top-1.5 z-10 rounded-[4px] bg-black/70 px-1.5 py-0.5 text-[11px] font-semibold text-white">
+    <span
+      className={`pointer-events-none absolute ${positionClass} z-20 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold text-white jejak-glass-dark`}
+    >
       Foto ilustrasi
     </span>
   );

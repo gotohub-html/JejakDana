@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Camera,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Maximize2,
@@ -14,6 +13,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { PillSelect } from "./PillSelect";
 import { useSyncedSession } from "@/lib/session-events";
 import {
   formatPhysicalState,
@@ -82,32 +82,25 @@ export function ProjectQuickSwitcher({
       >
         Pindah proyek
       </label>
-      <div className="relative min-w-0">
-        <select
-          id="project-quick-switcher"
-          aria-label="Pindah proyek"
-          value={currentCode}
-          onChange={(event) => {
-            const nextCode = event.target.value;
-            if (nextCode && nextCode !== currentCode) {
-              router.push(`/proyek/${nextCode}`);
-            }
-          }}
-          className="jejak-select w-[210px] max-w-full cursor-pointer appearance-none truncate text-ellipsis rounded-[8px] border border-[#D5D5CD] bg-white py-1.5 pl-3 pr-9 text-xs font-semibold text-[#0B1F3B] transition-colors hover:border-[#0B1F3B] sm:w-[280px]"
-        >
-          {projects.map((item) => (
-            <option key={item.code} value={item.code}>
-              {item.code}: {item.title}
-            </option>
-          ))}
-        </select>
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute right-2.5 top-1/2 flex -translate-y-1/2 items-center bg-white pl-1 text-[#576271]"
-        >
-          <ChevronDown size={14} />
-        </span>
-      </div>
+      <PillSelect
+        id="project-quick-switcher"
+        ariaLabel="Pindah proyek"
+        value={currentCode}
+        options={projects.map((item) => ({
+          value: item.code,
+          label: `${item.code}: ${item.title}`,
+        }))}
+        onChange={(nextCode) => {
+          if (nextCode && nextCode !== currentCode) {
+            router.push(`/proyek/${nextCode}`);
+          }
+        }}
+        variant="outline"
+        size="sm"
+        align="right"
+        className="w-[210px] max-w-full sm:w-[280px]"
+        menuWidthClass="w-[290px] sm:w-[340px] max-w-[90vw]"
+      />
     </div>
   );
 }
@@ -123,52 +116,27 @@ export function ProjectActionBar({
   const isOfficial = user?.role === "perangkat_desa";
 
   return (
-    <div className={`mt-3 flex-wrap items-center gap-2.5 lg:flex lg:justify-end ${isOfficial ? "flex" : "hidden"}`}>
+    <div className="mt-3 flex flex-wrap items-center gap-2.5 lg:justify-end">
       <Link
         href={`/proyek/${projectCode}/cek`}
-        className="hidden items-center justify-center lg:inline-flex rounded-[8px] min-h-11 bg-[#0B1F3B] px-4 py-2.5 text-center text-sm font-semibold text-white transition-colors hover:bg-[#173052]"
+        className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#0B1F3B] px-5 py-2.5 text-center text-sm font-semibold text-white transition-colors hover:bg-[#173052]"
       >
         Mulai Verifikasi Lapangan
       </Link>
       <Link
         href={`/proyek/${projectCode}/lapor`}
-        className="hidden items-center justify-center lg:inline-flex rounded-[8px] border border-[#D5D5CD] bg-white px-4 py-2.5 text-center text-sm font-semibold text-[#0B1F3B] transition-colors hover:bg-[#F9F9F5]"
+        className="hidden min-h-11 items-center justify-center rounded-full border border-[#DCE3DF] bg-white px-5 py-2.5 text-center text-sm font-semibold text-[#0B1F3B] transition-colors hover:bg-[#F4F7F5] lg:inline-flex"
       >
         Buat draf LAPOR!
       </Link>
       {isOfficial ? (
         <Link
           href={`/kelola?proyek=${projectCode}`}
-          className="inline-flex min-h-11 items-center justify-center rounded-[8px] border border-[#CEDECA] bg-[#EEF3EC] px-4 py-2.5 text-center text-sm font-semibold text-[#2F6E38] transition-colors hover:bg-[#DFE9DB]"
+          className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#DCE8DA] bg-[#EBF3EA] px-5 py-2.5 text-center text-sm font-semibold text-[#256B28] transition-colors hover:bg-[#DCE8DA]"
         >
           Kelola proyek
         </Link>
       ) : null}
-    </div>
-  );
-}
-
-export function MobileStickyActionBar({
-  projectCode,
-}: {
-  readonly projectCode: string;
-}) {
-  return (
-    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#D5D5CD] bg-[#F4F6F3] px-4 py-2.5 lg:hidden">
-      <div className="grid grid-cols-2 gap-2.5">
-        <Link
-          href={`/proyek/${projectCode}/cek`}
-          className="inline-flex items-center justify-center rounded-[8px] bg-[#0B1F3B] min-h-11 px-3 py-2.5 text-center text-xs font-semibold text-white transition-colors hover:bg-[#173052]"
-        >
-          Mulai Verifikasi
-        </Link>
-        <Link
-          href={`/proyek/${projectCode}/lapor`}
-          className="inline-flex items-center justify-center rounded-[8px] border border-[#D5D5CD] bg-white min-h-11 px-3 py-2.5 text-center text-xs font-semibold text-[#0B1F3B] transition-colors hover:bg-[#F9F9F5]"
-        >
-          Draf LAPOR!
-        </Link>
-      </div>
     </div>
   );
 }
@@ -246,7 +214,7 @@ export function ProjectSectionJumpBar() {
   }, []);
 
   return (
-    <div className="sticky top-16 z-30 border-y border-[#D5D5CD] bg-[#F4F6F3] shadow-[0_2px_10px_rgba(11,31,59,0.06)] lg:top-20">
+    <div className="sticky top-16 z-30 jejak-glass-bar lg:top-20">
       <nav
         aria-label="Navigasi bagian halaman proyek"
         className="no-scrollbar flex items-center gap-2 overflow-x-auto px-5 py-2.5 sm:px-8 lg:px-16 xl:px-20 2xl:px-28"
@@ -265,10 +233,10 @@ export function ProjectSectionJumpBar() {
                 setActiveId(item.id);
               }}
               aria-current={isActive ? "location" : undefined}
-              className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-[8px] px-3.5 text-xs font-semibold transition-colors ${
+              className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-xs font-semibold transition-colors ${
                 isActive
                   ? "bg-[#0B1F3B] text-white"
-                  : "border border-[#D5D5CD] bg-white text-[#0B1F3B] hover:border-[#0B1F3B] hover:bg-[#EEF3EC]"
+                  : "border border-[#E2E8E4] bg-[#F4F7F5] text-[#0B1F3B] hover:border-[#0B1F3B] hover:bg-[#EBF3EA]"
               }`}
             >
               {item.label}
@@ -339,7 +307,7 @@ export function PhotoLightboxModal({
     >
       <div
         onClick={(event) => event.stopPropagation()}
-        className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-[#2D4566] bg-[#0B1F3B] text-white shadow-2xl"
+        className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-[28px] border border-[#2D4566] bg-[#0B1F3B] text-white shadow-2xl"
       >
         <div className="flex items-center justify-between gap-3 border-b border-[#2D4566] px-4 py-3 sm:px-5">
           <div className="min-w-0">
@@ -353,7 +321,7 @@ export function PhotoLightboxModal({
 
           <div className="flex shrink-0 items-center gap-2">
             {hasMultiple ? (
-              <span className="rounded-[4px] border border-[#2D4566] bg-[#173052] px-2.5 py-1 text-xs font-semibold text-[#DCE9F7] tabular">
+              <span className="rounded-full border border-[#2D4566] bg-[#173052] px-3 py-1 text-xs font-semibold text-[#DCE9F7] tabular">
                 {activeIndex + 1} / {items.length}
               </span>
             ) : null}
@@ -361,7 +329,7 @@ export function PhotoLightboxModal({
               type="button"
               onClick={onClose}
               aria-label="Tutup perbesaran foto"
-              className="inline-flex items-center gap-1.5 rounded-[8px] border border-[#2D4566] bg-[#173052] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#23436E]"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#2D4566] bg-[#173052] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#23436E]"
             >
               <X size={14} aria-hidden="true" />
               <span>Tutup</span>
@@ -465,50 +433,54 @@ export function ProjectPhotoGallery({
     [frames, projectCode],
   );
 
-  const evidenceLayout = "grid items-start gap-4 bg-navy px-5 py-5 text-white sm:px-8 lg:grid-cols-[minmax(0,3fr)_minmax(16rem,2fr)] lg:px-16 xl:px-20 2xl:px-28";
+  const evidenceLayout = "grid items-start gap-4 p-4 text-white sm:p-6 lg:grid-cols-[minmax(0,3fr)_minmax(16rem,2fr)] lg:gap-6 lg:p-7";
 
   if (frames.length === 0) {
     return (
-      <div className={evidenceLayout}>
-        <div className="flex min-h-[220px] flex-col items-center justify-center rounded-xl border border-[#D5D5CD] bg-white p-8 text-center sm:min-h-[420px]">
-          <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#EEF3EC] text-[#2F6E38]">
-            <Camera size={22} aria-hidden="true" />
-          </span>
-          <p className="mt-4 text-base font-bold text-[#0B1F3B]">
-            Belum ada foto progres lapangan dari perangkat desa
-          </p>
-          <p className="mt-2 max-w-md text-sm leading-relaxed text-[#576271]">
-            Proyek {projectCode} belum memiliki dokumentasi lapangan resmi. Warga di sekitar lokasi tetap dapat mengirim foto kondisi lapangan pertama langsung lewat kamera.
-          </p>
+      <div className="mx-auto max-w-[1440px] px-4 pb-5 sm:px-6 lg:px-10 xl:px-12">
+        <div className="overflow-hidden rounded-[28px] bg-[#0B1F3B]">
+          <div className={evidenceLayout}>
+            <div className="flex min-h-[220px] flex-col items-center justify-center rounded-[20px] border border-[#E4EAE6] bg-white p-8 text-center sm:min-h-[420px]">
+              <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#EBF3EA] text-[#256B28]">
+                <Camera size={22} aria-hidden="true" />
+              </span>
+              <p className="mt-4 text-base font-bold text-[#0B1F3B]">
+                Belum ada foto progres lapangan dari perangkat desa
+              </p>
+              <p className="mt-2 max-w-md text-sm leading-relaxed text-[#576271]">
+                Proyek {projectCode} belum memiliki dokumentasi lapangan resmi. Warga di sekitar lokasi tetap dapat mengirim foto kondisi lapangan pertama langsung lewat kamera.
+              </p>
 
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <Link
-              href={`/proyek/${projectCode}/cek`}
-              className="rounded-[8px] bg-[#0B1F3B] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#173052]"
-            >
-              Kirim verifikasi warga pertama
-            </Link>
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                <Link
+                  href={`/proyek/${projectCode}/cek`}
+                  className="inline-flex min-h-11 items-center rounded-full bg-[#0B1F3B] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#173052]"
+                >
+                  Kirim verifikasi warga pertama
+                </Link>
 
-            {isOfficial ? (
-              <Link
-                href={`/kelola?proyek=${projectCode}`}
-                className="rounded-[8px] border border-[#CEDECA] bg-[#EEF3EC] px-4 py-2.5 text-sm font-semibold text-[#2F6E38] transition-colors hover:bg-[#DFE9DB]"
-              >
-                Unggah foto progres resmi
-              </Link>
-            ) : null}
+                {isOfficial ? (
+                  <Link
+                    href={`/kelola?proyek=${projectCode}`}
+                    className="inline-flex min-h-11 items-center rounded-full border border-[#DCE8DA] bg-[#EBF3EA] px-5 text-sm font-semibold text-[#256B28] transition-colors hover:bg-[#DCE8DA]"
+                  >
+                    Unggah foto progres resmi
+                  </Link>
+                ) : null}
+              </div>
+
+              {!isOfficial ? (
+                <Link
+                  href={`/kelola?proyek=${projectCode}`}
+                  className="mt-4 inline-flex min-h-11 items-center text-xs font-semibold text-[#576271] underline decoration-[#DCE3DF] underline-offset-4 hover:text-[#0B1F3B]"
+                >
+                  Perangkat desa? Unggah dokumentasi melalui Panel Perangkat
+                </Link>
+              ) : null}
+            </div>
+            {summary}
           </div>
-
-          {!isOfficial ? (
-            <Link
-              href={`/kelola?proyek=${projectCode}`}
-              className="mt-4 text-xs font-semibold text-[#576271] underline decoration-[#D5D5CD] underline-offset-4 hover:text-[#0B1F3B]"
-            >
-              Perangkat desa? Unggah dokumentasi melalui Panel Perangkat
-            </Link>
-          ) : null}
         </div>
-        {summary}
       </div>
     );
   }
@@ -521,57 +493,59 @@ export function ProjectPhotoGallery({
   }
 
   return (
-    <div>
-      <div className={evidenceLayout}>
-        <div className="min-w-0">
-          <div className="group relative h-[clamp(10rem,49vw,21.25rem)] overflow-hidden rounded-xl border border-[#D5D5CD] bg-white sm:h-[420px]">
-            <button
-              type="button"
-              onClick={() => setLightboxIndex(safeIndex)}
-              aria-label={`Perbesar foto klaim progres ${activeFrame.progressPct}% ${projectTitle}`}
-              className="relative block h-full w-full cursor-zoom-in text-left"
-            >
-              <IllustrationTag src={activeFrame.photoUrl} />
-              <img
-                src={activeFrame.photoUrl}
-                alt={`Foto progres ${projectTitle} ${activeFrame.progressPct}%`}
-                className="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.01]"
-              />
-            </button>
+    <div className="mx-auto max-w-[1440px] px-4 pb-5 sm:px-6 lg:px-10 xl:px-12">
+      <div className="overflow-hidden rounded-[28px] bg-[#0B1F3B]">
+        <div className={evidenceLayout}>
+          <div className="min-w-0">
+            <div className="group relative h-[clamp(10rem,49vw,21.25rem)] overflow-hidden rounded-[20px] border border-white/15 bg-white sm:h-[420px]">
+              <button
+                type="button"
+                onClick={() => setLightboxIndex(safeIndex)}
+                aria-label={`Perbesar foto klaim progres ${activeFrame.progressPct}% ${projectTitle}`}
+                className="relative block h-full w-full cursor-zoom-in text-left"
+              >
+                <IllustrationTag src={activeFrame.photoUrl} />
+                <img
+                  src={activeFrame.photoUrl}
+                  alt={`Foto progres ${projectTitle} ${activeFrame.progressPct}%`}
+                  className="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.01]"
+                />
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setLightboxIndex(safeIndex)}
-              className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-[8px] border border-white/25 bg-[#0B1F3B]/85 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-xs transition-colors hover:bg-[#0B1F3B]"
-            >
-              <Maximize2 size={13} aria-hidden="true" />
-              <span>Perbesar foto</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setLightboxIndex(safeIndex)}
+                className="absolute right-4 top-4 inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-semibold text-white transition-colors jejak-glass-dark hover:bg-[#0B1F3B]/80"
+              >
+                <Maximize2 size={13} aria-hidden="true" />
+                <span>Perbesar foto</span>
+              </button>
 
-            <div className="pointer-events-none absolute bottom-4 left-4 inline-flex max-w-[calc(100%-2rem)] items-center gap-2 rounded-lg bg-[#0B1F3B]/90 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-xs tabular">
-              <span
-                aria-hidden="true"
-                className={`h-2 w-2 shrink-0 rounded-full ${
-                  activeFrame.withinGeofence ? "bg-[#4E9A47]" : "bg-[#D97706]"
-                }`}
-              />
-              <span>
-                KLAIM {activeFrame.progressPct}%, {activeFrame.capturedAtLabel},{" "}
-                {activeFrame.withinGeofence
-                  ? `dalam radius ${activeFrame.distanceM} m`
-                  : `luar radius ${activeFrame.distanceM} m`}
-              </span>
+              <div className="pointer-events-none absolute bottom-4 left-4 inline-flex max-w-[calc(100%-2rem)] items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-white tabular jejak-glass-dark">
+                <span
+                  aria-hidden="true"
+                  className={`h-2 w-2 shrink-0 rounded-full ${
+                    activeFrame.withinGeofence ? "bg-[#4E9A47]" : "bg-[#D97706]"
+                  }`}
+                />
+                <span>
+                  KLAIM {activeFrame.progressPct}%, {activeFrame.capturedAtLabel},{" "}
+                  {activeFrame.withinGeofence
+                    ? `dalam radius ${activeFrame.distanceM} m`
+                    : `luar radius ${activeFrame.distanceM} m`}
+                </span>
+              </div>
             </div>
+            <p className="mt-2.5 text-xs leading-relaxed text-white/85">
+              Foto kamera di lokasi. Waktu dan jarak dicatat otomatis oleh server.
+            </p>
           </div>
-          <p className="mt-2 text-xs leading-relaxed text-white/85">
-            Foto kamera di lokasi. Waktu dan jarak dicatat otomatis oleh server.
-          </p>
+          {summary}
         </div>
-        {summary}
       </div>
 
       <div
-        className={`grid grid-cols-2 gap-3 px-5 pt-4 sm:px-8 lg:px-16 xl:px-20 2xl:px-28 ${
+        className={`grid grid-cols-2 gap-3 pt-4 ${
           frames.length >= 4
             ? "sm:grid-cols-2 md:grid-cols-4"
             : frames.length === 2
@@ -587,15 +561,13 @@ export function ProjectPhotoGallery({
               type="button"
               aria-pressed={isSelected}
               onClick={() => setSelectedIndex(index)}
-              className="flex flex-col text-left focus-visible:outline-2"
+              className={`flex flex-col rounded-[18px] border p-2.5 text-left transition-colors focus-visible:outline-2 ${
+                isSelected
+                  ? "border-[#4E9A47] bg-[#EBF3EA]/55 ring-2 ring-[#4E9A47]/25"
+                  : "border-[#E4EAE6] bg-[#F4F7F5] hover:border-[#0B1F3B]/40 hover:bg-white"
+              }`}
             >
-              <div
-                className={`h-20 w-full overflow-hidden rounded-lg bg-white transition-colors sm:h-[108px] ${
-                  isSelected
-                    ? "border-2 border-[#4E9A47] ring-2 ring-[#4E9A47]/35"
-                    : "border border-[#D5D5CD] hover:border-[#0B1F3B]/50"
-                }`}
-              >
+              <div className="h-20 w-full overflow-hidden rounded-[12px] bg-white sm:h-[108px]">
                 <img
                   src={frame.photoUrl}
                   alt={`Klaim progres ${frame.progressPct}% ${projectCode}`}
@@ -605,7 +577,7 @@ export function ProjectPhotoGallery({
               <p className="mt-2 flex items-center gap-1.5 text-xs font-bold text-[#0B1F3B] tabular">
                 <span>Klaim progres {frame.progressPct}%</span>
                 {frame.isLatest ? (
-                  <span className="rounded bg-[#EEF3EC] px-1.5 py-0.5 text-[10px] font-semibold text-[#2F6E38]">
+                  <span className="rounded-full bg-[#EBF3EA] px-2 py-0.5 text-[10px] font-semibold text-[#256B28]">
                     Terbaru
                   </span>
                 ) : null}
@@ -625,7 +597,7 @@ export function ProjectPhotoGallery({
                 </span>
               </p>
               {frame.decreaseReason ? (
-                <p className="mt-1.5 rounded bg-[#FDF3D7] px-2 py-1 text-[11px] leading-snug text-[#92540C]">
+                <p className="mt-1.5 rounded-[10px] bg-[#FDF3D7] px-2.5 py-1 text-[11px] leading-snug text-[#92540C]">
                   Koreksi: {frame.decreaseReason}
                 </p>
               ) : null}
@@ -688,7 +660,7 @@ export function CitizenVerificationList({
 
   if (items.length === 0) {
     return (
-      <div className="mt-4 rounded-xl border border-[#D5D5CD] bg-white p-6 text-center">
+      <div className="mt-4 rounded-[24px] p-6 text-center jejak-glass-card">
         <p className="text-sm font-bold text-[#0B1F3B]">
           Belum ada penilaian warga untuk proyek ini
         </p>
@@ -697,7 +669,7 @@ export function CitizenVerificationList({
         </p>
         <Link
           href={`/proyek/${projectCode}/cek`}
-          className="mt-4 inline-flex rounded-[8px] bg-[#0B1F3B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#173052]"
+          className="mt-4 inline-flex min-h-11 items-center rounded-full bg-[#0B1F3B] px-5 text-xs font-semibold text-white hover:bg-[#173052]"
         >
           Kirim penilaian pertama
         </Link>
@@ -733,10 +705,10 @@ export function CitizenVerificationList({
                 setFilter(btn.id);
                 setLightboxIndex(null);
               }}
-              className={`min-h-11 rounded-[8px] px-3.5 text-xs font-semibold transition-colors tabular ${
+              className={`min-h-11 rounded-full px-4 text-xs font-semibold transition-colors tabular ${
                 isActive
                   ? "bg-[#0B1F3B] text-white"
-                  : "border border-[#D5D5CD] bg-white text-[#0B1F3B] hover:border-[#0B1F3B]"
+                  : "border border-[#E2E8E4] bg-[#F4F7F5] text-[#0B1F3B] hover:border-[#0B1F3B] hover:bg-white"
               }`}
             >
               {btn.label} ({btn.count})
@@ -746,31 +718,31 @@ export function CitizenVerificationList({
       </div>
 
       {filteredItems.length === 0 ? (
-        <div className="mt-4 rounded-xl border border-[#D5D5CD] bg-white p-5 text-center">
+        <div className="mt-4 rounded-[24px] p-5 text-center jejak-glass-card">
           <p className="text-xs font-semibold text-[#0B1F3B]">
             Tidak ada penilaian warga pada kategori ini.
           </p>
           <button
             type="button"
             onClick={() => setFilter("semua")}
-            className="mt-3 rounded-[8px] border border-[#D5D5CD] bg-[#F4F6F3] px-3 py-1.5 text-xs font-semibold text-[#0B1F3B] hover:bg-[#EEF3EC]"
+            className="mt-3 inline-flex min-h-11 items-center rounded-full border border-[#DCE3DF] bg-white px-4 text-xs font-semibold text-[#0B1F3B] hover:bg-[#EBF3EA]"
           >
             Tampilkan semua ({items.length})
           </button>
         </div>
       ) : (
-        <div className="mt-3 divide-y divide-[#D5D5CD]">
+        <div className="mt-4 divide-y divide-[#E6ECE8] rounded-[24px] px-5 jejak-glass-card">
           {filteredItems.map(({ verification: v, countLabel }, index) => (
             <article
               key={v.id}
-              className="flex flex-col gap-4 py-4 first:pt-2 sm:flex-row sm:items-start sm:justify-between"
+              className="flex flex-col gap-4 py-4 sm:flex-row sm:items-start sm:justify-between"
             >
               <div className="flex items-start gap-3.5">
                 <button
                   type="button"
                   onClick={() => setLightboxIndex(index)}
                   aria-label={`Perbesar foto penilaian ${v.userLabel}`}
-                  className="group relative h-16 w-20 shrink-0 cursor-zoom-in overflow-hidden rounded-[8px] border border-[#D5D5CD] bg-white transition-colors hover:border-[#4E9A47]"
+                  className="group relative h-16 w-20 shrink-0 cursor-zoom-in overflow-hidden rounded-[14px] border border-[#E4EAE6] bg-[#F4F7F5] transition-colors hover:border-[#4E9A47]"
                 >
                   <img
                     src={v.photoUrl}
@@ -825,10 +797,10 @@ export function CitizenVerificationList({
               </div>
 
               <span
-                className={`shrink-0 self-start rounded-[4px] px-2.5 py-1 text-xs font-semibold ${
+                className={`shrink-0 self-start rounded-full px-3 py-1 text-xs font-semibold ${
                   v.verdict === "tidak_sesuai"
                     ? "bg-[#FDE8E8] text-[#B82323]"
-                    : "bg-[#DCEFD8] text-[#256B28]"
+                    : "bg-[#EBF3EA] text-[#256B28]"
                 }`}
               >
                 {v.verdict === "tidak_sesuai" ? "Tidak sesuai" : "Sesuai"}

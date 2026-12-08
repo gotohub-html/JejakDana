@@ -15,7 +15,7 @@ export default async function HomePage() {
   return (
     <>
       <BrandHeader initialUser={user} />
-      <main>
+      <main className="bg-white">
         <HomeClient snapshot={snapshot} />
       </main>
       <Footer />

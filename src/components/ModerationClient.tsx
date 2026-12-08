@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   CheckCircle2,
-  ChevronDown,
   Eye,
   EyeOff,
   LogOut,
@@ -28,6 +27,7 @@ import {
   type ModerationStatus,
   type PublicCitizenVerification,
 } from "@/lib/types";
+import { PillSelect } from "./PillSelect";
 import { StatusBadge } from "./StatusBadge";
 
 interface ModerationClientProps {
@@ -302,7 +302,7 @@ export function ModerationClient({
   }
 
   return (
-    <div className="w-full px-5 py-8 sm:px-8 lg:px-16 xl:px-20 2xl:px-28 md:py-12">
+    <div className="w-full bg-white px-5 py-8 sm:px-8 lg:px-16 xl:px-20 2xl:px-28 md:py-12">
       <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2">
         <nav
           aria-label="Breadcrumb"
@@ -319,13 +319,13 @@ export function ModerationClient({
 
         <Link
           href="/#daftar-proyek"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy underline decoration-[#D5D5CD] underline-offset-4 hover:text-field-green-dark"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-xs font-semibold text-navy underline decoration-[#DCE3DF] underline-offset-4 hover:text-field-green-dark"
         >
           <span>Lihat Daftar Proyek</span>
         </Link>
       </div>
 
-      <header className="bg-navy p-4 text-white sm:p-6">
+      <header className="rounded-[28px] bg-[#0B1F3B] p-6 text-white sm:p-7">
         <h1 className="text-2xl font-bold tracking-tight md:text-4xl">
           Moderasi Laporan Warga
         </h1>
@@ -344,7 +344,7 @@ export function ModerationClient({
         <div
           role="region"
           aria-label="Gerbang akses admin moderasi"
-          className="mt-3 flex flex-col justify-between gap-3 rounded-lg border border-[#EAD39C] bg-status-amber-bg p-5 sm:flex-row sm:items-center"
+          className="mt-4 flex flex-col justify-between gap-3 rounded-[24px] border border-[#EAD39C] bg-status-amber-bg p-5 sm:flex-row sm:items-center"
         >
           <div className="flex items-start gap-3">
             <ShieldCheck
@@ -367,19 +367,19 @@ export function ModerationClient({
           <div className="flex shrink-0 flex-wrap items-center gap-2.5">
             <Link
               href="/masuk?next=/admin/moderasi"
-              className="rounded-[8px] bg-navy px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-navy-soft disabled:opacity-60"
+              className="inline-flex min-h-11 items-center rounded-full bg-navy px-5 text-xs font-semibold text-white transition-colors hover:bg-navy-soft disabled:opacity-60"
             >
               Masuk dengan kode petugas
             </Link>
           </div>
         </div>
       ) : (
-        <div className="mt-1 flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface px-3 py-1 text-xs font-semibold text-muted">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[20px] border border-[#E4EAE6] bg-[#F4F7F5] px-4 py-2.5 text-xs font-semibold text-muted">
           <div className="flex flex-wrap items-center gap-2">
             <span>
               Sesi aktif: {user.name} ({user.roleLabel})
             </span>
-            <span className="rounded-[4px] border border-sage-border bg-white px-2 py-0.5 text-[11px] text-navy tabular">
+            <span className="rounded-full border border-[#DCE8DA] bg-white px-3 py-0.5 text-[11px] text-navy tabular">
               Desa Contoh Makmur TA 2026
             </span>
           </div>
@@ -387,7 +387,7 @@ export function ModerationClient({
             type="button"
             disabled={authLoading}
             onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 rounded-[8px] border border-sage-border bg-white px-3 py-1.5 text-xs font-semibold text-navy hover:bg-canvas disabled:opacity-60"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#DCE3DF] bg-white px-4 text-xs font-semibold text-navy hover:bg-[#EBF3EA] disabled:opacity-60"
           >
             <LogOut size={13} />
             <span>{authLoading ? "Keluar..." : "Keluar"}</span>
@@ -395,7 +395,7 @@ export function ModerationClient({
         </div>
       )}
 
-      <div className="mt-3 space-y-3 border-b border-line bg-surface p-3 sm:p-4">
+      <div className="mt-4 space-y-3 rounded-[24px] border border-[#E4EAE6] bg-[#F4F7F5] p-4 sm:p-5">
         <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
           <div className="flex flex-wrap gap-2">
             {(
@@ -415,10 +415,10 @@ export function ModerationClient({
                   type="button"
                   aria-pressed={isActive}
                   onClick={() => setStatusFilter(pill.value)}
-                  className={`rounded-[8px] border px-3.5 py-1.5 text-xs font-semibold tabular transition-colors ${
+                  className={`min-h-11 rounded-full border px-4 text-xs font-semibold tabular transition-colors ${
                     isActive
                       ? "border-[#0B1F3B] bg-[#0B1F3B] text-white"
-                      : "border-[#D5D5CD] bg-white text-[#0B1F3B] hover:bg-[#F4F6F3]"
+                      : "border-[#DCE3DF] bg-white text-[#0B1F3B] hover:bg-[#EBF3EA]"
                   }`}
                 >
                   {pill.label}
@@ -431,7 +431,7 @@ export function ModerationClient({
             <Search
               size={14}
               aria-hidden="true"
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
             />
             <input
               ref={searchInputRef}
@@ -441,7 +441,7 @@ export function ModerationClient({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari catatan warga, kode proyek, atau pelapor..."
-              className="w-full rounded-[8px] border border-[#D5D5CD] bg-canvas py-2 pl-8 pr-8 text-xs text-navy placeholder:text-subtle focus:border-field-green focus:outline-none"
+              className="min-h-11 w-full rounded-full border border-[#DCE3DF] bg-white py-2 pl-9 pr-9 text-xs text-navy placeholder:text-subtle focus:border-field-green focus:outline-none"
             />
             {searchQuery.length > 0 ? (
               <button
@@ -451,7 +451,7 @@ export function ModerationClient({
                   setSearchQuery("");
                   searchInputRef.current?.focus();
                 }}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-[6px] p-1 text-muted hover:bg-white hover:text-navy"
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-muted hover:bg-[#F4F7F5] hover:text-navy"
               >
                 <X size={14} aria-hidden="true" />
               </button>
@@ -459,7 +459,7 @@ export function ModerationClient({
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-[#D5D5CD] pt-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-t border-[#E2E8E4] pt-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-2">
               <label
@@ -468,25 +468,20 @@ export function ModerationClient({
               >
                 Penilaian
               </label>
-              <div className="relative">
-                <select
-                  id="moderation-verdict-filter"
-                  value={verdictFilter}
-                  onChange={(e) =>
-                    setVerdictFilter(e.target.value as VerdictFilter)
-                  }
-                  className="jejak-select max-w-full cursor-pointer appearance-none rounded-[8px] border border-[#D5D5CD] bg-canvas py-1.5 pl-3 pr-9 text-xs font-semibold text-navy"
-                >
-                  <option value="semua">Semua penilaian</option>
-                  <option value="tidak_sesuai">Tidak sesuai</option>
-                  <option value="sesuai">Sesuai</option>
-                </select>
-                <ChevronDown
-                  size={14}
-                  aria-hidden="true"
-                  className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#576271]"
-                />
-              </div>
+              <PillSelect<VerdictFilter>
+                id="moderation-verdict-filter"
+                ariaLabel="Penilaian"
+                value={verdictFilter}
+                options={[
+                  { value: "semua", label: "Semua penilaian" },
+                  { value: "tidak_sesuai", label: "Tidak sesuai" },
+                  { value: "sesuai", label: "Sesuai" },
+                ]}
+                onChange={setVerdictFilter}
+                variant="outline"
+                size="sm"
+                className="w-[180px] max-w-full"
+              />
             </div>
 
             <div className="flex min-w-0 max-w-full items-center gap-2">
@@ -496,28 +491,26 @@ export function ModerationClient({
               >
                 Proyek
               </label>
-              <div className="relative min-w-0 max-w-full flex-1 sm:flex-initial">
-                <select
-                  id="moderation-project-filter"
-                  value={projectFilter}
-                  onChange={(e) => setProjectFilter(e.target.value)}
-                  className="jejak-select w-full max-w-full cursor-pointer appearance-none truncate rounded-[8px] border border-[#D5D5CD] bg-canvas py-1.5 pl-3 pr-9 text-xs font-semibold text-navy sm:max-w-[320px]"
-                >
-                  <option value="semua">
-                    Semua proyek dengan laporan ({projectsWithReports.length})
-                  </option>
-                  {projectsWithReports.map((p) => (
-                    <option key={p.code} value={p.code}>
-                      {p.code} {p.title} ({p.publicVerifications.length})
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown
-                  size={14}
-                  aria-hidden="true"
-                  className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#576271]"
-                />
-              </div>
+              <PillSelect
+                id="moderation-project-filter"
+                ariaLabel="Proyek"
+                value={projectFilter}
+                options={[
+                  {
+                    value: "semua",
+                    label: `Semua proyek dengan laporan (${projectsWithReports.length})`,
+                  },
+                  ...projectsWithReports.map((p) => ({
+                    value: p.code,
+                    label: `${p.code} ${p.title} (${p.publicVerifications.length})`,
+                  })),
+                ]}
+                onChange={setProjectFilter}
+                variant="outline"
+                size="sm"
+                className="min-w-0 flex-1 sm:w-[320px] sm:flex-initial"
+                menuWidthClass="w-[300px] sm:w-[380px] max-w-[90vw]"
+              />
             </div>
           </div>
 
@@ -528,11 +521,11 @@ export function ModerationClient({
       </div>
 
       {filteredEntries.length === 0 ? (
-        <div className="mt-6 rounded-xl border border-[#D5D5CD] bg-white p-8 text-center text-sm text-muted">
+        <div className="mt-6 rounded-[24px] border border-[#E4EAE6] bg-white p-8 text-center text-sm text-muted">
           Tidak ada laporan warga yang sesuai dengan filter saat ini.
         </div>
       ) : (
-        <ul className="divide-y divide-line border-b border-line">
+        <ul className="mt-5 space-y-4">
           {filteredEntries.map((entry) => {
             const v = entry.verification;
             const p = entry.project;
@@ -545,15 +538,15 @@ export function ModerationClient({
             return (
               <li
                 key={v.id}
-                className={`border-l-4 p-4 sm:p-5 ${
+                className={`rounded-[24px] border p-5 sm:p-6 ${
                   isHidden
-                    ? "border-l-status-amber bg-canvas"
-                    : "border-l-transparent bg-white"
+                    ? "border-[#E8C589] bg-[#FFFBF2]"
+                    : "border-[#E4EAE6] bg-white"
                 }`}
               >
                 <div className="grid gap-5 lg:grid-cols-12">
                   <div className="lg:col-span-3">
-                    <div className="relative overflow-hidden rounded-[8px] border border-[#D5D5CD] bg-canvas">
+                    <div className="relative overflow-hidden rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5]">
                       <IllustrationTag src={v.photoUrl} />
                       <img
                         src={v.photoUrl}
@@ -571,7 +564,7 @@ export function ModerationClient({
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
                           href={`/proyek/${p.code}#verifikasi-warga`}
-                          className="text-xs font-bold text-navy underline decoration-line underline-offset-4 hover:text-field-green-dark tabular"
+                          className="text-xs font-bold text-navy underline decoration-[#DCE3DF] underline-offset-4 hover:text-field-green-dark tabular"
                         >
                           {p.code} {p.title}
                         </Link>
@@ -582,7 +575,7 @@ export function ModerationClient({
                         <span className="font-bold text-navy">
                           {v.userLabel}
                         </span>
-                        <span className="rounded-[4px] border border-line bg-canvas px-2 py-0.5 text-muted tabular">
+                        <span className="rounded-full border border-[#E2E8E4] bg-[#F4F7F5] px-2.5 py-0.5 text-muted tabular">
                           Usia akun {v.accountAgeDays} hari
                         </span>
                         <span className="text-muted tabular">
@@ -592,7 +585,7 @@ export function ModerationClient({
 
                       <div className="mt-2.5 flex flex-wrap items-center gap-2">
                         <span
-                          className={`inline-flex rounded-[4px] px-2 py-0.5 text-xs font-semibold ${
+                          className={`inline-flex rounded-full px-3 py-0.5 text-xs font-semibold ${
                             v.verdict === "tidak_sesuai"
                               ? "bg-status-red-bg text-status-red"
                               : "bg-status-green-bg text-status-green"
@@ -604,16 +597,16 @@ export function ModerationClient({
                         </span>
 
                         <span
-                          className={`inline-flex rounded-[4px] px-2 py-0.5 text-xs font-semibold ${
+                          className={`inline-flex rounded-full px-3 py-0.5 text-xs font-semibold ${
                             isHidden
-                              ? "bg-status-slate-bg text-status-slate"
-                              : "bg-sage text-field-green-dark"
+                              ? "border border-[#E8C589] bg-[#FDF3D7] text-[#92540C]"
+                              : "bg-[#EBF3EA] text-field-green-dark"
                           }`}
                         >
                           {isHidden ? "Disembunyikan" : "Terbit"}
                         </span>
 
-                        <span className="rounded-[4px] border border-line bg-canvas px-2 py-0.5 text-xs text-muted tabular">
+                        <span className="rounded-full border border-[#E2E8E4] bg-[#F4F7F5] px-3 py-0.5 text-xs text-muted tabular">
                           {v.distanceM} m,{" "}
                           {v.withinGeofence ? "dalam radius" : "luar radius"}
                         </span>
@@ -633,18 +626,18 @@ export function ModerationClient({
 
                     <div className="pt-1">
                       {v.countedForRedBadge ? (
-                        <span className="inline-flex rounded-[4px] border border-[#F1C1C1] bg-status-red-bg px-2.5 py-1 text-xs font-semibold text-status-red">
+                        <span className="inline-flex rounded-full border border-[#F1C1C1] bg-status-red-bg px-3 py-1 text-xs font-semibold text-status-red">
                           Dihitung untuk status merah
                         </span>
                       ) : (
-                        <span className="inline-flex rounded-[4px] border border-line bg-canvas px-2.5 py-1 text-xs text-muted">
+                        <span className="inline-flex rounded-full border border-[#E2E8E4] bg-[#F4F7F5] px-3 py-1 text-xs text-muted">
                           Tidak dihitung untuk status merah
                         </span>
                       )}
                     </div>
                   </div>
 
-                  <div className="flex flex-col justify-between gap-3 rounded-[8px] border border-[#D5D5CD] bg-canvas p-4 lg:col-span-4">
+                  <div className="flex flex-col justify-between gap-3 rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5] p-4 lg:col-span-4">
                     {!isHidden ? (
                       <div>
                         <p className="text-xs font-bold text-navy">
@@ -672,10 +665,10 @@ export function ModerationClient({
                                   return next;
                                 });
                               }}
-                              className={`rounded-[8px] border px-2.5 py-1 text-[11px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                              className={`min-h-11 rounded-full border px-3.5 text-[11px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                                 reasonValue === preset
                                   ? "border-navy bg-navy text-white"
-                                  : "border-[#D5D5CD] bg-white text-navy hover:bg-sage"
+                                  : "border-[#DCE3DF] bg-white text-navy hover:bg-[#EBF3EA]"
                               }`}
                             >
                               {preset}
@@ -710,10 +703,10 @@ export function ModerationClient({
                             }
                           }}
                           placeholder="Tulis alasan penyembunyian..."
-                          className={`mt-1 w-full rounded-[8px] border bg-white px-3 py-2 text-xs text-navy disabled:cursor-not-allowed disabled:opacity-60 ${
+                          className={`mt-1 min-h-11 w-full rounded-xl border bg-white px-3.5 text-xs text-navy disabled:cursor-not-allowed disabled:opacity-60 ${
                             reasonError
                               ? "border-status-red"
-                              : "border-[#D5D5CD]"
+                              : "border-[#DCE3DF]"
                           }`}
                         />
 
@@ -727,7 +720,7 @@ export function ModerationClient({
                         ) : null}
 
                         {isConfirmingHide && isAdmin ? (
-                          <div className="mt-3 rounded-[8px] border border-[#EAD39C] bg-status-amber-bg p-3">
+                          <div className="mt-3 rounded-[20px] border border-[#EAD39C] bg-status-amber-bg p-3.5">
                             <p className="text-xs font-semibold text-navy">
                               Yakin sembunyikan laporan ini? Hitungan status
                               publik {p.code} akan diperbarui.
@@ -739,7 +732,7 @@ export function ModerationClient({
                                 onClick={() =>
                                   handleModerationChange(entry, "disembunyikan")
                                 }
-                                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-[8px] bg-status-red px-3 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                                className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-status-red px-4 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
                               >
                                 <EyeOff size={13} />
                                 <span>
@@ -752,7 +745,7 @@ export function ModerationClient({
                                 type="button"
                                 disabled={isBusy}
                                 onClick={() => setConfirmHideId(null)}
-                                className="rounded-[8px] border border-[#D5D5CD] bg-white px-3 py-2 text-xs font-semibold text-navy hover:bg-canvas"
+                                className="min-h-11 rounded-full border border-[#DCE3DF] bg-white px-4 text-xs font-semibold text-navy hover:bg-[#F4F7F5]"
                               >
                                 Batal
                               </button>
@@ -763,7 +756,7 @@ export function ModerationClient({
                             type="button"
                             disabled={!isAdmin || isBusy}
                             onClick={() => handleRequestHideConfirmation(v.id)}
-                            className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-[8px] bg-navy px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-navy-soft disabled:cursor-not-allowed disabled:opacity-50"
+                            className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-navy px-5 text-xs font-semibold text-white transition-colors hover:bg-navy-soft disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             <EyeOff size={14} />
                             <span>Sembunyikan</span>
@@ -776,7 +769,7 @@ export function ModerationClient({
                           <p className="text-xs font-bold text-navy">
                             Alasan disembunyikan
                           </p>
-                          <p className="mt-1.5 rounded-[8px] border border-[#D5D5CD] bg-white p-3 text-xs leading-relaxed text-muted">
+                          <p className="mt-1.5 rounded-[16px] border border-[#E6ECE8] bg-white p-3 text-xs leading-relaxed text-muted">
                             {v.moderationReason ||
                               "Disembunyikan oleh admin moderasi"}
                           </p>
@@ -786,7 +779,7 @@ export function ModerationClient({
                           type="button"
                           disabled={!isAdmin || isBusy}
                           onClick={() => handleModerationChange(entry, "terbit")}
-                          className="inline-flex w-full items-center justify-center gap-2 rounded-[8px] border border-sage-border bg-sage px-4 py-2 text-xs font-semibold text-field-green-dark transition-colors hover:bg-[#d2e2cc] disabled:cursor-not-allowed disabled:opacity-50"
+                          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-[#DCE8DA] bg-[#EBF3EA] px-5 text-xs font-semibold text-field-green-dark transition-colors hover:bg-[#DCE8DA] disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <Eye size={14} />
                           <span>
@@ -816,10 +809,10 @@ export function ModerationClient({
             <div
               role={toast.kind === "error" ? "alert" : "status"}
               aria-live="polite"
-              className={`fixed bottom-5 right-5 z-[60] w-[min(92vw,420px)] rounded-xl border p-4 shadow-xl ${
+              className={`fixed bottom-5 right-5 z-[60] w-[min(92vw,420px)] rounded-[24px] border p-4 shadow-xl ${
                 toast.kind === "error"
                   ? "border-[#F1C1C1] bg-status-red-bg text-status-red"
-                  : "border-sage-border bg-white text-navy"
+                  : "border-[#DCE8DA] bg-white text-navy"
               }`}
             >
               {toast.kind === "success" ? (

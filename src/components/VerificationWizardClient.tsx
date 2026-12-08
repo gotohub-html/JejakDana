@@ -516,22 +516,22 @@ export function VerificationWizardClient({
   }, [submittedResult]);
 
   return (
-    <div className="mx-auto w-full max-w-[1040px] px-4 py-4 sm:px-8 sm:py-6">
-      <div>
-        <header className="relative bg-navy px-4 py-5 text-white sm:px-6 sm:py-6">
+    <div className="w-full bg-white py-5 sm:py-8">
+      <div className="mx-auto w-full max-w-[1040px] px-4 sm:px-8">
+        <header className="relative rounded-[28px] bg-[#0B1F3B] px-5 py-6 text-white sm:px-8 sm:py-7">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex flex-wrap items-center gap-2.5">
-                <span className="border border-white/25 px-2 py-1 text-xs font-bold text-white tabular">
+                <span className="rounded-full border border-white/25 px-3 py-1 text-xs font-bold text-white tabular">
                   {project.code}
                 </span>
                 <h1 className="text-2xl font-bold leading-tight tracking-tight md:text-4xl">
                   Verifikasi Lapangan
                 </h1>
               </div>
-              <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-sage">
+              <p className="mt-2 inline-flex items-center gap-1.5 text-sm text-[#DCE8DA]">
                 <MapPin size={14} className="shrink-0" aria-hidden="true" />
-                <span>{project.title} · {project.locationLabel}</span>
+                <span>{project.title}, {project.locationLabel}</span>
               </p>
             </div>
             <StatusBadge badge={currentProjectBadge} />
@@ -539,9 +539,9 @@ export function VerificationWizardClient({
         </header>
 
         {step < 4 && (
-          <nav aria-label="Tahapan verifikasi lapangan" className="border-b border-sage-border bg-sage px-4 py-3 sm:px-6">
-            <p className="mb-2 text-xs font-bold text-navy">Langkah {step} dari {stepItems.length}</p>
-            <ol className="grid grid-cols-3 gap-2">
+          <nav aria-label="Tahapan verifikasi lapangan" className="mt-4 rounded-[24px] border border-[#DCE8DA] bg-[#EBF3EA]/75 px-4 py-4 sm:px-6">
+            <p className="mb-2.5 text-xs font-bold text-navy">Langkah {step} dari {stepItems.length}</p>
+            <ol className="grid grid-cols-3 gap-2.5">
               {stepItems.map((item) => {
                 const isCurrent = step === item.num;
                 const isCompleted = step > item.num;
@@ -557,7 +557,7 @@ export function VerificationWizardClient({
                           }
                           setStep(item.num);
                         }}
-                        className="flex min-h-11 w-full items-center justify-between rounded-lg border border-sage-border bg-sage px-2 text-left sm:px-3.5 text-xs font-semibold text-field-green-dark transition-colors hover:border-[#2F6E38] hover:bg-[#d2e2cc]"
+                        className="flex min-h-11 w-full items-center justify-between rounded-full border border-[#DCE8DA] bg-white px-3 text-left text-xs font-semibold text-field-green-dark transition-colors hover:border-[#2F6E38] hover:bg-[#EBF3EA] sm:px-4"
                       >
                         <span className="tabular">{item.label}</span>
                         <Check size={13} aria-hidden="true" />
@@ -570,10 +570,10 @@ export function VerificationWizardClient({
                   <li
                     key={item.num}
                     aria-current={isCurrent ? "step" : undefined}
-                    className={`flex min-h-11 items-center rounded-lg border px-2 text-xs font-semibold sm:px-3.5 ${
+                    className={`flex min-h-11 items-center rounded-full border px-3 text-xs font-semibold sm:px-4 ${
                       isCurrent
-                        ? "border-navy bg-navy text-white"
-                        : "border-line bg-white text-muted"
+                        ? "border-[#0B1F3B] bg-[#0B1F3B] text-white"
+                        : "border-[#E2E8E4] bg-white text-muted"
                     }`}
                   >
                     <span className="tabular">{item.label}</span>
@@ -584,7 +584,7 @@ export function VerificationWizardClient({
           </nav>
         )}
 
-        <div className="border-b border-line px-2 py-3 sm:px-3">
+        <div className="mt-3 border-b border-[#E6ECE8] px-1 py-3 sm:px-2">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3">
               <nav
@@ -619,7 +619,7 @@ export function VerificationWizardClient({
                 <button
                   type="button"
                   onClick={() => setConfirmExitOpen(true)}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-navy"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-xs font-semibold text-muted hover:text-navy"
                 >
                   <ArrowLeft size={14} aria-hidden="true" />
                   <span>Kembali ke detail proyek</span>
@@ -627,7 +627,7 @@ export function VerificationWizardClient({
               ) : (
                 <Link
                   href={`/proyek/${project.code}`}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-navy"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-xs font-semibold text-muted hover:text-navy"
                 >
                   <ArrowLeft size={14} aria-hidden="true" />
                   <span>Kembali ke detail proyek</span>
@@ -644,7 +644,7 @@ export function VerificationWizardClient({
               </span>
               <Link
                 href={`/masuk?next=/proyek/${project.code}/cek`}
-                className="font-semibold text-field-green-dark underline underline-offset-4 hover:text-navy"
+                className="inline-flex min-h-11 items-center px-1.5 font-semibold text-field-green-dark underline underline-offset-4 hover:text-navy"
               >
                 {user ? "Ganti akun" : "Masuk"}
               </Link>
@@ -654,11 +654,11 @@ export function VerificationWizardClient({
                   type="button"
                   aria-expanded={demoBarOpen}
                   onClick={() => setDemoBarOpen((prev) => !prev)}
-                  className="ml-1 inline-flex items-center gap-1.5 rounded-full border border-[#CEDECA] bg-[#EEF3EC] px-3 py-1 text-[11px] font-semibold text-[#2F6E38] transition-colors hover:bg-[#DFE9DB]"
+                  className="ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#DCE8DA] bg-[#EBF3EA] px-3.5 text-[11px] font-semibold text-[#256B28] transition-colors hover:bg-[#DCE8DA]"
                 >
                   <SlidersHorizontal size={12} aria-hidden="true" />
                   <span>Mode Uji Demo</span>
-                  <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-bold text-navy tabular">
+                  <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-navy tabular">
                     {scenarioTagLabel}
                   </span>
                   {demoBarOpen ? (
@@ -674,22 +674,22 @@ export function VerificationWizardClient({
           {confirmExitOpen ? (
             <div
               role="alert"
-              className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#EAD39C] bg-[#FDF3D7] px-4 py-2.5 text-xs"
+              className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#EAD39C] bg-[#FDF3D7] px-4 py-3 text-xs"
             >
               <p className="font-semibold text-navy">
                 Anda memiliki foto atau catatan yang belum dikirim. Tetap keluar dari halaman cek lapangan?
               </p>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setConfirmExitOpen(false)}
-                  className="rounded-[8px] border border-[#D5D5CD] bg-white px-3 py-1.5 font-semibold text-navy hover:bg-[#F9F9F5]"
+                  className="min-h-11 rounded-full border border-[#DCE3DF] bg-white px-4 font-semibold text-navy hover:bg-[#F4F7F5]"
                 >
                   Lanjutkan cek lapangan
                 </button>
                 <Link
                   href={`/proyek/${project.code}`}
-                  className="rounded-[8px] bg-navy px-3 py-1.5 font-semibold text-white hover:bg-navy-soft"
+                  className="inline-flex min-h-11 items-center rounded-full bg-navy px-4 font-semibold text-white hover:bg-navy-soft"
                 >
                   Ya, kembali ke detail proyek
                 </Link>
@@ -698,7 +698,7 @@ export function VerificationWizardClient({
           ) : null}
 
           {demoBarOpen && step < 4 ? (
-            <div className="mt-3 rounded-[8px] border border-[#D5D5CD] bg-canvas p-3.5">
+            <div className="mt-3 rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs font-bold text-navy">
                   Simulasi Skenario Lapangan (Mode Uji Demo)
@@ -707,7 +707,7 @@ export function VerificationWizardClient({
                   type="button"
                   disabled={geoLoading}
                   onClick={handleRequestRealGps}
-                  className="inline-flex items-center gap-1.5 rounded-[8px] border border-[#D5D5CD] bg-white px-2.5 py-1 text-[11px] font-semibold text-navy hover:bg-[#EAEAE3] disabled:opacity-60"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#DCE3DF] bg-white px-3.5 text-[11px] font-semibold text-navy hover:bg-[#EBF3EA] disabled:opacity-60"
                 >
                   <LocateFixed size={12} aria-hidden="true" />
                   <span>
@@ -725,10 +725,10 @@ export function VerificationWizardClient({
                       key={opt.id}
                       type="button"
                       onClick={() => handleSelectScenario(opt.id)}
-                      className={`rounded-[8px] border px-3 py-1.5 text-xs font-semibold transition-colors tabular ${
+                      className={`min-h-11 rounded-full border px-4 text-xs font-semibold transition-colors tabular ${
                         active
                           ? "border-navy bg-navy text-white"
-                          : "border-[#D5D5CD] bg-white text-navy hover:border-navy"
+                          : "border-[#DCE3DF] bg-white text-navy hover:border-navy"
                       }`}
                     >
                       {opt.label}
@@ -747,7 +747,7 @@ export function VerificationWizardClient({
         </div>
 
         {user === null && step < 4 ? (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#EAD39C] bg-[#FDF3D7] px-4 py-3 text-xs text-navy">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#EAD39C] bg-[#FDF3D7] px-4 py-3.5 text-xs text-navy">
             <div className="flex items-start gap-2.5">
               <LogIn
                 size={16}
@@ -770,7 +770,7 @@ export function VerificationWizardClient({
                 type="button"
                 disabled={quickLoginLoading}
                 onClick={handleQuickLoginWarga}
-                className="rounded-[8px] bg-navy inline-flex min-h-10 items-center px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-navy-soft disabled:opacity-60"
+                className="inline-flex min-h-11 items-center rounded-full bg-navy px-4 text-xs font-semibold text-white transition-colors hover:bg-navy-soft disabled:opacity-60"
               >
                 {quickLoginLoading
                   ? "Memproses..."
@@ -778,7 +778,7 @@ export function VerificationWizardClient({
               </button>
               <Link
                 href={`/masuk?next=/proyek/${project.code}/cek`}
-                className="rounded-[8px] border border-[#D5D5CD] bg-white px-3 py-1.5 text-xs font-semibold text-navy hover:bg-[#F9F9F5]"
+                className="inline-flex min-h-11 items-center rounded-full border border-[#DCE3DF] bg-white px-4 text-xs font-semibold text-navy hover:bg-[#F4F7F5]"
               >
                 Halaman Masuk
               </Link>
@@ -805,8 +805,8 @@ export function VerificationWizardClient({
         ) : null}
 
         {step === 2 ? (
-          <section className="mt-5 rounded-xl border border-[#D5D5CD] bg-white p-5 md:p-6">
-            <div className="flex flex-col gap-3 border-b border-[#D5D5CD] pb-4 sm:flex-row sm:items-center sm:justify-between">
+          <section className="mt-5 rounded-[28px] border border-[#E4EAE6] bg-white p-5 shadow-[0_14px_40px_rgba(11,31,59,0.05)] sm:p-8">
+            <div className="flex flex-col gap-3 border-b border-[#E6ECE8] pb-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <h2 className="text-xl font-bold tracking-tight text-navy">
                   Ambil foto lapangan langsung
@@ -815,12 +815,12 @@ export function VerificationWizardClient({
                   Foto diambil langsung di lokasi (tanpa unggah galeri) untuk menjaga keaslian waktu dan koordinat. Hindari memotret wajah orang.
                 </p>
               </div>
-              <span className="shrink-0 self-start whitespace-nowrap rounded-[8px] border border-[#D5D5CD] bg-canvas px-3 py-1.5 text-xs font-semibold text-navy tabular sm:self-auto">
+              <span className="shrink-0 self-start whitespace-nowrap rounded-full border border-[#E6ECE8] bg-[#F4F7F5] px-4 py-2 text-xs font-semibold text-navy tabular sm:self-auto">
                 Jarak tercatat {activeGeo.distanceM} m
               </span>
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sage-border bg-sage px-4 py-3.5">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#DCE8DA] bg-[#EBF3EA] px-4 py-3.5">
               <div className="flex items-start gap-2.5">
                 <EyeOff
                   size={18}
@@ -841,7 +841,7 @@ export function VerificationWizardClient({
                 role="switch"
                 aria-checked={faceBlurEnabled}
                 onClick={() => setFaceBlurEnabled((prev) => !prev)}
-                className="inline-flex shrink-0 cursor-pointer items-center gap-2.5 rounded-[8px] border border-[#CEDECA] bg-white px-3 py-1.5 text-xs font-bold text-navy transition-colors hover:border-[#4E9A47]"
+                className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2.5 rounded-full border border-[#DCE8DA] bg-white px-3.5 text-xs font-bold text-navy transition-colors hover:border-[#4E9A47]"
               >
                 <span
                   aria-hidden="true"
@@ -862,7 +862,7 @@ export function VerificationWizardClient({
             </div>
 
             {isCameraUnavailable && !detailPhoto ? (
-              <div className="mt-5 rounded-xl border border-[#EAD39C] bg-status-amber-bg p-5">
+              <div className="mt-5 rounded-[20px] border border-[#EAD39C] bg-status-amber-bg p-5">
                 <div className="flex items-start gap-3">
                   <FileWarning
                     size={20}
@@ -884,7 +884,7 @@ export function VerificationWizardClient({
                       <button
                         type="button"
                         onClick={handleStartWebcam}
-                        className="inline-flex items-center gap-1.5 rounded-[8px] border border-[#D5D5CD] bg-white px-4 py-2.5 text-xs font-semibold text-navy hover:bg-canvas"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#DCE3DF] bg-white px-4 text-xs font-semibold text-navy hover:bg-[#F4F7F5]"
                       >
                         <RefreshCw size={14} aria-hidden="true" />
                         <span>Coba buka kamera lagi</span>
@@ -898,7 +898,7 @@ export function VerificationWizardClient({
                             setScenario("normal");
                           }
                         }}
-                        className="rounded-[8px] bg-navy px-4 py-2.5 text-xs font-semibold text-white hover:bg-navy-soft"
+                        className="min-h-11 rounded-full bg-navy px-4 text-xs font-semibold text-white hover:bg-navy-soft"
                       >
                         Gunakan Foto Simulasi Demo
                       </button>
@@ -912,10 +912,10 @@ export function VerificationWizardClient({
             {capturedPhoto ? (
               <div className="mt-5 grid gap-3 sm:grid-cols-2">
                 {[
-                  { label: "Foto 1 · gambaran luas", photo: capturedPhoto },
-                  { label: "Foto 2 · detail pekerjaan", photo: detailPhoto },
+                  { label: "Foto 1, gambaran luas", photo: capturedPhoto },
+                  { label: "Foto 2, detail pekerjaan", photo: detailPhoto },
                 ].map((slot) => (
-                  <figure key={slot.label} className="overflow-hidden rounded-lg border border-[#D5D5CD] bg-canvas">
+                  <figure key={slot.label} className="overflow-hidden rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5]">
                     {slot.photo ? (
                       <img
                         src={slot.photo.dataUrl}
@@ -927,7 +927,7 @@ export function VerificationWizardClient({
                         Belum diambil
                       </div>
                     )}
-                    <figcaption className="border-t border-[#D5D5CD] bg-white px-3 py-2 text-xs font-semibold text-navy">
+                    <figcaption className="border-t border-[#E6ECE8] bg-white px-3.5 py-2.5 text-xs font-semibold text-navy">
                       {slot.label}
                     </figcaption>
                   </figure>
@@ -943,7 +943,7 @@ export function VerificationWizardClient({
                     : "Foto 1 dari 2: ambil gambaran luas lokasi proyek. Foto papan proyek saja tidak dihitung sebagai bukti."}
                 </p>
                 {cameraActive ? (
-                  <div className="overflow-hidden rounded-xl border border-[#D5D5CD] bg-navy">
+                  <div className="overflow-hidden rounded-[20px] border border-[#E6ECE8] bg-navy">
                     <video
                       ref={videoRef}
                       playsInline
@@ -955,7 +955,7 @@ export function VerificationWizardClient({
                       <button
                         type="button"
                         onClick={stopWebcamStream}
-                        className="rounded-[8px] border border-[#2D4566] px-4 py-2 text-xs font-semibold text-white hover:bg-navy-soft"
+                        className="min-h-11 rounded-full border border-[#2D4566] px-4 text-xs font-semibold text-white hover:bg-navy-soft"
                       >
                         Tutup kamera
                       </button>
@@ -963,7 +963,7 @@ export function VerificationWizardClient({
                         type="button"
                         disabled={capturing}
                         onClick={handleCaptureFromWebcam}
-                        className="inline-flex items-center gap-2 rounded-[8px] bg-field-green-dark px-5 py-2.5 text-sm font-semibold text-white hover:bg-navy disabled:opacity-60"
+                        className="inline-flex min-h-11 items-center gap-2 rounded-full bg-field-green-dark px-5 text-sm font-semibold text-white hover:bg-navy disabled:opacity-60"
                       >
                         <Camera size={16} aria-hidden="true" />
                         <span>
@@ -975,7 +975,7 @@ export function VerificationWizardClient({
                     </div>
                   </div>
                 ) : (
-                  <div className="rounded-xl border border-dashed border-[#D5D5CD] bg-canvas p-6 text-center">
+                  <div className="rounded-[20px] border border-dashed border-[#DCE3DF] bg-[#F4F7F5] p-6 text-center">
                     <Camera
                       size={28}
                       className="mx-auto text-navy"
@@ -992,7 +992,7 @@ export function VerificationWizardClient({
                         type="button"
                         disabled={capturing}
                         onClick={handleStartWebcam}
-                        className="inline-flex items-center gap-2 rounded-[8px] bg-navy px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-navy-soft disabled:opacity-60"
+                        className="inline-flex min-h-11 items-center gap-2 rounded-full bg-navy px-5 text-sm font-semibold text-white transition-colors hover:bg-navy-soft disabled:opacity-60"
                       >
                         <Camera size={16} aria-hidden="true" />
                         <span>Buka Kamera Perangkat</span>
@@ -1002,7 +1002,7 @@ export function VerificationWizardClient({
                         type="button"
                         disabled={capturing}
                         onClick={handleCaptureDemoPhoto}
-                        className="inline-flex items-center gap-2 rounded-[8px] border border-[#CEDECA] bg-[#EEF3EC] px-5 py-2.5 text-sm font-semibold text-[#2F6E38] transition-colors hover:bg-[#DFE9DB] disabled:opacity-60"
+                        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#DCE8DA] bg-[#EBF3EA] px-5 text-sm font-semibold text-[#256B28] transition-colors hover:bg-[#DCE8DA] disabled:opacity-60"
                       >
                         <span>
                           {capturing
@@ -1019,13 +1019,13 @@ export function VerificationWizardClient({
 
             {capturedPhoto && detailPhoto ? (
               <div className="mt-5 space-y-4">
-                <div className="overflow-hidden rounded-xl border border-[#D5D5CD] bg-canvas">
-                  <div className="border-t border-[#D5D5CD] bg-white px-4 py-3">
+                <div className="overflow-hidden rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5]">
+                  <div className="px-4 py-3">
                     <button
                       type="button"
                       aria-expanded={showTechMeta}
                       onClick={() => setShowTechMeta((prev) => !prev)}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy hover:text-field-green-dark"
+                      className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-navy hover:text-field-green-dark"
                     >
                       {showTechMeta ? (
                         <ChevronUp size={14} aria-hidden="true" />
@@ -1036,7 +1036,7 @@ export function VerificationWizardClient({
                     </button>
 
                     {showTechMeta ? (
-                      <div className="mt-3 grid grid-cols-1 gap-3 border-t border-[#D5D5CD] pt-3 text-xs sm:grid-cols-3">
+                      <div className="mt-3 grid grid-cols-1 gap-3 border-t border-[#E2E8E4] pt-3 text-xs sm:grid-cols-3">
                         <div>
                           <p className="text-muted">Ukuran kompresi JPEG</p>
                           <p className="mt-0.5 text-sm font-bold text-navy tabular">
@@ -1072,7 +1072,7 @@ export function VerificationWizardClient({
                       setCapturedPhoto(null);
                       setDetailPhoto(null);
                     }}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-[8px] border border-[#D5D5CD] bg-white px-4 text-sm font-semibold text-navy hover:bg-canvas"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#DCE3DF] bg-white px-5 text-sm font-semibold text-navy hover:bg-[#F4F7F5]"
                   >
                     <RefreshCw size={14} aria-hidden="true" />
                     <span>Ulangi kedua foto</span>
@@ -1080,7 +1080,7 @@ export function VerificationWizardClient({
                   <button
                     type="button"
                     onClick={() => setStep(3)}
-                    className="rounded-[8px] bg-field-green-dark px-5 py-3 text-sm font-semibold text-white hover:bg-navy"
+                    className="min-h-11 rounded-full bg-field-green-dark px-6 text-sm font-semibold text-white transition-colors hover:bg-navy"
                   >
                     Lanjut ke penilaian
                   </button>
@@ -1088,14 +1088,14 @@ export function VerificationWizardClient({
               </div>
             ) : null}
 
-            <div className="mt-6 flex items-center justify-between border-t border-[#D5D5CD] pt-4">
+            <div className="mt-6 flex items-center justify-between border-t border-[#E6ECE8] pt-4">
               <button
                 type="button"
                 onClick={() => {
                   stopWebcamStream();
                   setStep(1);
                 }}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-navy"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-muted hover:text-navy"
               >
                 <ArrowLeft size={14} aria-hidden="true" />
                 <span>Kembali ke cek lokasi</span>
@@ -1107,9 +1107,9 @@ export function VerificationWizardClient({
         {step === 3 ? (
           <form
             onSubmit={handleSubmitVerification}
-            className="mt-5 rounded-xl border border-[#D5D5CD] bg-white p-5 md:p-6"
+            className="mt-5 rounded-[28px] border border-[#E4EAE6] bg-white p-5 shadow-[0_14px_40px_rgba(11,31,59,0.05)] sm:p-8"
           >
-            <div className="border-b border-[#D5D5CD] pb-4">
+            <div className="border-b border-[#E6ECE8] pb-4">
               <h2 className="text-xl font-bold tracking-tight text-navy">
                 Penilaian kondisi lapangan
               </h2>
@@ -1128,10 +1128,10 @@ export function VerificationWizardClient({
                   return (
                     <label
                       key={option.value}
-                      className={`cursor-pointer rounded-xl border p-4 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-navy ${
+                      className={`cursor-pointer rounded-[20px] border p-4 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-navy ${
                         selected
-                          ? "border-navy bg-sage"
-                          : "border-[#D5D5CD] bg-canvas hover:border-navy"
+                          ? "border-navy bg-[#EBF3EA]"
+                          : "border-[#E6ECE8] bg-[#F4F7F5] hover:border-navy"
                       }`}
                     >
                       <input
@@ -1165,10 +1165,10 @@ export function VerificationWizardClient({
                 ].map((option) => (
                   <label
                     key={option.label}
-                    className={`inline-flex min-h-11 cursor-pointer items-center rounded-lg border px-4 text-sm font-semibold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-navy ${
+                    className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border px-5 text-sm font-semibold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-navy ${
                       signPresent === option.value
-                        ? "border-navy bg-sage text-navy"
-                        : "border-[#D5D5CD] bg-canvas text-navy hover:border-navy"
+                        ? "border-navy bg-[#EBF3EA] text-navy"
+                        : "border-[#E6ECE8] bg-[#F4F7F5] text-navy hover:border-navy"
                     }`}
                   >
                     <input
@@ -1197,7 +1197,7 @@ export function VerificationWizardClient({
                 inputMode="decimal"
                 value={observedVolume}
                 onChange={(e) => setObservedVolume(e.target.value.replace(/[^0-9.,]/g, ""))}
-                className="mt-2 min-h-11 w-40 rounded-lg border border-[#D5D5CD] bg-white px-3 text-sm text-navy tabular"
+                className="mt-2 min-h-11 w-40 rounded-xl border border-[#DCE3DF] bg-[#F4F7F5] px-3.5 text-sm text-navy tabular"
               />
             </div>
 
@@ -1207,10 +1207,10 @@ export function VerificationWizardClient({
               </legend>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <label
-                  className={`cursor-pointer rounded-xl border p-4 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-navy ${
+                  className={`cursor-pointer rounded-[20px] border p-4 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-navy ${
                     verdict === "sesuai"
-                      ? "border-field-green bg-sage"
-                      : "border-[#D5D5CD] bg-canvas hover:border-navy"
+                      ? "border-field-green bg-[#EBF3EA]"
+                      : "border-[#E6ECE8] bg-[#F4F7F5] hover:border-navy"
                   }`}
                 >
                   <input
@@ -1233,10 +1233,10 @@ export function VerificationWizardClient({
                 </label>
 
                 <label
-                  className={`cursor-pointer rounded-xl border p-4 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-navy ${
+                  className={`cursor-pointer rounded-[20px] border p-4 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-navy ${
                     verdict === "tidak_sesuai"
                       ? "border-status-red bg-status-red-bg"
-                      : "border-[#D5D5CD] bg-canvas hover:border-navy"
+                      : "border-[#E6ECE8] bg-[#F4F7F5] hover:border-navy"
                   }`}
                 >
                   <input
@@ -1268,10 +1268,10 @@ export function VerificationWizardClient({
                     return (
                       <label
                         key={option.value}
-                        className={`flex cursor-pointer items-center gap-3 rounded-[8px] border px-4 py-3 text-sm font-medium transition-colors ${
+                        className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-[20px] border px-4 py-3 text-sm font-medium transition-colors ${
                           selected
-                            ? "border-navy bg-sage font-semibold text-navy"
-                            : "border-[#D5D5CD] bg-canvas text-navy hover:border-navy"
+                            ? "border-navy bg-[#EBF3EA] font-semibold text-navy"
+                            : "border-[#E6ECE8] bg-[#F4F7F5] text-navy hover:border-navy"
                         }`}
                       >
                         <input
@@ -1293,7 +1293,7 @@ export function VerificationWizardClient({
             {contradictionMessage ? (
               <div
                 role="alert"
-                className="mt-6 rounded-xl border border-[#F1C1C1] bg-status-red-bg p-4"
+                className="mt-6 rounded-[20px] border border-[#F1C1C1] bg-status-red-bg p-4"
               >
                 <div className="flex items-start gap-2.5">
                   <AlertTriangle
@@ -1332,14 +1332,14 @@ export function VerificationWizardClient({
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="Contoh: Panjang jalan yang baru dicor sekitar 180 m, bagian ujung timur masih tanah."
-                className="mt-2 w-full rounded-[8px] border border-[#D5D5CD] bg-canvas px-3.5 py-2.5 text-sm text-navy placeholder:text-subtle focus:border-field-green focus:outline-none"
+                className="mt-2 w-full rounded-[20px] border border-[#DCE3DF] bg-[#F4F7F5] px-4 py-3 text-sm text-navy placeholder:text-subtle focus:border-field-green focus:outline-none"
               />
             </div>
 
             {rateLimitState.active ? (
               <div
                 role="alert"
-                className="mt-6 rounded-xl border border-[#EAD39C] bg-status-amber-bg p-5"
+                className="mt-6 rounded-[20px] border border-[#EAD39C] bg-status-amber-bg p-5"
               >
                 <h3 className="text-base font-bold text-status-amber">
                   Batas pengiriman sementara tercapai
@@ -1358,14 +1358,14 @@ export function VerificationWizardClient({
                   <button
                     type="button"
                     onClick={() => handleSelectScenario("normal")}
-                    className="rounded-[8px] bg-navy px-4 py-2 text-xs font-semibold text-white hover:bg-navy-soft"
+                    className="min-h-11 rounded-full bg-navy px-4 text-xs font-semibold text-white hover:bg-navy-soft"
                   >
                     Matikan simulasi batas dan uji kirim ulang
                   </button>
                   ) : null}
                   <Link
                     href={`/proyek/${project.code}`}
-                    className="rounded-[8px] border border-[#D5D5CD] bg-white px-4 py-2 text-xs font-semibold text-navy hover:bg-canvas"
+                    className="inline-flex min-h-11 items-center rounded-full border border-[#DCE3DF] bg-white px-4 text-xs font-semibold text-navy hover:bg-[#F4F7F5]"
                   >
                     Kembali ke halaman proyek
                   </Link>
@@ -1376,17 +1376,17 @@ export function VerificationWizardClient({
             {submitError ? (
               <div
                 role="alert"
-                className="mt-5 rounded-[8px] border border-[#F1C1C1] bg-status-red-bg px-4 py-3 text-sm font-medium text-status-red"
+                className="mt-5 rounded-[20px] border border-[#F1C1C1] bg-status-red-bg px-4 py-3 text-sm font-medium text-status-red"
               >
                 {submitError}
               </div>
             ) : null}
 
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#D5D5CD] pt-5">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#E6ECE8] pt-5">
               <button
                 type="button"
                 onClick={() => setStep(2)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-navy"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-muted hover:text-navy"
               >
                 <ArrowLeft size={14} aria-hidden="true" />
                 <span>Kembali ke foto lapangan</span>
@@ -1405,7 +1405,7 @@ export function VerificationWizardClient({
                     !isStep3SelectionComplete ||
                     contradictionMessage !== null
                   }
-                  className="rounded-[8px] bg-field-green-dark px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-navy disabled:cursor-not-allowed disabled:opacity-60"
+                  className="min-h-11 rounded-full bg-field-green-dark px-6 text-sm font-semibold text-white transition-colors hover:bg-navy disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {submitting
                     ? "Mengirim laporan..."

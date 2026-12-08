@@ -68,8 +68,8 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
 
   return (
       <section className="mt-6">
-        <div className="rounded-xl border border-[#D5D5CD] bg-white p-5 md:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#D5D5CD] pb-4">
+        <div className="rounded-[24px] border border-[#E4EAE6] bg-white p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E6ECE8] pb-4">
             <div>
               <p className="text-xs font-semibold text-muted tabular">
                 {project.code}, {project.locationLabel}
@@ -81,7 +81,7 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
             <StatusBadge badge={project.badge} />
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[#D5D5CD] bg-canvas px-4 py-3 text-xs text-muted tabular">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5] px-4 py-3 text-xs text-muted tabular">
             <span>
               {project.validMismatchCount} dari{" "}
               {project.totalPublishedVerifications} verifikasi warga
@@ -89,7 +89,7 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
             </span>
             <Link
               href={`/proyek/${project.code}`}
-              className="font-semibold text-field-green-dark underline decoration-sage-border underline-offset-4 hover:text-navy"
+              className="font-semibold text-field-green-dark underline decoration-[#DCE8DA] underline-offset-4 hover:text-navy"
             >
               Lihat di halaman publik {project.code}
             </Link>
@@ -105,7 +105,7 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
             </h3>
 
             {sortedResponsesChronological.length === 0 ? (
-              <p className="mt-3 rounded-[8px] border border-[#D5D5CD] bg-canvas p-4 text-xs text-muted">
+              <p className="mt-3 rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5] p-4 text-xs text-muted">
                 Belum ada hak jawab resmi untuk proyek ini. Tulis klarifikasi
                 jadwal, kendala material, atau rencana tindak lanjut di bawah.
               </p>
@@ -114,7 +114,7 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
                 {sortedResponsesChronological.map((resp) => (
                   <li
                     key={resp.id}
-                    className="rounded-[8px] border border-[#D5D5CD] bg-canvas p-4"
+                    className="rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5] p-4"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <span className="font-bold text-navy">
@@ -135,7 +135,7 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
 
           <form
             onSubmit={handleSubmitOfficialResponse}
-            className="mt-6 border-t border-[#D5D5CD] pt-5"
+            className="mt-6 border-t border-[#E6ECE8] pt-5"
           >
             <label
               htmlFor="hak-jawab-textarea"
@@ -152,7 +152,7 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
               value={responseMessage}
               onChange={(e) => setResponseMessage(e.target.value)}
               placeholder="Contoh: Pengiriman material tahap kedua dijadwalkan ulang pada pekan pertama Desember karena penyesuaian akses truk ke Dusun Krajan."
-              className="mt-2 w-full rounded-[8px] border border-[#D5D5CD] bg-canvas px-3 py-2.5 text-sm text-navy disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-2 w-full rounded-xl border border-[#DCE3DF] bg-[#F4F7F5] px-3.5 py-2.5 text-sm text-navy disabled:cursor-not-allowed disabled:opacity-60"
             />
             <div className="mt-1.5 flex items-center justify-between text-xs text-muted tabular">
               <span>Minimal 15 karakter</span>
@@ -160,24 +160,24 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
             </div>
 
             {!isOfficialRole ? (
-              <p className="mt-3 rounded-[8px] border border-[#EAD39C] bg-status-amber-bg px-3 py-2 text-xs text-status-amber">
+              <p className="mt-3 rounded-[20px] border border-[#EAD39C] bg-status-amber-bg px-4 py-2.5 text-xs text-status-amber">
                 Aktifkan sesi Perangkat Desa pada panel di atas untuk
                 menerbitkan hak jawab resmi.
               </p>
             ) : null}
 
             {responseError ? (
-              <p className="mt-3 rounded-[8px] border border-[#F1C1C1] bg-status-red-bg px-3 py-2 text-xs text-status-red">
+              <p className="mt-3 rounded-[20px] border border-[#F1C1C1] bg-status-red-bg px-4 py-2.5 text-xs text-status-red">
                 {responseError}
               </p>
             ) : null}
 
             {responseNotice ? (
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-sage-border bg-sage px-3.5 py-2.5 text-xs font-semibold text-field-green-dark">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[20px] border border-[#DCE8DA] bg-[#EBF3EA] px-4 py-2.5 text-xs font-semibold text-field-green-dark">
                 <span>{responseNotice}</span>
                 <Link
                   href={`/proyek/${project.code}`}
-                  className="underline decoration-sage-border underline-offset-4 hover:text-navy"
+                  className="underline decoration-[#DCE8DA] underline-offset-4 hover:text-navy"
                 >
                   Lihat di halaman publik
                 </Link>
@@ -192,7 +192,7 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
                   responseLoading ||
                   responseMessage.trim().length < 15
                 }
-                className="rounded-[8px] bg-navy px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-navy-soft disabled:cursor-not-allowed disabled:opacity-50"
+                className="min-h-11 rounded-full bg-navy px-6 text-sm font-semibold text-white transition-colors hover:bg-navy-soft disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {responseLoading
                   ? "Menerbitkan..."

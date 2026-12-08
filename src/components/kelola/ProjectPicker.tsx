@@ -73,7 +73,7 @@ export function ProjectPicker({ projects, selectedCode, onSelect }: ProjectPicke
         aria-expanded={pickerOpen}
         aria-haspopup="listbox"
         onClick={() => setPickerOpen((prev) => !prev)}
-        className="inline-flex items-center gap-2 rounded-[8px] border border-[#D5D5CD] bg-canvas min-h-11 px-3.5 py-2 text-xs font-semibold text-navy transition-colors hover:border-navy hover:bg-white"
+        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#DCE3DF] bg-white px-4 text-xs font-semibold text-navy transition-colors hover:border-navy hover:bg-[#F4F7F5]"
       >
         <span>Ganti proyek ({projects.length})</span>
         <ChevronDown
@@ -85,12 +85,12 @@ export function ProjectPicker({ projects, selectedCode, onSelect }: ProjectPicke
       </button>
 
       {pickerOpen ? (
-        <div className="absolute left-0 z-40 mt-2 w-[min(calc(100vw-2.5rem),420px)] rounded-xl border border-[#D5D5CD] bg-white p-3 shadow-lg lg:left-auto lg:right-0">
+        <div className="absolute left-0 z-40 mt-2 w-[min(calc(100vw-2.5rem),420px)] rounded-[24px] border border-[#E4EAE6] bg-white p-3.5 shadow-xl lg:left-auto lg:right-0">
           <div className="relative">
             <Search
               size={14}
               aria-hidden="true"
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
             />
             <input
               ref={pickerSearchRef}
@@ -100,7 +100,7 @@ export function ProjectPicker({ projects, selectedCode, onSelect }: ProjectPicke
               value={pickerQuery}
               onChange={(e) => setPickerQuery(e.target.value)}
               placeholder="Cari kode, nama proyek, atau lokasi..."
-              className="w-full rounded-[8px] border border-[#D5D5CD] bg-canvas py-2 pl-8 pr-8 text-xs text-navy placeholder:text-subtle focus:border-field-green focus:outline-none"
+              className="min-h-11 w-full rounded-full border border-[#DCE3DF] bg-[#F4F7F5] py-2 pl-9 pr-9 text-xs text-navy placeholder:text-subtle focus:border-field-green focus:bg-white focus:outline-none"
             />
             {pickerQuery.length > 0 ? (
               <button
@@ -110,21 +110,21 @@ export function ProjectPicker({ projects, selectedCode, onSelect }: ProjectPicke
                   setPickerQuery("");
                   pickerSearchRef.current?.focus();
                 }}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-[6px] p-1 text-muted hover:bg-white hover:text-navy"
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-muted hover:bg-white hover:text-navy"
               >
                 <X size={14} aria-hidden="true" />
               </button>
             ) : null}
           </div>
 
-          <p className="mt-2 text-[11px] text-muted">
+          <p className="mt-2 px-1 text-[11px] text-muted">
             Diurutkan dari proyek prioritas (merah, belum ada bukti, perlu dicek, hingga terverifikasi).
           </p>
 
           <ul
             role="listbox"
             aria-label="Daftar proyek desa"
-            className="mt-2 max-h-80 divide-y divide-[#D5D5CD] overflow-y-auto rounded-[8px] border border-[#D5D5CD] bg-canvas"
+            className="mt-2 max-h-80 divide-y divide-[#E6ECE8] overflow-y-auto rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5]"
           >
             {filteredPickerProjects.length === 0 ? (
               <li className="p-4 text-center text-xs text-muted">
@@ -141,10 +141,10 @@ export function ProjectPicker({ projects, selectedCode, onSelect }: ProjectPicke
                       role="option"
                       aria-selected={isSelected}
                       onClick={() => handlePick(project.code)}
-                      className={`w-full p-3 text-left transition-colors ${
+                      className={`w-full p-3.5 text-left transition-colors ${
                         isSelected
-                          ? "bg-sage"
-                          : "bg-white hover:bg-canvas"
+                          ? "bg-[#EBF3EA]"
+                          : "bg-white hover:bg-[#F4F7F5]"
                       }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
