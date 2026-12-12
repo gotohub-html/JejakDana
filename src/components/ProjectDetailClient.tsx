@@ -1,6 +1,8 @@
 "use client";
 
 import { IllustrationTag } from "@/components/IllustrationTag";
+import { peerLabels, volumeText } from "@/lib/work-progress";
+import type { PeerVerdict } from "@/lib/types";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -44,6 +46,8 @@ export interface TimelineFrameItem {
 export interface CitizenVerificationDisplayItem {
   readonly verification: PublicCitizenVerification;
   readonly countLabel: string;
+  readonly current: boolean;
+  readonly counts?: Record<PeerVerdict, number>;
 }
 
 export interface LightboxPhotoItem {
@@ -608,6 +612,7 @@ export function ProjectPhotoGallery({
               <div className="relative h-20 w-full overflow-hidden rounded-xl bg-canvas sm:h-[108px]">
                 <IllustrationTag src={frame.photoUrl} position="bottom-left" />
                 <img
+                  loading="lazy"
                   src={frame.photoUrl}
                   alt={
                     isIllustration
@@ -660,14 +665,27 @@ export function ProjectPhotoGallery({
 }
 
 export function CitizenVerificationList({
-  projectCode,
+  projectCode, canVerify, unit,
   items,
 }: {
   readonly projectCode: string;
+  readonly canVerify: boolean;
+  readonly unit: string | null;
   readonly items: readonly CitizenVerificationDisplayItem[];
 }) {
   const [filter, setFilter] = useState<VerificationFilter>("semua");
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    function showLinkedReport() {
+      const id = window.location.hash.slice(1);
+      if (!id.startsWith("temuan-") || !items.some(item => "temuan-" + item.verification.id === id)) return;
+      setFilter("semua");
+      requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "start" }));
+    }
+    window.addEventListener("hashchange", showLinkedReport);
+    return () => window.removeEventListener("hashchange", showLinkedReport);
+  }, [items]);
 
   const mismatchCount = useMemo(
     () => items.filter((item) => item.verification.verdict === "tidak_sesuai").length,
@@ -710,12 +728,12 @@ export function CitizenVerificationList({
         <p className="mt-1 text-xs text-muted">
           Jika berada di sekitar lokasi proyek, kirimkan foto kondisi lapangan langsung lewat kamera.
         </p>
-        <Link
+        {canVerify && <Link
           href={`/proyek/${projectCode}/cek`}
           className="mt-4 inline-flex min-h-11 items-center rounded-full bg-navy px-5 text-xs font-semibold text-white hover:bg-navy-soft"
         >
           Kirim penilaian pertama
-        </Link>
+        </Link>}
       </div>
     );
   }
@@ -775,19 +793,22 @@ export function CitizenVerificationList({
         </div>
       ) : (
         <div className="mt-4 divide-y divide-line rounded-[24px] px-5 jejak-glass-card">
-          {filteredItems.map(({ verification: v, countLabel }, index) => (
+          {filteredItems.map(({ verification: v, countLabel, current, counts }, index) => (
             <article
               key={v.id}
-              className="flex flex-col gap-4 py-4 sm:flex-row sm:items-start sm:justify-between"
+              id={"temuan-" + v.id}
+              className="scroll-mt-36 py-5 target:bg-sage"
             >
-              <div className="flex items-start gap-3.5">
+              <div className="grid min-w-0 grid-cols-[auto_1fr] items-start gap-x-3.5 gap-y-2">
                 <button
                   type="button"
                   onClick={() => setLightboxIndex(index)}
                   aria-label={`Perbesar foto penilaian ${v.userLabel}`}
                   className="group relative h-16 w-20 shrink-0 cursor-zoom-in overflow-hidden rounded-xl border border-line bg-surface transition-colors hover:border-field-green"
                 >
-                  <IllustrationTag src={v.photoUrl} position="bottom-left" />
+                  {isIllustrationPhoto(v.photoUrl) && (
+                    <span className="absolute inset-x-0 bottom-0 bg-navy/90 py-1 text-xs font-semibold text-white">Ilustrasi</span>
+                  )}
                   <img
                     src={v.photoUrl}
                     alt={
@@ -799,60 +820,82 @@ export function CitizenVerificationList({
                   />
                   <span
                     aria-hidden="true"
-                    className="absolute bottom-1 right-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-navy/75 text-white opacity-90 transition-opacity group-hover:opacity-100"
+                    className="absolute top-1 right-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-navy/75 text-white opacity-90 transition-opacity group-hover:opacity-100"
                   >
                     <ZoomIn size={11} />
                   </span>
                 </button>
-                <div>
+                <div className="contents sm:block">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-bold text-navy">
                       {v.userLabel}
                     </span>
-                    <span className="text-xs text-muted">
+                    <span
+                      className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
+                        v.verdict === "tidak_sesuai"
+                          ? "bg-status-red-bg text-status-red"
+                          : "bg-sage text-field-green-dark"
+                      }`}
+                    >
+                      {v.verdict === "tidak_sesuai" ? "Tidak sesuai" : "Sesuai"}
+                    </span>
+                    <span className="w-full text-xs text-muted sm:w-auto">
                       {formatPhysicalState(v.physicalState)}
                     </span>
                   </div>
-                  <p className="mt-1 text-sm leading-relaxed text-navy/90">
-                    {v.note}
-                  </p>
-                  {v.signPresent !== undefined || v.observedVolume !== undefined ? (
-                    <p className="mt-1 text-xs text-navy tabular">
-                      {v.signPresent !== undefined
-                        ? `Papan proyek: ${v.signPresent ? "ada" : "tidak ada"}`
-                        : null}
-                      {v.signPresent !== undefined && v.observedVolume !== undefined ? ", " : null}
-                      {v.observedVolume !== undefined
-                        ? `volume terlihat sekitar ${v.observedVolume.toLocaleString("id-ID")}`
-                        : null}
+                  <div className="col-span-2 min-w-0">
+                    <p className="mt-1 text-sm leading-relaxed text-navy/90 [overflow-wrap:anywhere]">
+                      {v.note}
                     </p>
-                  ) : null}
-                  {v.detailPhotoUrl ? (
-                    <a
-                      href={v.detailPhotoUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="mt-1 inline-flex min-h-11 items-center text-xs font-semibold text-field-green-dark underline underline-offset-4"
-                    >
-                      Lihat foto detail pekerjaan
-                    </a>
-                  ) : null}
-                  <p className="mt-1.5 text-xs text-muted tabular">
-                    {v.createdAtLabel}, bukti {v.distanceM} m dari titik
-                    {!v.countedForRedBadge ? `, ${countLabel}` : ""}
-                  </p>
+                    {v.signPresent !== undefined || v.observedVolume !== undefined ? (
+                      <p className="mt-1 text-xs text-navy tabular">
+                        {v.signPresent !== undefined
+                          ? `Papan proyek: ${v.signPresent ? "ada" : "tidak ada"}`
+                          : null}
+                        {v.signPresent !== undefined && v.observedVolume !== undefined ? ", " : null}
+                        {v.observedVolume !== undefined
+                          ? `volume terlihat sekitar ${volumeText(v.observedVolume, unit ?? "")}`
+                          : null}
+                      </p>
+                    ) : null}
+                    {v.detailPhotoUrl ? (
+                      <a
+                        href={v.detailPhotoUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-1 inline-flex min-h-11 items-center text-xs font-semibold text-field-green-dark underline underline-offset-4"
+                      >
+                        Lihat foto detail pekerjaan
+                      </a>
+                    ) : null}
+                    <p className="mt-1.5 text-xs text-muted tabular">
+                      {v.createdAtLabel}, bukti {v.distanceM} m dari titik
+                      {!current ? ", progres sebelumnya" : !v.countedForRedBadge ? `, ${countLabel}` : ""}
+                    </p>
+                    {v.peerVerdict && v.peerVerificationId ? (
+                      <a href={"#temuan-" + v.peerVerificationId} onClick={() => setFilter("semua")}
+                        className="inline-flex min-h-11 items-center text-xs font-semibold text-field-green-dark underline underline-offset-4">
+                        {peerLabels[v.peerVerdict]} · Lihat temuan awal
+                      </a>
+                    ) : current && !v.isPeer && (
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+                        <p className="text-xs leading-relaxed text-muted">
+                          {counts
+                            ? [counts.menguatkan + " menguatkan", counts.berbeda + " berbeda", counts.perkembangan + " perkembangan"].join(" · ")
+                            : "Menunggu cek ulang warga lain"}
+                        </p>
+                        {canVerify && (
+                          <Link href={"/proyek/" + projectCode + "/cek?temuan=" + encodeURIComponent(v.id)}
+                            aria-label={"Cek ulang temuan " + v.userLabel}
+                            className="inline-flex min-h-11 items-center rounded-xl border border-sage-border px-3 text-xs font-bold text-field-green-dark transition-colors hover:bg-sage">
+                            Cek ulang temuan
+                          </Link>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
-
-              <span
-                className={`shrink-0 self-start rounded-full px-3 py-1 text-xs font-semibold ${
-                  v.verdict === "tidak_sesuai"
-                    ? "bg-status-red-bg text-status-red"
-                    : "bg-sage text-field-green-dark"
-                }`}
-              >
-                {v.verdict === "tidak_sesuai" ? "Tidak sesuai" : "Sesuai"}
-              </span>
             </article>
           ))}
         </div>
@@ -915,9 +958,15 @@ export function OfficialResponseList({
         return (
           <article
             key={resp.id}
-            className="rounded-[24px] p-5 jejak-glass-card"
+            id={"jawaban-" + resp.id}
+            className="scroll-mt-36 rounded-[24px] p-5 jejak-glass-card target:ring-2 target:ring-field-green"
           >
             <p className="text-sm leading-relaxed text-navy">
+              {resp.findingId && (
+                <a href={"#temuan-warga-" + resp.findingId} className="flex min-h-11 items-center font-semibold text-field-green-dark underline underline-offset-4">
+                  Jawaban atas temuan warga
+                </a>
+              )}
               &ldquo;{resp.message}&rdquo;
             </p>
 

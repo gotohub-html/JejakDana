@@ -5,11 +5,13 @@ import type {
   ImageSegmenter,
 } from "@mediapipe/tasks-vision";
 import {
+  addDistantRegions,
   analyzeMaskStats,
   dilateMask,
   extractDeepLabPersonMask,
   mergeGatedSelfieMask,
-  paintFaceExpandedBodyMask,
+  coverMissedFaces,
+  type MaskGrid,
   type NormalizedFaceBox,
 } from "./privacy-mask-math";
 
@@ -18,6 +20,7 @@ export interface PersonBlackoutResult {
   readonly peopleRegions: number;
   readonly facesDetected: number;
   readonly coveragePct: number;
+  readonly faceFallback?: boolean;
 }
 
 interface PrivacyEngine {
@@ -28,7 +31,7 @@ interface PrivacyEngine {
   readonly faceDetector: MediaPipeFaceDetector;
 }
 
-export const PRIVACY_BLACKOUT_HEX = "#080C12";
+export const PRIVACY_BLACKOUT_HEX = "#000000";
 
 interface NativeDetectedFace {
   readonly boundingBox: {
@@ -96,7 +99,7 @@ async function createPrivacyEngine(): Promise<PrivacyEngine> {
         delegate: "CPU",
       },
       runningMode: "IMAGE",
-      minDetectionConfidence: 0.25,
+      minDetectionConfidence: 0.45,
       minSuppressionThreshold: 0.3,
     }),
   ]);
@@ -148,158 +151,182 @@ function renderSolidMaskToCanvas(
   gridH: number,
 ): void {
   const ctx = canvas.getContext("2d");
-  if (!ctx) {
-    return;
-  }
+  if (!ctx) throw new Error("Kanvas foto tidak tersedia.");
 
   const maskCanvas = document.createElement("canvas");
   maskCanvas.width = gridW;
   maskCanvas.height = gridH;
   const mCtx = maskCanvas.getContext("2d");
-  if (!mCtx) {
-    return;
-  }
+  if (!mCtx) throw new Error("Kanvas sensor tidak tersedia.");
 
   const imageData = mCtx.createImageData(gridW, gridH);
-  const data = imageData.data;
-  for (let i = 0; i < mask.length; i += 1) {
-    const offset = i * 4;
-    if (mask[i] === 1) {
-      data[offset] = 8;
-      data[offset + 1] = 12;
-      data[offset + 2] = 18;
-      data[offset + 3] = 255;
-    } else {
-      data[offset + 3] = 0;
-    }
+  for (let i = 0; i < mask.length; i++) {
+    imageData.data[i * 4 + 3] = mask[i] ? 255 : 0;
   }
   mCtx.putImageData(imageData, 0, 0);
 
-  // Tahap upsample + threshold alpha menjaga tepi tetap halus namun 100% solid (#080C12)
+  // Interpolate the contour, then make the coverage binary before compositing.
   const scaledCanvas = document.createElement("canvas");
   scaledCanvas.width = canvas.width;
   scaledCanvas.height = canvas.height;
   const sCtx = scaledCanvas.getContext("2d");
-  if (sCtx) {
-    sCtx.imageSmoothingEnabled = true;
-    sCtx.imageSmoothingQuality = "high";
-    sCtx.drawImage(maskCanvas, 0, 0, canvas.width, canvas.height);
-    const fullImage = sCtx.getImageData(0, 0, canvas.width, canvas.height);
-    const pixels = fullImage.data;
-    for (let i = 0; i < pixels.length; i += 4) {
-      if ((pixels[i + 3] ?? 0) >= 85) {
-        pixels[i] = 8;
-        pixels[i + 1] = 12;
-        pixels[i + 2] = 18;
-        pixels[i + 3] = 255;
-      } else {
-        pixels[i + 3] = 0;
-      }
-    }
-    sCtx.putImageData(fullImage, 0, 0);
-    ctx.drawImage(scaledCanvas, 0, 0);
-    return;
+  if (!sCtx) throw new Error("Kanvas sensor tidak tersedia.");
+  sCtx.imageSmoothingEnabled = true;
+  sCtx.imageSmoothingQuality = "high";
+  sCtx.drawImage(maskCanvas, 0, 0, canvas.width, canvas.height);
+  const scaled = sCtx.getImageData(0, 0, canvas.width, canvas.height);
+  for (let i = 3; i < scaled.data.length; i += 4) {
+    scaled.data[i] = scaled.data[i]! >= 100 ? 255 : 0;
   }
+  sCtx.putImageData(scaled, 0, 0);
+  ctx.drawImage(scaledCanvas, 0, 0);
+}
 
-  ctx.save();
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(maskCanvas, 0, 0, canvas.width, canvas.height);
-  ctx.restore();
+// Keep the 21 DeepLab confidence planes at analysis resolution. Only copy
+// the person mask before MediaPipe releases each callback's buffers.
+function segmentPeople(
+  engine: PrivacyEngine,
+  input: HTMLCanvasElement,
+  faces: readonly NormalizedFaceBox[] = [],
+  requireAgreement = false,
+): Uint8Array {
+  const gridW = input.width;
+  const gridH = input.height;
+  let mask: Uint8Array = new Uint8Array(gridW * gridH);
+  engine.deeplab.segment(input, (result) => {
+    const category = result.categoryMask;
+    const person = result.confidenceMasks?.[engine.personCategoryIndex];
+    const source = category ?? person;
+    if (!source) throw new Error("Kontur tubuh tidak tersedia.");
+    mask = extractDeepLabPersonMask({
+      categoryMask: category?.getAsUint8Array(),
+      personConfidence: person?.getAsFloat32Array(),
+      srcW: source.width,
+      srcH: source.height,
+      dstW: gridW,
+      dstH: gridH,
+      personCategoryIndex: engine.personCategoryIndex,
+      confidenceThreshold: 0.38,
+    });
+  });
+  engine.selfie.segment(input, (result) => {
+    const masks = result.confidenceMasks ?? [];
+    const selfie = masks.length === 1 ? masks[0] : masks[engine.selfiePersonMaskIndex];
+    if (!selfie) {
+      if (requireAgreement) mask.fill(0);
+      return;
+    }
+    mask = mergeGatedSelfieMask({
+      baseMask: mask,
+      selfieConfidence: selfie.getAsFloat32Array(),
+      srcW: selfie.width,
+      srcH: selfie.height,
+      gridW,
+      gridH,
+      threshold: requireAgreement ? 0.40 : 0.28,
+      requireAgreement,
+      faces,
+    });
+  });
+  return mask;
+}
+
+// Workers in wide shots can be too small for a single pass. Overlap crops
+// so the model sees whole bodies across seams. Yield between inferences.
+async function refineDistantPeople(
+  engine: PrivacyEngine,
+  canvas: HTMLCanvasElement,
+  grid: MaskGrid,
+): Promise<void> {
+  const { width, height, data } = grid;
+  const original = data.slice();
+  const hasForeground =
+    original.reduce((sum, bit) => sum + bit, 0) >= original.length * 0.045;
+  const cols = Math.min(4, Math.max(2, Math.round(2 * width / height)));
+  const rows = Math.min(4, Math.max(2, Math.round(2 * height / width)));
+  const tile = document.createElement("canvas");
+  // Wider overlap on the short axis keeps a reflection near the middle
+  // of a mirror in one crop, instead of separating the head and torso.
+  const xStep = hasForeground && cols === 2 ? 0.4 : 0.8;
+  const yStep = hasForeground && rows === 2 ? 0.4 : 0.8;
+  const w = Math.ceil(width / (1 + (cols - 1) * xStep));
+  const h = Math.ceil(height / (1 + (rows - 1) * yStep));
+  tile.width = w;
+  tile.height = h;
+  const ctx = tile.getContext("2d");
+  if (!ctx) return;
+  const sx = canvas.width / width;
+  const sy = canvas.height / height;
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      const x = Math.round((width - w) * col / (cols - 1));
+      const y = Math.round((height - h) * row / (rows - 1));
+      ctx.drawImage(canvas, x * sx, y * sy, w * sx, h * sy, 0, 0, w, h);
+      const part = segmentPeople(engine, tile, [], hasForeground);
+      addDistantRegions(grid, original, { width: w, height: h, data: part }, x, y);
+    }
+  }
+}
+
+function renderResult(
+  canvas: HTMLCanvasElement,
+  grid: MaskGrid,
+  faces: readonly NormalizedFaceBox[],
+  method: PersonBlackoutResult["method"],
+): PersonBlackoutResult {
+  const { width, height, data } = grid;
+  const missed = coverMissedFaces(data, width, height, faces);
+  const finalMask = dilateMask(data, width, height, 2);
+  const stats = analyzeMaskStats(finalMask, width, height);
+  if (stats.coveredPixels > 0) {
+    renderSolidMaskToCanvas(canvas, finalMask, width, height);
+  }
+  return {
+    method,
+    peopleRegions: stats.regionCount || (stats.coveredPixels > 0 ? 1 : 0),
+    facesDetected: faces.length,
+    coveragePct: stats.coveragePct,
+    faceFallback: missed > 0,
+  };
 }
 
 export async function applyFullBodyBlackout(
   canvas: HTMLCanvasElement,
 ): Promise<PersonBlackoutResult> {
-  const maxGridSide = 256;
+  const maxGridSide = 512;
   const scale = Math.min(1, maxGridSide / Math.max(canvas.width, canvas.height));
-  const gridW = Math.max(32, Math.round(canvas.width * scale));
-  const gridH = Math.max(32, Math.round(canvas.height * scale));
+  const gridW = Math.max(1, Math.round(canvas.width * scale));
+  const gridH = Math.max(1, Math.round(canvas.height * scale));
 
   try {
     const engine = await getPrivacyEngine();
-    const deeplabResult = engine.deeplab.segment(canvas);
-    const selfieResult = engine.selfie.segment(canvas);
+    const input = document.createElement("canvas");
+    input.width = gridW;
+    input.height = gridH;
+    const inputCtx = input.getContext("2d");
+    if (!inputCtx) throw new Error("Kanvas sensor tidak tersedia.");
+    inputCtx.drawImage(canvas, 0, 0, gridW, gridH);
 
-    try {
-      const catMask = deeplabResult.categoryMask;
-      const deepConfMasks = deeplabResult.confidenceMasks ?? [];
-      const personConfMask = deepConfMasks[engine.personCategoryIndex];
-
-      const srcW =
-        catMask?.width ?? personConfMask?.width ?? canvas.width;
-      const srcH =
-        catMask?.height ?? personConfMask?.height ?? canvas.height;
-
-      const baseMask = extractDeepLabPersonMask({
-        categoryMask: catMask ? catMask.getAsUint8Array() : undefined,
-        personConfidence: personConfMask
-          ? personConfMask.getAsFloat32Array()
-          : undefined,
-        srcW,
-        srcH,
-        dstW: gridW,
-        dstH: gridH,
-        personCategoryIndex: engine.personCategoryIndex,
-        confidenceThreshold: 0.24,
+    const faceBoxes: NormalizedFaceBox[] = [];
+    for (const detection of engine.faceDetector.detect(canvas).detections) {
+      const bbox = detection.boundingBox;
+      if (!bbox || bbox.width <= 0 || bbox.height <= 0) continue;
+      faceBoxes.push({
+        x: bbox.originX / canvas.width,
+        y: bbox.originY / canvas.height,
+        width: bbox.width / canvas.width,
+        height: bbox.height / canvas.height,
+        score: detection.categories[0]?.score,
       });
-
-      const faceDetectionResult = engine.faceDetector.detect(canvas);
-      const faceBoxes: NormalizedFaceBox[] = [];
-      for (const detection of faceDetectionResult.detections) {
-        const bbox = detection.boundingBox;
-        if (!bbox || bbox.width <= 0 || bbox.height <= 0) {
-          continue;
-        }
-        faceBoxes.push({
-          x: bbox.originX / canvas.width,
-          y: bbox.originY / canvas.height,
-          width: bbox.width / canvas.width,
-          height: bbox.height / canvas.height,
-          score: detection.categories[0]?.score,
-        });
-      }
-      paintFaceExpandedBodyMask(baseMask, gridW, gridH, faceBoxes);
-
-      const selfieMasks = selfieResult.confidenceMasks ?? [];
-      const selectedSelfieMask =
-        selfieMasks.length === 1
-          ? selfieMasks[0]
-          : (selfieMasks[engine.selfiePersonMaskIndex] ??
-            selfieMasks[selfieMasks.length - 1]);
-
-      const mergedMask = selectedSelfieMask
-        ? mergeGatedSelfieMask({
-            baseMask,
-            selfieConfidence: selectedSelfieMask.getAsFloat32Array(),
-            srcW: selectedSelfieMask.width,
-            srcH: selectedSelfieMask.height,
-            gridW,
-            gridH,
-            threshold: 0.38,
-          })
-        : baseMask;
-
-      const safetyRadius = Math.max(4, Math.round(Math.max(gridW, gridH) * 0.028));
-      const finalMask = dilateMask(mergedMask, gridW, gridH, safetyRadius);
-      const stats = analyzeMaskStats(finalMask, gridW, gridH);
-
-      if (stats.coveredPixels > 0) {
-        renderSolidMaskToCanvas(canvas, finalMask, gridW, gridH);
-      }
-
-      return {
-        method: "ai_full_body",
-        peopleRegions: Math.max(
-          stats.regionCount,
-          faceBoxes.length > 0 ? 1 : 0,
-        ),
-        facesDetected: faceBoxes.length,
-        coveragePct: stats.coveragePct,
-      };
-    } finally {
-      deeplabResult.close();
-      selfieResult.close();
     }
+
+    const data = segmentPeople(engine, input, faceBoxes);
+    const grid = { width: gridW, height: gridH, data };
+    if (Math.max(gridW, gridH) >= 320) {
+      await refineDistantPeople(engine, canvas, grid);
+    }
+    return renderResult(canvas, grid, faceBoxes, "ai_full_body");
   } catch {
     const NativeFaceDetectorCtor = getNativeFaceDetectorCtor();
     if (typeof NativeFaceDetectorCtor === "function") {
@@ -317,23 +344,11 @@ export async function applyFullBodyBlackout(
             width: f.boundingBox.width / canvas.width,
             height: f.boundingBox.height / canvas.height,
           }));
-        const fallbackMask = new Uint8Array(gridW * gridH);
-        paintFaceExpandedBodyMask(fallbackMask, gridW, gridH, faces);
-        const safetyRadius = Math.max(
-          4,
-          Math.round(Math.max(gridW, gridH) * 0.028),
-        );
-        const dilated = dilateMask(fallbackMask, gridW, gridH, safetyRadius);
-        const stats = analyzeMaskStats(dilated, gridW, gridH);
-        if (stats.coveredPixels > 0) {
-          renderSolidMaskToCanvas(canvas, dilated, gridW, gridH);
-        }
-        return {
-          method: "native_detector",
-          peopleRegions: stats.regionCount,
-          facesDetected: faces.length,
-          coveragePct: stats.coveragePct,
-        };
+        return renderResult(canvas, {
+          width: gridW,
+          height: gridH,
+          data: new Uint8Array(gridW * gridH),
+        }, faces, "native_detector");
       } catch {
       }
     }

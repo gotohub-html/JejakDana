@@ -4,6 +4,8 @@ import {
   DUPLICATE_PHOTO_THRESHOLD_PCT,
   GAP_WARN_POINTS,
   MIN_ACCOUNT_AGE_DAYS,
+  LOW_GPS_ACCURACY_M,
+  type ProjectFinding,
   RED_FLAG_QUORUM,
   UNIT_PRICE_MIN_GROUP_SIZE,
   UNIT_PRICE_OUTLIER_RATIO,
@@ -59,14 +61,13 @@ export function detectDuplicatePhoto(
   currentCode: string,
   allProjects: readonly ProjectRecord[],
   candidateContentHash?: string,
+  currentUpdateId?: string,
 ): DuplicatePhotoMatch | null {
   const normalizedContentHash = candidateContentHash?.trim().toLowerCase() || "";
   if (normalizedContentHash) {
     for (const project of allProjects) {
-      if (project.code === currentCode) {
-        continue;
-      }
       for (const update of project.progressUpdates) {
+        if (update.id === currentUpdateId) continue;
         const updateContentHash = update.contentHash?.trim().toLowerCase() || "";
         if (updateContentHash && updateContentHash === normalizedContentHash) {
           return {
@@ -88,16 +89,14 @@ export function detectDuplicatePhoto(
   let bestMatch: DuplicatePhotoMatch | null = null;
 
   for (const project of allProjects) {
-    if (project.code === currentCode) {
-      continue;
-    }
     for (const update of project.progressUpdates) {
+      if (update.id === currentUpdateId) continue;
       if (!isValidPerceptualDHash(update.photoHash)) {
         continue;
       }
       const similarityPct = dhashSimilarityPct(candidateHash, update.photoHash);
       if (
-        similarityPct >= DUPLICATE_PHOTO_THRESHOLD_PCT &&
+        similarityPct >= (project.code === currentCode ? 100 : DUPLICATE_PHOTO_THRESHOLD_PCT) &&
         (!bestMatch || similarityPct > bestMatch.similarityPct)
       ) {
         bestMatch = {
@@ -223,6 +222,10 @@ export function isVerificationForLatestClaim(
 }
 
 export function isValidRedVote(v: CitizenVerification): boolean {
+  return !!v.detailPhotoUrl && v.detailPhotoUrl !== v.photoUrl && eligibleMismatch(v);
+}
+
+function eligibleMismatch(v: CitizenVerification): boolean {
   return (
     v.verdict === "tidak_sesuai" &&
     v.moderation === "terbit" &&
@@ -248,6 +251,59 @@ export function detectVotingAnomalies(
     };
   }
   return null;
+}
+
+// Group by the original round, including observations before the first claim.
+// Never merge votes from separate rounds or expose evidence removed by moderation.
+function projectFindings(project: ProjectRecord, latestId: string | null): ProjectFinding[] {
+  const origins = new Map((project.findingOrigins ?? []).map(f => [f.claimId, f]));
+  const rounds = new Map<string | null, Map<string, CitizenVerification>>();
+  const updates = new Map(project.progressUpdates.map(p => [p.id, p]));
+  for (const v of project.verifications) {
+    if (!eligibleMismatch(v)) continue;
+    const claimId = v.progressUpdateId === undefined ? latestId : v.progressUpdateId;
+    if (claimId !== null && !updates.has(claimId)) continue;
+    const accounts = rounds.get(claimId) ?? new Map<string, CitizenVerification>();
+    accounts.set(v.userId, v);
+    rounds.set(claimId, accounts);
+  }
+  // Also support in-memory fixtures and reads while a migration is rolling out.
+  for (const [claimId, accounts] of rounds) {
+    const valid = Array.from(accounts.values()).filter(isValidRedVote);
+    if (valid.length < RED_FLAG_QUORUM || origins.has(claimId)) continue;
+    const dates = valid.map(v => v.createdAtIso).sort();
+    origins.set(claimId, { id: "", claimId, openedAt: dates[RED_FLAG_QUORUM - 1]! });
+  }
+  return Array.from(origins.values(), (origin): ProjectFinding => {
+    const evidence = Array.from(rounds.get(origin.claimId)?.values() ?? []);
+    const update = origin.claimId && updates.get(origin.claimId);
+    const legacyCount = evidence.filter(v => !isValidRedVote(v)).length;
+    const underReview = Math.max(legacyCount, evidence.length - legacyCount) < RED_FLAG_QUORUM;
+    const replies = project.responses.filter(r => origin.id && r.findingId === origin.id);
+    const latest = latestId ? updates.get(latestId) : undefined;
+    const closed = !underReview && !!origin.closedAt && origin.covered === true &&
+      (origin.confirmations ?? 0) >= RED_FLAG_QUORUM && !origin.objections && !origin.disputed;
+    const reviewHint = closed ? "Perbaikan dikonfirmasi warga."
+      : underReview ? "Bukti asal sedang ditinjau."
+      : !replies.some(r => r.photoUrl && Date.parse(r.createdAtIso) >= Date.parse(origin.openedAt))
+        ? "Menunggu jawaban desa dengan foto perbaikan."
+      : !latest || latest.id === origin.claimId || Date.parse(latest.capturedAtIso) <= Date.parse(origin.openedAt)
+        ? "Menunggu laporan progres baru setelah temuan dibuka."
+      : !latest.withinGeofence || latest.gpsAccuracyM > LOW_GPS_ACCURACY_M
+        ? "Menunggu foto progres baru dengan lokasi yang valid."
+      : origin.reviewClaimId === latestId && (origin.disputed || origin.objections)
+        ? "Hasil berbeda. Temuan tetap terbuka sampai ada putaran perbaikan baru."
+      : "";
+    return {
+      ...origin,
+      claimLabel: update ? update.progressPct + "% · " + update.capturedAtLabel : "Sebelum laporan pertama",
+      status: closed ? "selesai" : underReview ? "ditinjau" : replies.length ? "dijawab" : "terbuka",
+      reviewReady: !!origin.id && !reviewHint,
+      reviewHint,
+      evidenceIds: evidence.map(v => v.id),
+      legacyCount,
+    };
+  }).sort((a, b) => Date.parse(b.openedAt) - Date.parse(a.openedAt));
 }
 
 export function computeProjectSummary(
@@ -282,6 +338,7 @@ export function computeProjectSummary(
     }
   }
   const validMismatchCount = validRedAccounts.size;
+  const findings = projectFindings(project, latestProgressId);
 
   const publishedVerifications = latestClaimVerifications.filter(
     (v) => v.moderation === "terbit",
@@ -298,6 +355,7 @@ export function computeProjectSummary(
       project.code,
       allProjects,
       latestPhoto.contentHash,
+      latestPhoto.id,
     );
     if (dupPhoto) {
       const isExactFile = dupPhoto.matchKind === "exact_file";
@@ -313,7 +371,7 @@ export function computeProjectSummary(
         detail: isExactFile
           ? `Hash SHA-256 berkas foto sama persis dengan foto arsip "${dupPhoto.matchedTitle}" (${dupPhoto.matchedCode}). Perlu konfirmasi foto lapangan terbaru.`
           : `Sidik gambar 64-bit (dHash) mendeteksi kemiripan tinggi dengan foto arsip "${dupPhoto.matchedTitle}" (${dupPhoto.matchedCode}). Perlu konfirmasi foto lapangan terbaru.`,
-        relatedCode: dupPhoto.matchedCode,
+        relatedCode: dupPhoto.matchedCode === project.code ? undefined : dupPhoto.matchedCode,
       });
     }
   }
@@ -352,9 +410,11 @@ export function computeProjectSummary(
   const hasHighGap = gapPoints !== null && gapPoints > GAP_WARN_POINTS;
 
   let badge: BadgeKind;
-  if (validMismatchCount >= RED_FLAG_QUORUM) {
+  if (validMismatchCount >= RED_FLAG_QUORUM || findings.some(f => f.status === "terbuka" || f.status === "dijawab")) {
     badge = "perlu_tindak_lanjut";
   } else if (
+    findings.some(f => f.status === "ditinjau") ||
+    (latestPhoto && latestPhoto.gpsAccuracyM > LOW_GPS_ACCURACY_M) ||
     latestOutsideGeofence ||
     hasHighGap ||
     hasDuplicateLocation ||
@@ -381,6 +441,9 @@ export function computeProjectSummary(
       photoUrl: v.photoUrl,
       signPresent: v.signPresent,
       observedVolume: v.observedVolume,
+      peerVerificationId: v.peerVerificationId,
+      peerVerdict: v.peerVerdict,
+      isPeer: v.isPeer ?? !!v.peerVerificationId,
       detailPhotoUrl: v.detailPhotoUrl,
       distanceM: v.distanceM,
       withinGeofence: v.withinGeofence,
@@ -405,6 +468,8 @@ export function computeProjectSummary(
     badge,
     badgeLabel: formatBadgeLabel(badge),
     validMismatchCount,
+    findings,
+    openFindingCount: findings.filter(f => f.status !== "selesai").length,
     totalPublishedVerifications: publishedVerifications.length,
     sesuaiCount,
     anomalies,
@@ -415,21 +480,29 @@ export function computeProjectSummary(
 
 export function buildLaporDraft(project: ComputedProject, originUrl: string): string {
   const latestLine = project.latestPhoto
-    ? `${project.latestProgressPct}% (diunggah ${project.latestPhoto.capturedAtLabel}, jarak ${project.latestPhoto.distanceM} m dari titik proyek)`
+    ? `${project.latestProgressPct}% (diunggah ${project.latestPhoto.capturedAtLabel}, jarak ${project.latestPhoto.distanceM} m dari lokasi pekerjaan)`
     : "Belum ada foto progres";
 
   const anomalyLines =
     project.anomalies.length > 0
       ? project.anomalies.map((a) => `- ${a.label}: ${a.summary}`).join("\n")
       : "- Tidak ada penanda tambahan";
-  const hasMismatch = project.validMismatchCount > 0;
+  const hasMismatch = project.badge === "perlu_tindak_lanjut";
+  const findingLines = project.findings.map(f => {
+    const status = f.status === "selesai" ? "selesai setelah cek ulang warga"
+      : f.status === "ditinjau" ? "dasar bukti sedang ditinjau"
+      : f.status === "dijawab" ? "desa sudah menjawab, menunggu cek ulang" : "menunggu jawaban desa";
+    const link = f.id ? "#temuan-warga-" + f.id : "#tindak-lanjut";
+    return "- " + f.claimLabel + " — " + f.evidenceIds.length + " laporan pendukung (" + f.legacyCount + " laporan lama), " + status + "."
+      + "\n  " + originUrl + "/proyek/" + project.code + link;
+  });
   const citizenSummary = project.totalPublishedVerifications === 0
     ? "Belum ada penilaian warga yang diterbitkan."
     : `${project.totalPublishedVerifications} penilaian terbit, ${project.sesuaiCount} menyatakan sesuai, dan ${project.validMismatchCount} penilaian tidak sesuai memenuhi syarat kuorum.`;
 
   return [
     hasMismatch ? "LAPORAN DUGAAN KETIDAKSESUAIAN PROYEK DANA DESA" : "DRAF PERMINTAAN KLARIFIKASI PROYEK DANA DESA",
-    "Desa Contoh Makmur, Kec. Contoh, Kab. Contoh (Data demo JejakDana)",
+    project.villageLabel ?? "Identitas desa perlu dikonfirmasi",
     ``,
     `Kode Proyek: ${project.code}`,
     `Nama Proyek: ${project.title}`,
@@ -438,7 +511,8 @@ export function buildLaporDraft(project: ComputedProject, originUrl: string): st
     `Pagu Anggaran: ${formatCompactMillion(project.budgetMillion)}`,
     `Dana Cair: ${formatCompactMillion(project.disbursedMillion)} (${project.disbursedPct}%)`,
     `Progres Fisik Terakhir: ${latestLine}`,
-    `Status Verifikasi Warga: ${citizenSummary}`,
+    `Penilaian pada putaran terbaru: ${citizenSummary}`,
+    ...findingLines,
     ``,
     `Penanda Otomatis Sistem:`,
     anomalyLines,

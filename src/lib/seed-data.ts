@@ -151,9 +151,12 @@ export const SEED_VILLAGE: VillageInfo = {
   ],
 };
 
-export const SEED_PROJECTS: readonly ProjectRecord[] = [
+const demoProjects: readonly ProjectRecord[] = [
   {
     code: "CM-01",
+    routeDemo: true,
+    findingOrigins: [{ id: "", claimId: "prog-cm01-2", openedAt: "2026-11-23T11:05:00+07:00" }],
+    route: [{ lat: -7.0512, lng: 110.4381 }, { lat: -7.045804, lng: 110.4381 }],
     title: "Jalan Rabat Beton RT 03",
     locationLabel: "RT 03 Dusun Krajan",
     field: "pembangunan",
@@ -219,6 +222,9 @@ export const SEED_PROJECTS: readonly ProjectRecord[] = [
       },
       {
         id: "prog-cm01-2",
+        completedVolume: 180,
+        targetVolumeSnapshot: 600,
+        targetUnitSnapshot: "m",
         projectCode: "CM-01",
         progressPct: 30,
         photoUrl: "/images/road-concrete.png",
@@ -237,6 +243,7 @@ export const SEED_PROJECTS: readonly ProjectRecord[] = [
     verifications: [
       {
         id: "ver-cm01-1",
+        progressUpdateId: "prog-cm01-2",
         projectCode: "CM-01",
         userId: "usr-warga-412",
         userLabel: "Warga #412",
@@ -258,6 +265,7 @@ export const SEED_PROJECTS: readonly ProjectRecord[] = [
       },
       {
         id: "ver-cm01-2",
+        progressUpdateId: "prog-cm01-2",
         projectCode: "CM-01",
         userId: "usr-warga-287",
         userLabel: "Warga #287",
@@ -279,6 +287,7 @@ export const SEED_PROJECTS: readonly ProjectRecord[] = [
       },
       {
         id: "ver-cm01-3",
+        progressUpdateId: "prog-cm01-2",
         projectCode: "CM-01",
         userId: "usr-warga-118",
         userLabel: "Warga #118",
@@ -300,6 +309,7 @@ export const SEED_PROJECTS: readonly ProjectRecord[] = [
       },
       {
         id: "ver-cm01-4",
+        progressUpdateId: "prog-cm01-2",
         projectCode: "CM-01",
         userId: "usr-warga-640",
         userLabel: "Warga #640",
@@ -320,6 +330,7 @@ export const SEED_PROJECTS: readonly ProjectRecord[] = [
       },
       {
         id: "ver-cm01-5",
+        progressUpdateId: "prog-cm01-2",
         projectCode: "CM-01",
         userId: "usr-warga-509",
         userLabel: "Warga #509",
@@ -472,6 +483,7 @@ export const SEED_PROJECTS: readonly ProjectRecord[] = [
     verifications: [
       {
         id: "ver-cm03-1",
+        progressUpdateId: "prog-cm03-1",
         projectCode: "CM-03",
         userId: "usr-warga-301",
         userLabel: "Warga #301",
@@ -1001,6 +1013,11 @@ export const SEED_PROJECTS: readonly ProjectRecord[] = [
     responses: [],
   },
 ];
+
+export const SEED_PROJECTS: readonly ProjectRecord[] = demoProjects.map(project => ({
+  ...project,
+  villageLabel: [SEED_VILLAGE.name, SEED_VILLAGE.district, SEED_VILLAGE.regency].join(", ") + " (Data demo JejakDana)",
+}));
 
 export function createSeedDatabase(): DemoDatabase {
   return {

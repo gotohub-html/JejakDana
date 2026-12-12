@@ -1,6 +1,12 @@
 "use client";
 
+import { VolumeInput } from "./VolumeInput";
+import { readDeviceLocation } from "@/lib/device-location";
+import { parseVolume, peerLabels, volumePct, claimTarget } from "@/lib/work-progress";
+import type { PeerVerdict } from "@/lib/types";
+
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { DEMO_TOOLS_ENABLED } from "@/lib/demo-tools";
 import {
   AlertTriangle,
@@ -25,7 +31,7 @@ import {
 } from "@/lib/camera";
 import { warmupPersonPrivacyEngine } from "@/lib/person-privacy";
 import {
-  isWithinGeofence,
+  projectGeofence,
 } from "@/lib/geo";
 import { emitSessionChanged, useSyncedSession } from "@/lib/session-events";
 import {
@@ -55,6 +61,9 @@ import {
 } from "./cek/wizard-options";
 
 interface VerificationWizardClientProps {
+  readonly peerId?: string;
+  readonly resolutionId?: string;
+  readonly blockedReason?: string;
   readonly project: ComputedProject;
   readonly initialUser: DemoUser | null;
 }
@@ -62,7 +71,11 @@ interface VerificationWizardClientProps {
 export function VerificationWizardClient({
   project,
   initialUser,
+  peerId,
+  resolutionId,
+  blockedReason,
 }: VerificationWizardClientProps) {
+  const router = useRouter();
   const { user, setUser, demoLoginEnabled } = useSyncedSession(initialUser);
   const [quickLoginLoading, setQuickLoginLoading] = useState<boolean>(false);
   const [quickLoginError, setQuickLoginError] = useState<string | null>(null);
@@ -78,9 +91,11 @@ export function VerificationWizardClient({
   const [geoLoading, setGeoLoading] = useState<boolean>(false);
   const [geoMessage, setGeoMessage] = useState<string | null>(null);
 
+  const [checkedPhotos, setCheckedPhotos] = useState(false);
   const [faceBlurEnabled, setFaceBlurEnabled] = useState<boolean>(true);
   const [showTechMeta, setShowTechMeta] = useState<boolean>(false);
   const [cameraActive, setCameraActive] = useState<boolean>(false);
+  const [captureError, setCaptureError] = useState<string | null>(null);
   const [cameraUnavailableMsg, setCameraUnavailableMsg] = useState<string | null>(
     null,
   );
@@ -90,6 +105,11 @@ export function VerificationWizardClient({
   );
   const [detailPhoto, setDetailPhoto] = useState<CapturedFieldPhoto | null>(null);
   const [signPresent, setSignPresent] = useState<boolean | null>(null);
+  const peer = peerId ? project.publicVerifications.find(v => v.id === peerId) : undefined;
+  const [peerVerdict, setPeerVerdict] = useState<PeerVerdict | null>(null);
+  const resolution = project.findings.find(f => f.id === resolutionId);
+  const [resolutionVerdict, setResolutionVerdict] = useState<"teratasi" | "masih_ada" | null>(null);
+  const checkPath = "/proyek/" + project.code + "/cek" + (resolutionId ? "?perbaikan=" + resolutionId : peerId ? "?temuan=" + encodeURIComponent(peerId) : "");
   const [observedVolume, setObservedVolume] = useState<string>("");
 
   const [physicalState, setPhysicalState] = useState<PhysicalState | null>(null);
@@ -185,18 +205,29 @@ export function VerificationWizardClient({
     ) {
       return "Pilihan 'Sudah selesai' tidak sejalan dengan alasan 'Belum dikerjakan di lapangan'. Periksa kembali kondisi fisik atau alasan ketidaksesuaian Anda.";
     }
-    if (physicalState === "belum_ada" && verdict === "sesuai") {
+    if (physicalState === "belum_ada" && verdict === "sesuai" &&
+        (project.latestProgressPct !== 0 || (project.latestPhoto?.completedVolume ?? 0) > 0)) {
       return "Pilihan 'Belum ada pekerjaan' bertentangan dengan penilaian 'Sesuai dengan laporan'. Periksa kembali penilaian Anda sebelum mengirim.";
     }
     return null;
-  }, [mismatchReason, physicalState, verdict]);
+  }, [mismatchReason, physicalState, verdict, project.latestProgressPct, project.latestPhoto]);
 
   const trimmedNoteLength = note.trim().length;
   const isNoteValid =
     trimmedNoteLength <= 280 &&
     (verdict !== "tidak_sesuai" || trimmedNoteLength >= 10);
 
+  const measurement = claimTarget(project);
+  const observed = parseVolume(observedVolume);
+  const invalidVolume = !!measurement && observedVolume.trim() !== "" &&
+    (volumePct(measurement, observed) === null || (physicalState === "belum_ada" && observed !== 0) ||
+      (physicalState === "sudah_selesai" && observed === 0));
+  useEffect(() => setCheckedPhotos(false), [capturedPhoto, detailPhoto]);
   const isStep3SelectionComplete =
+    checkedPhotos &&
+    (!resolution || resolutionVerdict === "masih_ada" ||
+      (resolutionVerdict === "teratasi" && verdict === "sesuai" && physicalState !== "belum_ada")) &&
+    !invalidVolume && (!peer || peerVerdict !== null) &&
     signPresent !== null &&
     physicalState !== null &&
     verdict !== null &&
@@ -237,6 +268,7 @@ export function VerificationWizardClient({
       }
       setUser(data.user);
       emitSessionChanged(data.user);
+      router.refresh();
     } catch {
       setQuickLoginError("Koneksi terganggu saat mencoba masuk cepat.");
     } finally {
@@ -272,12 +304,7 @@ export function VerificationWizardClient({
     navigator.geolocation.getCurrentPosition(
       (position) => {
         const { latitude, longitude, accuracy } = position.coords;
-        const check = isWithinGeofence(
-          latitude,
-          longitude,
-          project.lat,
-          project.lng,
-        );
+        const check = projectGeofence(latitude, longitude, project);
         setLiveGeo({
           lat: latitude,
           lng: longitude,
@@ -354,12 +381,24 @@ export function VerificationWizardClient({
       return;
     }
     setCapturing(true);
+    setCaptureError(null);
     setCameraUnavailableMsg(null);
     try {
+      let captureGeo = activeGeo;
+      if (scenario === "live_gps") {
+        const location = await readDeviceLocation();
+        const check = projectGeofence(location.lat, location.lng, project);
+        captureGeo = { ...check, lat: location.lat, lng: location.lng, gpsAccuracyM: location.accuracyM };
+        setLiveGeo(captureGeo);
+        if ((peer || resolution) && (!check.withinGeofence || location.accuracyM > LOW_GPS_ACCURACY_M)) {
+          throw new Error("Lokasi berubah atau GPS belum akurat. Kembali ke lokasi proyek dan coba lagi.");
+        }
+      }
+      if (!videoRef.current) return;
       const processed = await processFieldPhotoFromSource({
         source: videoRef.current,
         projectCode: project.code,
-        distanceLabel: `${activeGeo.distanceM} m`,
+        distanceLabel: captureGeo.distanceM + " m",
         faceBlurEnabled,
       });
       if (capturedPhoto) {
@@ -368,9 +407,9 @@ export function VerificationWizardClient({
       } else {
         setCapturedPhoto(processed);
       }
-    } catch {
-      setCameraUnavailableMsg(
-        "Gagal memproses tangkapan kamera. Coba ulangi.",
+    } catch (err) {
+      setCaptureError(
+        err instanceof Error ? err.message : "Gagal memproses tangkapan kamera. Coba ulangi.",
       );
     } finally {
       setCapturing(false);
@@ -379,6 +418,7 @@ export function VerificationWizardClient({
 
   async function handleCaptureDemoPhoto() {
     setCapturing(true);
+    setCaptureError(null);
     setCameraUnavailableMsg(null);
     try {
       const img = new window.Image();
@@ -405,9 +445,9 @@ export function VerificationWizardClient({
       } else {
         setCapturedPhoto(processed);
       }
-    } catch {
-      setCameraUnavailableMsg(
-        "Gagal memproses simulasi foto di kanvas peramban.",
+    } catch (err) {
+      setCaptureError(
+        err instanceof Error ? err.message : "Gagal memproses simulasi foto di kanvas peramban.",
       );
     } finally {
       setCapturing(false);
@@ -422,7 +462,7 @@ export function VerificationWizardClient({
     setStaleClaimError(null);
     setRateLimitState({ active: false, message: "", retrySeconds: 0 });
 
-    if (!capturedPhoto || !detailPhoto) {
+    if (!capturedPhoto || !detailPhoto || !checkedPhotos) {
       setSubmitError("Ambil dua foto (gambaran luas dan detail pekerjaan) pada Langkah 2.");
       return;
     }
@@ -432,6 +472,15 @@ export function VerificationWizardClient({
       return;
     }
 
+    if (resolution && (!resolutionVerdict ||
+        (resolutionVerdict === "teratasi" && (verdict !== "sesuai" || physicalState === "belum_ada")))) {
+      setSubmitError("Periksa hasil cek perbaikan dan kondisi pekerjaan.");
+      return;
+    }
+    if (invalidVolume || (peer && !peerVerdict)) {
+      setSubmitError(invalidVolume ? "Periksa volume pekerjaan." : "Pilih hasil cek ulang temuan warga.");
+      return;
+    }
     if (!physicalState || !verdict) {
       setSubmitError("Pilih kondisi fisik dan penilaian Anda terlebih dahulu.");
       return;
@@ -478,10 +527,11 @@ export function VerificationWizardClient({
             detailPhotoHash: detailPhoto.photoHash,
             progressUpdateId: targetProgressUpdateId,
             signPresent,
-            observedVolume:
-              observedVolume.trim() === ""
-                ? undefined
-                : Number(observedVolume.replace(",", ".")),
+            observedVolume: measurement ? observed : undefined,
+            resolutionFindingId: resolutionId,
+            resolutionVerdict: resolution ? resolutionVerdict : undefined,
+            peerVerificationId: peer?.id,
+            peerVerdict: peer ? peerVerdict : undefined,
             photoHash: capturedPhoto.photoHash,
             lat: activeGeo.lat,
             lng: activeGeo.lng,
@@ -567,6 +617,19 @@ export function VerificationWizardClient({
     );
   }, [submittedResult]);
 
+  const blocked = blockedReason ?? (resolution && isNewAccount ? "Cek perbaikan memerlukan akun warga berusia minimal 7 hari." : undefined);
+  if (blocked && !submittedResult) {
+    return (
+      <section className="mx-auto max-w-xl px-5 py-16">
+        <h1 className="text-2xl font-bold">Penilaian {project.code}</h1>
+        <p className="my-4 text-sm">{blocked}</p>
+        <Link className="inline-flex min-h-11 items-center font-semibold text-field-green-dark underline" href={"/proyek/" + project.code + "#verifikasi-warga"}>
+          Kembali ke penilaian warga
+        </Link>
+      </section>
+    );
+  }
+
   return (
     <div className="w-full bg-white py-5 sm:py-8">
       <div className="mx-auto w-full max-w-[1040px] px-4 sm:px-8">
@@ -578,7 +641,7 @@ export function VerificationWizardClient({
                   {project.code}
                 </span>
                 <h1 className="text-2xl font-bold leading-tight tracking-tight md:text-4xl">
-                  Verifikasi Lapangan
+                  {resolution ? "Cek perbaikan temuan" : peer ? "Cek ulang temuan warga" : "Verifikasi Lapangan"}
                 </h1>
               </div>
               <p className="mt-2 inline-flex items-center gap-1.5 text-sm text-[#DCE8DA]">
@@ -588,6 +651,17 @@ export function VerificationWizardClient({
             </div>
             <StatusBadge badge={currentProjectBadge} />
           </div>
+          {resolution && step < 4 && (
+            <p className="mt-3 border-t border-white/20 pt-3 text-sm text-white">
+              Temuan {resolution.claimLabel}. Ambil dua foto baru di bagian yang dilaporkan, maksimal 50 m dari bukti asal.
+              Cek ini sekaligus menjadi penilaian Anda pada progres terbaru.
+            </p>
+          )}
+          {peer && step < 4 && (
+            <p className="mt-3 border-t border-white/20 pt-3 text-sm text-white">
+              Temuan {peer.userLabel} · {peer.createdAtLabel}. Ambil dua foto baru di lokasi, lalu bandingkan hasilnya.
+            </p>
+          )}
         </header>
 
         {user !== null && step < 4 && (
@@ -696,7 +770,7 @@ export function VerificationWizardClient({
               </span>
               {user ? (
                 <Link
-                  href={`/masuk?next=${encodeURIComponent(`/proyek/${project.code}/cek`)}`}
+                  href={`/masuk?next=${encodeURIComponent(checkPath)}`}
                   className="inline-flex min-h-11 items-center px-1.5 font-semibold text-field-green-dark underline underline-offset-4 hover:text-navy"
                 >
                   Ganti akun
@@ -822,7 +896,7 @@ export function VerificationWizardClient({
 
               <div className="mt-5 flex flex-wrap items-center gap-3">
                 <Link
-                  href={`/masuk?next=${encodeURIComponent(`/proyek/${project.code}/cek`)}`}
+                  href={`/masuk?next=${encodeURIComponent(checkPath)}`}
                   className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-navy px-6 text-sm font-semibold text-white transition-colors hover:bg-navy-soft"
                 >
                   <LogIn size={16} aria-hidden="true" />
@@ -869,6 +943,16 @@ export function VerificationWizardClient({
           </section>
         ) : null}
 
+        {!resolution && !peer && step === 1 && project.findings.some(f => f.reviewReady) && (
+          <aside className="mt-5 rounded-xl border border-line bg-surface p-4 text-sm leading-relaxed text-navy">
+            <h2 className="font-bold">Ingin memeriksa perbaikan yang dilaporkan desa?</h2>
+            <p>Setiap akun hanya bisa menilai sekali per putaran. Pilih temuan sebelum mengambil foto agar hasil cek ikut menentukan penyelesaiannya.</p>
+            <Link href={"/proyek/" + project.code + "#tindak-lanjut"}
+              className="inline-flex min-h-11 items-center font-semibold text-field-green-dark underline underline-offset-4">
+              Pilih temuan warga
+            </Link>
+          </aside>
+        )}
         {user !== null && step === 1 ? (
           <LangkahLokasi
             project={project}
@@ -878,6 +962,7 @@ export function VerificationWizardClient({
             geoMessage={geoMessage}
             isGeoPending={isGeoPending}
             isLocationDenied={isLocationDenied}
+            requireAccurateLocation={!!peer || !!resolution}
             isLowAccuracy={isLowAccuracy}
             isOutsideRadius={isOutsideRadius}
             isNewAccount={isNewAccount}
@@ -912,10 +997,10 @@ export function VerificationWizardClient({
                 />
                 <div>
                   <p className="text-sm font-bold text-navy">
-                    Sensor tubuh &amp; wajah otomatis (blok hitam penuh)
+                    Sensor tubuh dan wajah otomatis
                   </p>
                   <p className="mt-0.5 text-xs text-field-green-dark">
-                    Menutup seluruh tubuh dan wajah orang dengan blok hitam pekat di perangkat Anda sebelum dikirim. Jika ada pantulan kaca atau cermin yang terlewat, usap langsung memakai sensor manual.
+                    Orang yang terdeteksi ditutup dengan siluet hitam di perangkat Anda. Periksa kedua foto dan gunakan kuas jika ada bagian yang terlewat.
                   </p>
                 </div>
               </div>
@@ -1029,6 +1114,11 @@ export function VerificationWizardClient({
                     ? "Foto 2 dari 2: dekatkan kamera ke detail pekerjaan, misalnya permukaan cor, sambungan, atau ukuran."
                     : "Foto 1 dari 2: ambil gambaran luas lokasi proyek. Foto papan proyek saja tidak dihitung sebagai bukti."}
                 </p>
+                {captureError ? (
+                  <p role="alert" className="text-sm font-semibold text-status-red">
+                    {captureError}
+                  </p>
+                ) : null}
                 {cameraActive ? (
                   <div className="overflow-hidden rounded-[20px] border border-[#E6ECE8] bg-navy">
                     <video
@@ -1156,6 +1246,11 @@ export function VerificationWizardClient({
                   </div>
                 </div>
 
+                <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl bg-surface p-4 text-sm leading-relaxed text-navy">
+                  <input type="checkbox" checked={checkedPhotos} onChange={e => setCheckedPhotos(e.target.checked)}
+                    className="mt-1 size-4 shrink-0 accent-field-green-dark" />
+                  Saya sudah memeriksa kedua foto, termasuk wajah, pantulan dan informasi pribadi yang perlu ditutup.
+                </label>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <button
                     type="button"
@@ -1170,8 +1265,9 @@ export function VerificationWizardClient({
                   </button>
                   <button
                     type="button"
+                    disabled={!checkedPhotos}
                     onClick={() => setStep(3)}
-                    className="min-h-11 rounded-full bg-field-green-dark px-6 text-sm font-semibold text-white transition-colors hover:bg-navy"
+                    className="disabled:cursor-not-allowed disabled:opacity-50 min-h-11 rounded-full bg-field-green-dark px-6 text-sm font-semibold text-white transition-colors hover:bg-navy"
                   >
                     Lanjut ke penilaian
                   </button>
@@ -1205,7 +1301,8 @@ export function VerificationWizardClient({
                 Penilaian kondisi lapangan
               </h2>
               <p className="mt-1 text-sm text-muted">
-                Cocokkan kondisi fisik yang Anda lihat dengan laporan progres terakhir perangkat desa ({project.latestProgressPct ?? 0}%).
+                {project.latestProgressPct === null ? "Belum ada laporan progres desa. Catat kondisi di lokasi."
+                  : "Desa melaporkan progres fisik " + project.latestProgressPct + "%. Bandingkan dengan kondisi di lokasi."}
               </p>
             </div>
 
@@ -1275,26 +1372,21 @@ export function VerificationWizardClient({
               </div>
             </fieldset>
 
-            <div className="mt-6">
-              <label htmlFor="observed-volume" className="text-sm font-bold text-navy">
-                Volume yang terlihat (opsional)
-              </label>
-              <p className="mt-1 text-xs text-muted">
-                Perkiraan kasar saja, dalam {project.targetUnit ?? "satuan proyek"}. Target proyek{" "}
-                {project.targetVolume ?? "-"} {project.targetUnit ?? "satuan proyek"}.
-              </p>
-              <input
-                id="observed-volume"
-                inputMode="decimal"
-                value={observedVolume}
-                onChange={(e) => setObservedVolume(e.target.value.replace(/[^0-9.,]/g, ""))}
-                className="mt-2 min-h-11 w-40 rounded-xl border border-[#DCE3DF] bg-[#F4F7F5] px-3.5 text-sm text-navy tabular"
-              />
-            </div>
+            {measurement && (
+              <>
+                <VolumeInput target={measurement} optional value={observedVolume} onChange={setObservedVolume} />
+                {invalidVolume && physicalState === "sudah_selesai" && observed === 0 && (
+                  <p role="alert" className="mt-2 text-xs text-status-red">Pekerjaan selesai tidak bisa berjumlah nol. Kosongkan jika belum bisa mengukur.</p>
+                )}
+                {invalidVolume && physicalState === "belum_ada" && (
+                  <p className="mt-2 text-xs text-status-red">Jika pekerjaan belum ada, isi 0 atau kosongkan volume.</p>
+                )}
+              </>
+            )}
 
             <fieldset className="mt-6">
               <legend className="text-sm font-bold text-navy">
-                2. Apakah kondisi lapangan sesuai dengan laporan progres dan dana cair ({project.disbursedPct}%)?
+                2. {project.latestProgressPct === null ? "Apakah pekerjaan sesuai rencana proyek?" : "Apakah kondisi lapangan sesuai dengan laporan desa?"}
               </legend>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <label
@@ -1403,6 +1495,45 @@ export function VerificationWizardClient({
                 </div>
               </div>
             ) : null}
+
+            {resolution && (
+              <fieldset className="mt-6">
+                <legend className="text-sm font-bold text-navy">Apakah masalah yang dilaporkan sudah teratasi?</legend>
+                <ul className="my-3 space-y-2 border-l-2 border-field-green pl-3 text-sm text-muted">
+                  {project.publicVerifications.filter(v => resolution.evidenceIds.includes(v.id)).map(v => (
+                    <li key={v.id} className="break-words">{v.note || v.createdAtLabel}</li>
+                  ))}
+                </ul>
+                {(["teratasi", "masih_ada"] as const).map(value => (
+                  <label key={value} className="mt-2 flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-line px-3 py-2 text-sm font-semibold has-[:checked]:border-field-green has-[:checked]:bg-sage">
+                    <input type="radio" name="resolutionVerdict" required value={value} className="accent-field-green-dark"
+                      checked={resolutionVerdict === value} onChange={() => setResolutionVerdict(value)} />
+                    {value === "teratasi" ? "Sudah teratasi di lokasi yang saya periksa" : "Masalah masih ada"}
+                  </label>
+                ))}
+                {resolutionVerdict === "teratasi" && (verdict !== "sesuai" || physicalState === "belum_ada") &&
+                  <p role="alert" className="mt-2 text-sm text-status-red">Konfirmasi perlu kondisi fisik yang terlihat dan sesuai dengan progres terbaru.</p>}
+              </fieldset>
+            )}
+            {peer && (
+              <fieldset className="mt-6">
+                <legend className="text-sm font-bold text-navy">3. Bagaimana hasil cek ulang temuan {peer.userLabel}?</legend>
+                <div className="my-3 border-l-2 border-field-green pl-3 text-sm leading-relaxed">
+                  <p className="text-xs text-muted">{peer.createdAtLabel}</p>
+                  <p className="break-words">{peer.note || (peer.verdict === "sesuai" ? "Sesuai dengan laporan desa" : "Tidak sesuai dengan laporan desa")}</p>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {(Object.keys(peerLabels) as PeerVerdict[]).map(option => (
+                    <label key={option} className="flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border border-line px-3 py-2 text-sm font-semibold has-[:checked]:border-field-green has-[:checked]:bg-sage">
+                      <input type="radio" name="peerVerdict" required value={option} className="accent-field-green-dark"
+                        checked={peerVerdict === option} onChange={() => setPeerVerdict(option)} />
+                      {peerLabels[option]}
+                    </label>
+                  ))}
+                </div>
+                <p className="mt-2 text-xs leading-relaxed text-muted">Pilih “Ada perkembangan” jika kondisi berubah sejak temuan itu dikirim. Penilaian ini memakai dua foto yang baru Anda ambil.</p>
+              </fieldset>
+            )}
 
             <div className="mt-6">
               <div className="flex items-center justify-between gap-2">
@@ -1528,7 +1659,7 @@ export function VerificationWizardClient({
                     mismatchReason !== null &&
                     trimmedNoteLength < 10
                       ? "Tulis catatan faktual minimal 10 karakter sebelum mengirim"
-                      : "Pilih kondisi fisik dan penilaian Anda terlebih dahulu"}
+                      : resolution && !resolutionVerdict ? "Pilih hasil cek perbaikan" : invalidVolume ? "Periksa volume pekerjaan" : peer && !peerVerdict ? "Pilih hasil cek ulang" : "Pilih kondisi fisik dan penilaian Anda terlebih dahulu"}
                   </span>
                 ) : null}
                 <button
@@ -1542,7 +1673,7 @@ export function VerificationWizardClient({
                 >
                   {submitting
                     ? "Mengirim laporan..."
-                    : "Kirim Verifikasi Lapangan"}
+                    : resolution ? "Kirim cek perbaikan" : peer ? "Kirim hasil cek ulang" : "Kirim Verifikasi Lapangan"}
                 </button>
               </div>
             </div>

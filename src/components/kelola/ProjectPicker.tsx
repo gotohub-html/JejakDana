@@ -166,17 +166,17 @@ export function ProjectPicker({ projects, selectedCode, onSelect }: ProjectPicke
                           Cair {project.disbursedPct}% | Fisik{" "}
                           {project.latestProgressPct !== null
                             ? `${project.latestProgressPct}%`
-                            : "0%"}
+                            : "belum dilaporkan"}
                         </span>
-                        <span className="flex items-center gap-1.5">
-                          {project.validMismatchCount > 0 ? (
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          {project.openFindingCount > 0 ? (
                             <span className="font-semibold text-status-red">
-                              {project.validMismatchCount} tidak sesuai
+                              {project.openFindingCount} temuan belum selesai
                             </span>
                           ) : null}
-                          {project.responses.length === 0 ? (
+                          {project.findings.some(f => f.status === "terbuka") ? (
                             <span className="font-semibold text-status-amber">
-                              Belum ada hak jawab
+                              Menunggu jawaban
                             </span>
                           ) : null}
                         </span>

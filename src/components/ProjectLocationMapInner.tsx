@@ -1,6 +1,8 @@
 "use client";
 
 import "maplibre-gl/dist/maplibre-gl.css";
+import { offsetCoordinatesMeters } from "@/lib/geo";
+import type { RoutePoint } from "@/lib/types";
 import { Minus, Plus } from "lucide-react";
 import type { GeoJSONSource, Map as MapLibreMap, Marker } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
@@ -26,6 +28,7 @@ export interface ProjectLocationUserPoint {
 }
 
 export interface ProjectLocationMapProps {
+  readonly route?: readonly RoutePoint[];
   readonly projectLat: number;
   readonly projectLng: number;
   readonly projectCode: string;
@@ -65,6 +68,27 @@ function toGeoJsonFeatureCollection(
   };
 }
 
+function routeOverlay(route: readonly RoutePoint[], radius: number): GeoJSON.FeatureCollection {
+  const features: GeoJSON.Feature[] = [{
+    type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: route.map(p => [p.lng, p.lat]) },
+  }];
+  for (let i = 1; i < route.length; i++) {
+    const a = route[i - 1]!, b = route[i]!;
+    const angle = Math.atan2(b.lat - a.lat, (b.lng - a.lng) * Math.cos(a.lat * Math.PI / 180));
+    const ring: number[][] = [];
+    for (const [center, start] of [[b, angle - Math.PI / 2], [a, angle + Math.PI / 2]] as const) {
+      for (let j = 0; j <= 20; j++) {
+        const dir = start + Math.PI * j / 20;
+        const p = offsetCoordinatesMeters(center.lat, center.lng, radius * Math.sin(dir), radius * Math.cos(dir));
+        ring.push([p.lng, p.lat]);
+      }
+    }
+    ring.push(ring[0]!);
+    features.push({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [ring] } });
+  }
+  return { type: "FeatureCollection", features };
+}
+
 function supportsWebGl(): boolean {
   try {
     const canvas = document.createElement("canvas");
@@ -101,6 +125,7 @@ function applyBasemapVisibility(
 }
 
 export default function ProjectLocationMapInner({
+  route,
   projectLat,
   projectLng,
   projectCode,
@@ -126,6 +151,7 @@ export default function ProjectLocationMapInner({
   basemapRef.current = basemap;
 
   const latestPropsRef = useRef({
+    route,
     projectLat,
     projectLng,
     projectCode,
@@ -134,6 +160,7 @@ export default function ProjectLocationMapInner({
     userPoint,
   });
   latestPropsRef.current = {
+    route,
     projectLat,
     projectLng,
     projectCode,
@@ -154,7 +181,7 @@ export default function ProjectLocationMapInner({
       | undefined;
     if (geofenceSource) {
       geofenceSource.setData(
-        toGeoJsonFeature(
+        current.route?.length ? routeOverlay(current.route, current.radiusM) : toGeoJsonFeature(
           createGeodesicCircleGeoJson(
             current.projectLat,
             current.projectLng,
@@ -232,10 +259,11 @@ export default function ProjectLocationMapInner({
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const duration = !animateCamera || prefersReducedMotion ? 0 : 350;
 
-    if (current.userPoint) {
+    if (current.userPoint || current.route?.length) {
       const bounds = computeBoundsFromCoords([
         { lat: current.projectLat, lng: current.projectLng },
-        { lat: current.userPoint.lat, lng: current.userPoint.lng },
+        ...(current.route ?? []),
+        ...(current.userPoint ? [current.userPoint] : []),
       ]);
       if (bounds) {
         map.fitBounds(bounds, {
@@ -367,6 +395,14 @@ export default function ProjectLocationMapInner({
             });
           }
 
+          if (!map.getLayer("route-centerline")) {
+            map.addLayer({
+              id: "route-centerline", type: "line", source: GEOFENCE_SOURCE_ID,
+              filter: ["==", "$type", "LineString"],
+              paint: { "line-width": 4, "line-color": "#256B28" },
+            });
+          }
+
           if (!map.getSource(USER_ACCURACY_SOURCE_ID)) {
             map.addSource(USER_ACCURACY_SOURCE_ID, {
               type: "geojson",
@@ -468,6 +504,7 @@ export default function ProjectLocationMapInner({
     }
     syncOverlaysAndCamera(map, maplibregl, true);
   }, [
+    route,
     projectLat,
     projectLng,
     projectCode,
@@ -498,6 +535,7 @@ export default function ProjectLocationMapInner({
     map.zoomOut({ duration: prefersReducedMotion ? 0 : 200 });
   }
 
+  if (fallbackStatic && route?.length) return <p className="p-4 text-sm text-muted">Peta ruas tidak tersedia. Jarak tetap dihitung dari bagian jalan terdekat.</p>;
   if (fallbackStatic) {
     return (
       <div className="relative h-full w-full overflow-hidden bg-[#EEF2EF]">

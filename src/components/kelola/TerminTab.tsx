@@ -49,7 +49,7 @@ export function TerminTab({ project, isOfficialRole, onProjectUpdated }: TabProp
       onProjectUpdated(updated);
       setConfirmStageId(null);
       setDisbursementNotice(
-        `Termin dicatat cair untuk ${updated.code}. Dana cair kini ${updated.disbursedPct}% dengan selisih ${updated.gapPoints ?? 0} poin.`,
+        `Termin dicatat cair untuk ${updated.code}. Dana cair kini ${updated.disbursedPct}% ${updated.gapPoints === null ? "dan selisih belum dapat dihitung" : "dengan selisih " + updated.gapPoints + " poin"}.`,
       );
       router.refresh();
     } catch {
@@ -96,7 +96,7 @@ export function TerminTab({ project, isOfficialRole, onProjectUpdated }: TabProp
               <p className="font-kpi mt-1 text-2xl font-bold text-navy">
                 {project.latestProgressPct !== null
                   ? `${project.latestProgressPct}%`
-                  : "0%"}
+                  : "Belum dilaporkan"}
               </p>
             </div>
             <div className="rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5] p-4">

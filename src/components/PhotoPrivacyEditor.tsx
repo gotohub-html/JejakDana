@@ -8,7 +8,12 @@ import {
   Undo2,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { FaceBlurResult, ManualBlackoutPoint, ManualBlackoutStroke } from "@/lib/camera";
+import {
+  paintManualStrokesOnCanvas,
+  type FaceBlurResult,
+  type ManualBlackoutPoint,
+  type ManualBlackoutStroke,
+} from "@/lib/camera";
 
 export interface EditablePrivacyPhoto {
   readonly dataUrl: string;
@@ -32,6 +37,7 @@ interface PhotoPrivacyEditorProps<T extends EditablePrivacyPhoto> {
 }
 
 const BRUSH_SIZES = [
+  { id: "kecil", label: "Kecil", radiusRatio: 0.012 },
   { id: "sedang", label: "Sedang", radiusRatio: 0.045 },
   { id: "besar", label: "Besar", radiusRatio: 0.085 },
 ] as const;
@@ -44,6 +50,10 @@ function formatPrivacyStatus(faceBlur: FaceBlurResult): string {
     return manualCount > 0
       ? `Sensor otomatis belum siap, ${manualCount} sapuan manual aktif`
       : "Sensor otomatis belum siap di peramban ini. Gunakan sensor manual untuk menutup orang atau pantulan.";
+  }
+
+  if (faceBlur.method === "native_detector" || faceBlur.faceFallback) {
+    return "Sebagian tubuh mungkin belum tertutup. Periksa foto dan lengkapi dengan kuas.";
   }
 
   if (faceBlur.method === "off") {
@@ -59,15 +69,15 @@ function formatPrivacyStatus(faceBlur: FaceBlurResult): string {
   }
 
   if (autoCount > 0 && manualCount > 0) {
-    return `Blok hitam penuh aktif (${autoCount} objek + ${manualCount} sapuan manual)`;
+    return `Siluet otomatis dan ${manualCount} sapuan manual`;
   }
   if (autoCount > 0) {
-    return `Blok hitam penuh aktif (${autoCount} objek orang ditutup)`;
+    return "Siluet hitam diterapkan. Periksa tepi tubuh dan pantulan.";
   }
   if (manualCount > 0) {
     return `Tidak ada orang otomatis, ${manualCount} sapuan manual aktif`;
   }
-  return "Tidak ada orang terdeteksi";
+  return "Orang tidak terdeteksi. Periksa foto sebelum mengirim.";
 }
 
 export function PhotoPrivacyEditor<T extends EditablePrivacyPhoto>({
@@ -80,7 +90,7 @@ export function PhotoPrivacyEditor<T extends EditablePrivacyPhoto>({
 }: PhotoPrivacyEditorProps<T>) {
   const [editing, setEditing] = useState<boolean>(false);
   const [brushSize, setBrushSize] = useState<(typeof BRUSH_SIZES)[number]>(
-    BRUSH_SIZES[0],
+    BRUSH_SIZES[1],
   );
   const [busy, setBusy] = useState<boolean>(false);
   const [editorError, setEditorError] = useState<string | null>(null);
@@ -107,37 +117,7 @@ export function PhotoPrivacyEditor<T extends EditablePrivacyPhoto>({
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
       const allStrokes = pending ? [...previewStrokes, pending] : previewStrokes;
-      const baseSide = Math.max(canvas.width, canvas.height);
-      ctx.save();
-      ctx.fillStyle = "#080C12";
-      ctx.strokeStyle = "#080C12";
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-
-      for (const stroke of allStrokes) {
-        if (stroke.points.length === 0) {
-          continue;
-        }
-        const radiusPx = Math.max(8, stroke.radiusRatio * baseSide);
-        if (stroke.points.length === 1) {
-          const pt = stroke.points[0]!;
-          ctx.beginPath();
-          ctx.arc(pt.x * canvas.width, pt.y * canvas.height, radiusPx, 0, Math.PI * 2);
-          ctx.fill();
-          continue;
-        }
-
-        ctx.lineWidth = radiusPx * 2;
-        ctx.beginPath();
-        const first = stroke.points[0]!;
-        ctx.moveTo(first.x * canvas.width, first.y * canvas.height);
-        for (let i = 1; i < stroke.points.length; i += 1) {
-          const pt = stroke.points[i]!;
-          ctx.lineTo(pt.x * canvas.width, pt.y * canvas.height);
-        }
-        ctx.stroke();
-      }
-      ctx.restore();
+      paintManualStrokesOnCanvas(ctx, canvas.width, canvas.height, allStrokes);
     },
     [],
   );
@@ -264,7 +244,7 @@ export function PhotoPrivacyEditor<T extends EditablePrivacyPhoto>({
           <img
             src={photo.dataUrl}
             alt={alt}
-            className={`w-full object-cover ${compact ? "max-h-60" : "aspect-[4/3]"}`}
+            className={`block h-auto w-full object-contain ${compact ? "max-h-60" : "max-h-[340px]"}`}
           />
         )}
       </div>
@@ -304,10 +284,10 @@ export function PhotoPrivacyEditor<T extends EditablePrivacyPhoto>({
         {editing ? (
           <div className="mt-3 space-y-2.5 rounded-xl border border-[#DCE8DA] bg-[#EBF3EA] p-3">
             <p className="text-xs leading-relaxed text-navy">
-              Usap di atas foto untuk menutup tubuh, wajah, atau pantulan kaca/cermin dengan blok hitam pekat.
+              Usap bagian yang terlewat. Pilih kuas kecil untuk jari, tepi pakaian, atau orang di kejauhan.
             </p>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="flex items-center gap-1.5" role="group" aria-label="Ukuran kuas sensor">
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Ukuran kuas sensor">
                 {BRUSH_SIZES.map((item) => {
                   const selected = brushSize.id === item.id;
                   return (
@@ -315,6 +295,7 @@ export function PhotoPrivacyEditor<T extends EditablePrivacyPhoto>({
                       key={item.id}
                       type="button"
                       disabled={busy}
+                      aria-pressed={selected}
                       onClick={() => setBrushSize(item)}
                       className={`min-h-11 rounded-xl border px-3 text-xs font-semibold transition-colors ${
                         selected

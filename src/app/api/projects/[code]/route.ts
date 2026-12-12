@@ -7,14 +7,14 @@ export async function GET(
 ) {
   const { code } = await context.params;
   try {
-    const project = await getProjectSnapshot(code);
+    const project = await getProjectSnapshot(code, { fresh: true });
     if (!project) {
       return NextResponse.json(
         { error: `Proyek ${code} tidak ditemukan` },
         { status: 404 },
       );
     }
-    return NextResponse.json({ project });
+    return NextResponse.json({ project }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (err) {
     console.error(err);
     return NextResponse.json(

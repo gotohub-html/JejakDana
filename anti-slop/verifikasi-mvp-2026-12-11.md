@@ -1,5 +1,38 @@
 # Verifikasi MVP JejakDana
 
+## 12 Desember 2026 — Verifikasi commit `a2a3231`
+
+**Demo satu desa layak dilanjutkan.** Empat temuan sebelumnya sudah ditangani di kode dan tes lokal. Pemulihan logout baru teruji ketika proses yang memiliki antrean tetap hidup. Bagian audit sebelumnya disimpan sebagai riwayat.
+
+### Prioritas sebelum menggunakan data nyata
+
+1. **Draf bisa salah menyebut desa.** Dalam uji lokal dengan proyek sintetis UJI-02, nama proyek menjadi “Saluran Air Desa Uji B”, tetapi kepala laporan tetap menyebut Desa Contoh Makmur dan data demo. [Pembuat draf](../src/lib/anomaly.ts#L432) menyimpan kalimat tersebut secara tetap. Ambil nama desa, kecamatan, kabupaten, dan status demo dari desa pemilik proyek. Uji draf dua desa termasuk hasil salin dan unduh.
+2. **Pemulihan logout belum terjamin lintas proses.** [Antrean pencabutan](../src/lib/auth.ts#L77) tinggal di memori proses. [Endpoint logout](../src/app/api/auth/session/route.ts#L81) mengambil keputusan dari antrean lokal. [Tes pemulihan](../src/lib/__tests__/security-audit.test.ts#L1277) menyinkronkan antrean pada proses asal. Saat proses itu berhenti atau permintaan ulang tiba di proses lain, hasil sukses belum membuktikan pencabutan sesi awal. Gunakan pencatatan yang tahan restart dan verifikasi hasil per sesi. Uji dengan dua proses independen, gangguan sementara, dan restart. [Pedoman sesi OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#manual-session-expiration).
+3. **Tautan proyek pada instalasi multidesa berisiko 404.** [Panel perangkat](../src/app/kelola/page.tsx#L39) memakai desa petugas. [Halaman detail](../src/app/proyek/[code]/page.tsx#L123), [verifikasi](../src/app/proyek/[code]/cek/page.tsx#L24) dan [draf](../src/app/proyek/[code]/lapor/page.tsx#L24) mencari proyek dalam desa bawaan. Tentukan desa dari kode proyek yang unik dan pertahankan cakupan akses. Uji dari panel desa kedua sampai ke tautan bukti publik. Temuan ini berasal dari peninjauan kode.
+
+### Lima perbaikan sebelumnya
+
+| Area | Verifikasi |
+|---|---|
+| [Pendaftaran warga](../src/lib/auth.ts#L616) | Pemilihan desa mengikuti konfigurasi dan daftar desa. Tes mencakup desa tunggal, campuran, banyak desa dan data kosong. |
+| [Moderasi](../src/app/admin/moderasi/page.tsx#L17) dan [foto tersembunyi](../src/app/api/evidence/route.ts#L160) | Pemeriksaan desa tersedia pada kedua jalur. Tes fungsi dengan dua desa sintetis lulus. |
+| [Kualitas bukti](../src/lib/supabase/storage.ts#L216) | Tes membuktikan berkas rusak dan layanan dekode yang gagal menghentikan penyimpanan simulasi. |
+| [Login demo](../src/lib/auth.ts#L431) | Harus aktif eksplisit. Tes penolakan sesi lama dan penyembunyian daftar akun saat dinonaktifkan lulus. |
+| [Logout](../src/lib/session-events.ts#L27) | UI membedakan penghapusan cookie dari pencabutan server dan menyediakan sinkronisasi ulang. Batas lintas proses dicatat di atas. |
+
+### Bukti dan batas pengujian
+
+- Bun melaporkan 81 tes lulus, 769 pemeriksaan, dan 0 kegagalan. TypeScript lulus. Audit dependensi tidak menemukan kerentanan dikenal pada 142 paket.
+- Login demo admin dan perangkat desa, pembacaan sesi, serta panel moderasi dan hak jawab menghasilkan HTTP 200 dengan peran dan konten yang sesuai. Pemeriksaan Supabase hanya baca menemukan satu desa demo dan bucket privat. Mode demo, alat simulasi dan izin reset aktif secara lokal.
+- Chrome dengan pengurangan gerak membuka pemilih proyek, menuju draf CM-01 dan memulihkan suntingan sesudah muat ulang. Pada lebar 375, 390, 768, 1280 dan 1440 piksel tidak terlihat luapan horizontal di editor. Pemeriksa visual pemilih proyek memberi satu kegagalan aturan font Plus Jakarta Sans dan 16 peringatan terkait format layar, kartu berulang, teks 12 px dan lebar tautan. Prioritaskan teks kecil dan area sentuh. Keseragaman daftar dan font mengikuti desain yang ada.
+- Belum diuji pada dua desa nyata, dua proses server terpisah, login tautan email, kamera HP fisik, pembaca layar, performa produksi, atau alur unggah sampai moderasi langsung. Tidak ada perubahan kode aplikasi maupun pengiriman laporan.
+
+### Opsi bantuan AI untuk F08
+
+Tempatkan **Bantu susun permintaan klarifikasi** di [editor draf](../src/components/LaporClient.tsx#L255). Sediakan pratinjau, pilihan pakai atau abaikan, dan pemulihan teks semula. Batasi keluaran ke paragraf permohonan. Pertahankan identitas proyek, angka, tautan, perhitungan kuorum dan status dari aplikasi. Gunakan hanya kategori temuan publik yang diperlukan. Hindari mengirim isi draf pribadi, identitas warga, foto atau koordinat. Pastikan penyuntingan, salin dan unduh tetap berjalan tanpa AI. Warga memutuskan sendiri kapan laporan dikirim.
+
+[Panduan resmi Techcomfest 2027 bagian G.6](https://techcomfest.ukmpcc.org/pdf/rulebook/Rulebook%20WEB%20APP%20Techcomfest%202027.pdf#page=6) mengatur penggunaan AI dalam pembuatan aplikasi. Izin khusus untuk perubahan ide setelah pendaftaran belum terkonfirmasi. Jelaskan fungsi tambahan ini saat demo bila digunakan.
+
 ## 12 Desember 2026 — Audit ulang setelah perubahan 0007
 
 **Keputusan rilis.** Demo satu desa bisa dilanjutkan. Tunda penerimaan data warga sungguhan sampai pendaftaran tanpa data contoh, isolasi desa, dan validasi bukti lolos di staging. Audit mencakup perubahan lokal yang belum di-commit pada cabang `m0ndexy` dengan dasar `6ad87e2`. Bagian sebelumnya adalah riwayat.

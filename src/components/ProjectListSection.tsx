@@ -464,14 +464,11 @@ export function ProjectListSection({
                         />
                       </div>
 
-                      {project.badge === "perlu_tindak_lanjut" &&
-                      project.validMismatchCount > 0 ? (
-                        <p className="mt-2.5 text-xs font-medium text-status-red tabular">
-                          {project.validMismatchCount} dari{" "}
-                          {project.totalPublishedVerifications} warga tidak
-                          sesuai
+                      {project.openFindingCount > 0 && (
+                        <p className="mt-2.5 text-xs font-medium text-navy tabular">
+                          {project.openFindingCount} temuan belum selesai
                         </p>
-                      ) : null}
+                      )}
                     </div>
                   </div>
 

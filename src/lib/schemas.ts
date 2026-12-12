@@ -47,6 +47,10 @@ export const verificationSubmitSchema = z
     photoDataUrl: photoDataUrlSchema("Foto gambaran luas wajib diambil"),
     detailPhotoDataUrl: photoDataUrlSchema("Foto detail pekerjaan wajib diambil"),
     signPresent: z.boolean({ error: "Jawab apakah papan proyek terpasang" }),
+    resolutionFindingId: z.string().uuid().optional(),
+    resolutionVerdict: z.enum(["teratasi", "masih_ada"]).optional(),
+    peerVerificationId: z.string().trim().min(1).max(120).optional(),
+    peerVerdict: z.enum(["menguatkan", "berbeda", "perkembangan"]).optional(),
     observedVolume: z.number().min(0).max(1_000_000).optional(),
     photoHash: z
       .string()
@@ -71,6 +75,14 @@ export const verificationSubmitSchema = z
     simulateRateLimit: z.boolean().optional(),
   })
   .superRefine((data, ctx) => {
+    if (!!data.resolutionFindingId !== !!data.resolutionVerdict ||
+        (data.resolutionFindingId && (data.peerVerificationId || !data.progressUpdateId)) ||
+        (data.resolutionVerdict === "teratasi" && (data.verdict !== "sesuai" || data.physicalState === "belum_ada"))) {
+      ctx.addIssue({ code: "custom", path: ["resolutionVerdict"], message: "Periksa temuan, kondisi fisik, dan hasil cek perbaikan." });
+    }
+    if (!!data.peerVerificationId !== !!data.peerVerdict) {
+      ctx.addIssue({ code: "custom", path: ["peerVerdict"], message: "Pilih temuan warga dan hasil pengecekan ulang." });
+    }
     if (
       data.verdict === "tidak_sesuai" &&
       data.note.length < MIN_MISMATCH_NOTE_LENGTH
@@ -101,20 +113,20 @@ export const verificationSubmitSchema = z
       });
     }
     if (
-      data.physicalState === "belum_ada" &&
-      data.verdict === "sesuai"
+      (data.physicalState === "sudah_selesai" && data.observedVolume === 0) ||
+      (data.physicalState === "belum_ada" && (data.observedVolume ?? 0) > 0)
     ) {
       ctx.addIssue({
         code: "custom",
-        path: ["verdict"],
-        message:
-          "Jika di lapangan belum ada pekerjaan, periksa kembali apakah proyek benar sudah sesuai.",
+        path: ["observedVolume"],
+        message: "Jumlah yang terlihat bertentangan dengan kondisi pekerjaan.",
       });
     }
   });
 
 export const progressSubmitSchema = z.object({
-  progressPct: z.number().int().min(0).max(100),
+  progressPct: z.number().int().min(0).max(100).optional(),
+  completedVolume: z.number().nonnegative().optional(),
   caption: z.string().trim().min(8, "Tulis keterangan singkat minimal 8 karakter").max(320),
   photoDataUrl: photoDataUrlSchema("Foto progres wajib diambil"),
   photoHash: z
@@ -126,6 +138,8 @@ export const progressSubmitSchema = z.object({
   gpsAccuracyM: z.number().min(0).max(5000),
   faceBlurApplied: z.boolean().default(true),
   decreaseReason: z.string().trim().max(300).optional(),
+}).refine(data => (data.completedVolume === undefined) !== (data.progressPct === undefined), {
+  message: "Kirim satu nilai progres sesuai metode pengukuran proyek.",
 });
 
 export const disbursementUpdateSchema = z.object({
@@ -133,6 +147,7 @@ export const disbursementUpdateSchema = z.object({
 });
 
 export const officialResponseSchema = z.object({
+  findingId: z.string().uuid().optional(),
   message: z
     .string()
     .trim()

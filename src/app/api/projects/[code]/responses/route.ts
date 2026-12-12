@@ -87,6 +87,7 @@ export async function POST(
       projectCode: code,
       uploadedBy: user,
       authorName: user.name.split(" (")[0] || "Perangkat Desa",
+      findingId: parsed.data.findingId,
       message: parsed.data.message,
       photoDataUrl: parsed.data.photoDataUrl,
     });

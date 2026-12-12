@@ -1,4 +1,4 @@
-import { isWithinGeofence, offsetCoordinatesMeters } from "@/lib/geo";
+import { projectGeofence, offsetCoordinatesMeters } from "@/lib/geo";
 import {
   type CitizenVerification,
   type ComputedProject,
@@ -108,12 +108,7 @@ export function buildScenarioGeo(
 ): GeoSnapshot {
   if (scenario === "s3_outside") {
     const offset = offsetCoordinatesMeters(project.lat, project.lng, 149, 148);
-    const check = isWithinGeofence(
-      offset.lat,
-      offset.lng,
-      project.lat,
-      project.lng,
-    );
+    const check = projectGeofence(offset.lat, offset.lng, project);
     return {
       lat: offset.lat,
       lng: offset.lng,
@@ -123,13 +118,8 @@ export function buildScenarioGeo(
     };
   }
 
-  const offset = offsetCoordinatesMeters(project.lat, project.lng, 12, 13);
-  const check = isWithinGeofence(
-    offset.lat,
-    offset.lng,
-    project.lat,
-    project.lng,
-  );
+  const offset = offsetCoordinatesMeters(project.lat, project.lng, 0, 18);
+  const check = projectGeofence(offset.lat, offset.lng, project);
   return {
     lat: offset.lat,
     lng: offset.lng,

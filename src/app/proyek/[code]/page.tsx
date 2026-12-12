@@ -1,6 +1,7 @@
+import { FindingHistory } from "@/components/FindingHistory";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertCircle, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { BrandHeader } from "@/components/BrandHeader";
 import { Footer } from "@/components/Footer";
 import { ProjectLocationMap } from "@/components/ProjectLocationMap";
@@ -22,11 +23,13 @@ import {
 } from "@/components/StatusBadge";
 import { getSessionUser } from "@/lib/auth";
 import { distanceMeters } from "@/lib/geo";
-import { getVillageSnapshot } from "@/lib/store";
+import { communitySummary, isCurrentReport, measuredProgress, MIN_OBSERVATIONS, volumeText, claimTarget } from "@/lib/work-progress";
+import { getVillageSnapshot, hasSubmittedClaim } from "@/lib/store";
 import {
   GAP_WARN_POINTS,
   GEOFENCE_RADIUS_M,
   MIN_ACCOUNT_AGE_DAYS,
+  LOW_GPS_ACCURACY_M,
   RED_FLAG_QUORUM,
   formatCompactMillion,
   formatMismatchReason,
@@ -59,6 +62,7 @@ function formatVerificationCountLabel(v: PublicCitizenVerification): string {
   if (v.countedForRedBadge) {
     return "Dihitung untuk status merah";
   }
+  if (!v.detailPhotoUrl || v.detailPhotoUrl === v.photoUrl) return "Riwayat satu foto · di luar hitungan dua foto";
   if (v.verdict === "sesuai") {
     return "Tercatat sebagai suara sesuai (tidak menghapus status merah)";
   }
@@ -149,10 +153,20 @@ export default async function ProjectDetailPage({
     .filter((v) => v.moderation === "terbit")
     .sort((a, b) => b.createdAtIso.localeCompare(a.createdAtIso));
 
+  const claim = project.latestPhoto?.id ?? null;
+  const target = claimTarget(project);
+  const measured = project.latestPhoto && measuredProgress(project.latestPhoto);
+  const community = communitySummary(publishedVerifications, claim, target);
+  const resident = user && ["warga", "warga_baru"].includes(user.role);
+  const submitted = resident && await hasSubmittedClaim(project.code, claim, user.id);
+  const canVerify = !user || (resident && !submitted);
+
   const verificationItems: readonly CitizenVerificationDisplayItem[] =
     publishedVerifications.map((v) => ({
       verification: v,
       countLabel: formatVerificationCountLabel(v),
+      current: isCurrentReport(v, claim),
+      counts: community.peers.get(v.id),
     }));
 
   const duplicateLocationSignal = project.anomalies.find(
@@ -177,8 +191,10 @@ export default async function ProjectDetailPage({
     project.budgetMillion - project.disbursedMillion,
   );
   const badgeStyle = getBadgeStyle(project.badge);
-  const topMismatch = getTopMismatchReason(publishedVerifications);
-  const newAccountVoteCount = publishedVerifications.filter(
+  const currentReports = publishedVerifications.filter(v => isCurrentReport(v, claim));
+  const mismatchCount = currentReports.filter(v => v.verdict === "tidak_sesuai").length;
+  const topMismatch = getTopMismatchReason(currentReports);
+  const newAccountVoteCount = currentReports.filter(
     (v) => v.accountAgeDays < MIN_ACCOUNT_AGE_DAYS,
   ).length;
 
@@ -188,27 +204,7 @@ export default async function ProjectDetailPage({
 
   const timelineFrames: TimelineFrameItem[] = [];
   if (chronologicalUpdates.length > 0) {
-    if (chronologicalUpdates.length < 3) {
-      const firstUpdate = chronologicalUpdates[0];
-      const baselineDate =
-        project.disbursements[0]?.dateLabel ??
-        (firstUpdate ? formatShortDate(firstUpdate.capturedAtLabel) : "Awal");
-      timelineFrames.push({
-        id: `${project.code}-baseline`,
-        progressPct: 0,
-        photoUrl: project.heroImage,
-        dateShort: baselineDate,
-        capturedAtLabel: baselineDate,
-        caption: `Kondisi awal lokasi ${project.title}`,
-        distanceM: firstUpdate ? firstUpdate.distanceM : 14,
-        withinGeofence: firstUpdate ? firstUpdate.withinGeofence : true,
-        isLatest: false,
-      });
-    }
-    const visibleUpdates =
-      chronologicalUpdates.length > 3
-        ? chronologicalUpdates.slice(-3)
-        : chronologicalUpdates;
+    const visibleUpdates = chronologicalUpdates;
     visibleUpdates.forEach((update, idx) => {
       const isLast = idx === visibleUpdates.length - 1;
       timelineFrames.push({
@@ -217,7 +213,7 @@ export default async function ProjectDetailPage({
         photoUrl: update.photoUrl,
         dateShort: formatShortDate(update.capturedAtLabel),
         capturedAtLabel: update.capturedAtLabel,
-        caption: update.caption,
+        caption: [measuredProgress(update), update.caption].filter(Boolean).join(" · "),
         distanceM: update.distanceM,
         withinGeofence: update.withinGeofence,
         decreaseReason: update.decreaseReason,
@@ -352,7 +348,7 @@ export default async function ProjectDetailPage({
                     </div>
                     <div>
                       <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-                        <dt className="text-sm text-white/85">Progres fisik</dt>
+                        <dt className="text-sm text-white/85">Fisik menurut desa</dt>
                         <dd className="font-kpi text-lg font-bold leading-none text-sage">
                           {project.latestProgressPct === null ? "Belum dilaporkan" : `${project.latestProgressPct}%`}
                         </dd>
@@ -364,6 +360,17 @@ export default async function ProjectDetailPage({
                       )}
                     </div>
                   </dl>
+                  {project.findings.length > 0 && (
+                    <a href="#tindak-lanjut" className="mt-2 flex min-h-11 items-center text-sm font-semibold text-white underline underline-offset-4">
+                      {project.openFindingCount ? project.openFindingCount + " temuan belum selesai" : "Temuan selesai"} · Lihat bukti
+                    </a>
+                  )}
+                  {project.latestPhoto && project.latestPhoto.gpsAccuracyM > LOW_GPS_ACCURACY_M && (
+                    <p className="mt-2 text-sm text-white">
+                      Lokasi foto belum pasti. Akurasi GPS {project.latestPhoto.gpsAccuracyM} m melebihi batas {LOW_GPS_ACCURACY_M} m.
+                    </p>
+                  )}
+                  {measured && <p className="mt-2 text-sm text-sage tabular">{measured} selesai</p>}
                   {project.gapPoints !== null && (
                     <p className="mt-3 border-t border-white/20 pt-2 text-sm font-semibold">Selisih {project.gapPoints} poin</p>
                   )}
@@ -454,7 +461,7 @@ export default async function ProjectDetailPage({
                   <div>
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="font-medium text-navy tabular">
-                        Progres fisik menurut foto
+                        Progres fisik dilaporkan desa
                         {project.latestPhoto
                           ? ` ${formatShortDate(project.latestPhoto.capturedAtLabel)}`
                           : ""}
@@ -476,6 +483,36 @@ export default async function ProjectDetailPage({
                   </div>
                 </div>
 
+                {project.latestPhoto && (
+                  <p className="mt-3 text-sm leading-relaxed text-muted">
+                    {measured
+                      ? measured + " selesai. Volume selesai dibagi target menghasilkan " + project.latestProgressPct + "%."
+                      : target ? "Desa melaporkan persentase ini tanpa rincian volume terukur."
+                      : "Estimasi manual dari desa. Lihat keterangan foto untuk dasar penilaian."}
+                  </p>
+                )}
+                {target && (
+                  <div className="mt-5 border-t border-line pt-4">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <h3 className="text-sm font-bold text-navy">Perkiraan warga</h3>
+                      <span className="font-kpi text-sm font-bold text-field-green-dark">{community.pct === null
+                        ? community.count + " dari " + MIN_OBSERVATIONS + " pengamatan"
+                        : community.pct + "%"}</span>
+                    </div>
+                    {community.pct !== null && (
+                      <div aria-hidden="true" className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-line">
+                        <div className="h-full bg-field-green-dark" style={{ width: community.pct + "%" }} />
+                      </div>
+                    )}
+                    <p className="mt-2 text-xs leading-relaxed text-muted">
+                      {community.median === null
+                        ? "Perkiraan muncul setelah minimal tiga warga mencatat volume untuk progres terbaru."
+                        : "Nilai tengah dari " + community.count + " pengamatan adalah " + volumeText(community.median, target.unit) + " dari target " + volumeText(target.total, target.unit) + "."}
+                      {" "}Hanya laporan terbit dari lokasi proyek dengan GPS memadai dan akun berusia minimal {MIN_ACCOUNT_AGE_DAYS} hari yang dihitung.
+                    </p>
+                  </div>
+                )}
+
                 {project.gapPoints !== null &&
                 project.gapPoints > GAP_WARN_POINTS ? (
                   <div className="mt-5 rounded-[20px] border border-[#EAD39C] bg-status-amber-bg px-4 py-3.5 text-xs font-medium text-status-amber tabular">
@@ -483,6 +520,8 @@ export default async function ProjectDetailPage({
                   </div>
                 ) : null}
               </div>
+
+              <FindingHistory project={project} />
 
               <div
                 id="hak-jawab"
@@ -522,17 +561,23 @@ export default async function ProjectDetailPage({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-xl font-bold tracking-tight text-navy">
-                    Penilaian warga terbaru
+                    Riwayat penilaian warga
                   </h2>
-                  <Link
+                  {canVerify && <Link
                     href={`/proyek/${project.code}/cek`}
                     className="inline-flex min-h-11 items-center rounded-full border border-sage-border bg-sage px-4 text-xs font-semibold text-field-green-dark transition-colors hover:bg-sage-border hover:text-navy"
                   >
                     Cek proyek ini
-                  </Link>
+                  </Link>}
                 </div>
 
+                <p className="mt-2 text-sm leading-relaxed text-muted">
+                  {submitted ? "Anda sudah menilai progres terbaru. Tunggu pembaruan desa untuk menilai lagi."
+                    : "Warga dapat mengecek ulang satu temuan dengan dua foto baru di lokasi. Setiap akun hanya bisa menilai sekali per pembaruan desa."}
+                </p>
                 <CitizenVerificationList
+                  canVerify={!!canVerify}
+                  unit={target?.unit ?? project.targetUnit}
                   projectCode={project.code}
                   items={verificationItems}
                 />
@@ -548,53 +593,30 @@ export default async function ProjectDetailPage({
               className="min-w-0 scroll-mt-36 space-y-5 lg:col-span-4"
             >
               <div className="rounded-[24px] p-6 jejak-glass-card">
-                <div className="flex items-center gap-2">
-                  <span
-                    aria-hidden="true"
-                    className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white ${
-                      project.validMismatchCount >= RED_FLAG_QUORUM
-                        ? "bg-status-red"
-                        : project.validMismatchCount > 0
-                          ? "bg-status-amber"
-                          : "bg-field-green"
-                    }`}
-                  >
-                    {project.validMismatchCount === 0 ? (
-                      <Check size={14} strokeWidth={2.75} aria-hidden="true" />
-                    ) : (
-                      <AlertCircle size={14} aria-hidden="true" />
-                    )}
-                  </span>
-                  <h2 className="text-sm font-bold text-navy tabular">
-                    Penilaian warga atas klaim {project.latestProgressPct ?? 0}%
-                  </h2>
-                </div>
-
-                <div className="mt-3 flex flex-wrap items-baseline gap-2.5">
-                  <span
-                    className={`font-kpi text-4xl font-bold tracking-tight ${
-                      project.validMismatchCount >= RED_FLAG_QUORUM
-                        ? "text-status-red"
-                        : project.validMismatchCount > 0
-                          ? "text-status-amber"
-                          : "text-navy"
-                    }`}
-                  >
-                    {project.validMismatchCount} dari{" "}
-                    {project.totalPublishedVerifications}
-                  </span>
-                  <span className="text-xs font-medium text-muted">
-                    menilai tidak sesuai
-                  </span>
-                </div>
+                <h2 className="text-sm font-bold text-navy tabular">
+                  {claim ? "Penilaian atas progres " + project.latestProgressPct + "%" : "Pengamatan awal warga"}
+                </h2>
+                {currentReports.length === 0 ? (
+                  <p className="mt-3 text-sm leading-relaxed text-muted">Belum ada penilaian untuk putaran ini.</p>
+                ) : (
+                  <>
+                    <p className="mt-3 text-sm text-navy">
+                      <strong className="font-kpi text-3xl font-bold tabular">{mismatchCount} dari {currentReports.length}</strong>
+                      {" "}menilai tidak sesuai
+                    </p>
+                    <p className="mt-2 text-sm leading-relaxed text-muted">
+                      {project.validMismatchCount} laporan tidak sesuai memenuhi syarat tindak lanjut.
+                    </p>
+                  </>
+                )}
 
                 <dl className="mt-5 divide-y divide-line border-t border-line text-xs">
                   <div className="py-3">
                     <dt className="text-muted">Syarat merah</dt>
                     <dd className="mt-1 font-semibold leading-relaxed text-navy tabular">
                       {project.validMismatchCount >= RED_FLAG_QUORUM
-                        ? "Terpenuhi: 3 akun berbeda, umur >= 7 hari, foto dalam radius"
-                        : "Belum terpenuhi (butuh 3 akun berbeda, umur >= 7 hari, dalam radius 50 m)"}
+                        ? "Terpenuhi pada putaran ini"
+                        : "Dua foto per laporan dari minimal 3 akun berbeda berusia 7 hari, jarak maksimal 50 m dan akurasi GPS maksimal 100 m."}
                     </dd>
                   </div>
                   <div className="py-3">
@@ -620,12 +642,13 @@ export default async function ProjectDetailPage({
                 </dl>
 
                 <p className="mt-2 border-t border-line pt-4 text-xs leading-relaxed text-muted">
-                  Penilaian &apos;sesuai&apos; tidak membatalkan lencana merah, supaya tidak bisa ditutup dengan suara bayaran.
+                  Hanya laporan dengan dua foto yang masuk hitungan baru. Penilaian biasa tidak menutup temuan.
                 </p>
               </div>
 
               <div className="overflow-hidden rounded-[24px] jejak-glass-card">
                 <ProjectLocationMap
+                  route={project.route}
                   projectLat={project.lat}
                   projectLng={project.lng}
                   projectCode={project.code}
@@ -635,7 +658,7 @@ export default async function ProjectDetailPage({
                   heightClass="h-[220px]"
                 />
                 <p className="border-t border-line bg-surface px-4 py-3 text-xs text-muted tabular">
-                  {snapshot.village.name}, {project.locationLabel}, radius{" "}
+                  {snapshot.village.name}, {project.locationLabel} · {project.routeDemo ? "Simulasi ruas 600 m" : project.route ? "Ruas proyek" : "Titik proyek"} · batas{" "}
                   {GEOFENCE_RADIUS_M} m
                 </p>
               </div>
@@ -652,8 +675,7 @@ export default async function ProjectDetailPage({
                   Draf laporan LAPOR! siap disusun
                 </h2>
                 <p className="mt-1.5 text-xs leading-relaxed text-navy/80 tabular">
-                  Seluruh angka pencairan, stempel waktu server, dan{" "}
-                  {project.validMismatchCount} penilaian sah sudah terangkum untuk disalin ke lapor.go.id.
+                  Periksa data pencairan, penilaian terbaru, dan riwayat temuan sebelum menyalin draf.
                 </p>
                 <Link
                   href={`/proyek/${project.code}/lapor`}

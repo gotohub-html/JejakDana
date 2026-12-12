@@ -636,6 +636,13 @@ export function ModerationClient({
                         }`}
                       />
                     </div>
+                    {v.detailPhotoUrl && (
+                      <a href={v.detailPhotoUrl} target="_blank" rel="noreferrer" className="mt-3 block">
+                        <img src={v.detailPhotoUrl} loading="lazy" alt={"Foto detail pekerjaan " + p.code}
+                          className="h-32 w-full rounded-[20px] border border-line object-cover sm:h-44" />
+                        <span className="inline-flex min-h-11 items-center text-xs font-semibold text-field-green-dark underline">Periksa foto detail</span>
+                      </a>
+                    )}
                   </div>
 
                   <div className="flex flex-col justify-between gap-3 lg:col-span-5">
@@ -704,13 +711,19 @@ export function ModerationClient({
                     </div>
 
                     <div className="pt-1">
+                      {p.findings.some(f => f.evidenceIds.includes(v.id)) && (
+                        <p className="mb-2 text-xs font-semibold text-status-amber">Bukti asal temuan. Jika jumlah bukti sah turun di bawah tiga, temuan akan ditinjau.</p>
+                      )}
+                      {p.findings.some(f => f.checkIds?.includes(v.id)) && (
+                        <p className="mb-2 text-sm font-semibold text-status-amber">Bukti cek perbaikan. Menyembunyikan bukti ini dapat membuka kembali temuan yang sudah selesai.</p>
+                      )}
                       {v.countedForRedBadge ? (
                         <span className="inline-flex rounded-full border border-[#F1C1C1] bg-status-red-bg px-3 py-1 text-xs font-semibold text-status-red">
-                          Dihitung untuk status merah
+                          Dihitung pada putaran terbaru
                         </span>
                       ) : (
                         <span className="inline-flex rounded-full border border-[#E2E8E4] bg-[#F4F7F5] px-3 py-1 text-xs text-muted">
-                          Tidak dihitung untuk status merah
+                          Tidak dihitung pada putaran terbaru
                         </span>
                       )}
                     </div>
@@ -929,8 +942,8 @@ export function ModerationClient({
                       </p>
                       <p className="text-xs leading-relaxed text-muted tabular">
                         {toast.previousBadge !== toast.nextBadge
-                          ? `Status ${toast.projectCode} diperbarui dari ${formatBadgeLabel(toast.previousBadge)} menjadi ${formatBadgeLabel(toast.nextBadge)} (${toast.validMismatchCount} laporan tidak sesuai valid).`
-                          : `Status ${toast.projectCode} saat ini: ${formatBadgeLabel(toast.nextBadge)} (${toast.validMismatchCount} laporan tidak sesuai valid).`}
+                          ? `Status ${toast.projectCode} diperbarui dari ${formatBadgeLabel(toast.previousBadge)} menjadi ${formatBadgeLabel(toast.nextBadge)} (${toast.validMismatchCount} laporan tidak sesuai yang sah pada putaran terbaru).`
+                          : `Status ${toast.projectCode} saat ini: ${formatBadgeLabel(toast.nextBadge)} (${toast.validMismatchCount} laporan tidak sesuai yang sah pada putaran terbaru).`}
                       </p>
                       <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
                         <StatusBadge badge={toast.nextBadge} compact />

@@ -38,6 +38,7 @@ export type MismatchReason =
   | "lokasi_berbeda"
   | "kualitas_kurang_baik";
 
+export type PeerVerdict = "menguatkan" | "berbeda" | "perkembangan";
 export type CitizenVerdict = "sesuai" | "tidak_sesuai";
 export type ModerationStatus = "terbit" | "disembunyikan";
 export type DisbursementStatus = "cair" | "rencana";
@@ -94,6 +95,9 @@ export interface ProgressUpdate {
   readonly id: string;
   readonly projectCode: string;
   readonly progressPct: number;
+  readonly completedVolume?: number;
+  readonly targetVolumeSnapshot?: number;
+  readonly targetUnitSnapshot?: string;
   readonly photoUrl: string;
   readonly photoHash: string;
   readonly contentHash?: string;
@@ -123,6 +127,9 @@ export interface CitizenVerification {
   readonly photoUrl: string;
   readonly signPresent?: boolean;
   readonly observedVolume?: number;
+  readonly isPeer?: boolean;
+  readonly peerVerificationId?: string;
+  readonly peerVerdict?: PeerVerdict;
   readonly detailPhotoUrl?: string;
   readonly photoHash: string;
   readonly contentHash?: string;
@@ -150,6 +157,9 @@ export interface PublicCitizenVerification {
   readonly photoUrl: string;
   readonly signPresent?: boolean;
   readonly observedVolume?: number;
+  readonly isPeer?: boolean;
+  readonly peerVerificationId?: string;
+  readonly peerVerdict?: PeerVerdict;
   readonly detailPhotoUrl?: string;
   readonly distanceM: number;
   readonly withinGeofence: boolean;
@@ -162,7 +172,30 @@ export interface PublicCitizenVerification {
   readonly countedForRedBadge: boolean;
 }
 
+export interface FindingOrigin {
+  readonly id: string;
+  readonly claimId: string | null;
+  readonly openedAt: string;
+  readonly reviewClaimId?: string | null;
+  readonly checkIds?: readonly string[];
+  readonly confirmations?: number;
+  readonly objections?: number;
+  readonly disputed?: boolean;
+  readonly covered?: boolean;
+  readonly closedAt?: string | null;
+}
+
+export interface ProjectFinding extends FindingOrigin {
+  readonly status: "terbuka" | "dijawab" | "ditinjau" | "selesai";
+  readonly reviewReady: boolean;
+  readonly reviewHint: string;
+  readonly evidenceIds: readonly string[];
+  readonly legacyCount: number;
+  readonly claimLabel: string;
+}
+
 export interface OfficialResponse {
+  readonly findingId?: string;
   readonly id: string;
   readonly projectCode: string;
   readonly authorName: string;
@@ -192,7 +225,12 @@ export function isValidPerceptualDHash(
   );
 }
 
+export interface RoutePoint { readonly lat: number; readonly lng: number }
 export interface ProjectRecord {
+  readonly route?: readonly RoutePoint[];
+  readonly routeDemo?: boolean;
+  readonly findingOrigins?: readonly FindingOrigin[];
+  readonly villageLabel?: string;
   readonly code: string;
   readonly title: string;
   readonly locationLabel: string;
@@ -215,6 +253,8 @@ export interface ProjectRecord {
 }
 
 export interface ComputedProject extends ProjectRecord {
+  readonly findings: readonly ProjectFinding[];
+  readonly openFindingCount: number;
   readonly disbursedMillion: number;
   readonly disbursedPct: number;
   readonly latestProgressPct: number | null;

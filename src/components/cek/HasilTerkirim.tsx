@@ -1,9 +1,11 @@
+import { peerLabels, volumeText } from "@/lib/work-progress";
 import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
 import {
   GEOFENCE_RADIUS_M,
   LOW_GPS_ACCURACY_M,
   MIN_ACCOUNT_AGE_DAYS,
+  RED_FLAG_QUORUM,
   formatMismatchReason,
   formatPhysicalState,
   type ComputedProject,
@@ -21,6 +23,7 @@ interface HasilTerkirimProps {
 export function HasilTerkirim({ project, result, publicRecord }: HasilTerkirimProps) {
   const submittedResult = result;
   const submittedPublicRecord = publicRecord;
+  const review = result.project.findings.find(f => f.checkIds?.includes(result.verification.id));
   return (
     <section className="mt-5 rounded-[28px] border border-[#E4EAE6] bg-white p-5 shadow-[0_14px_40px_rgba(11,31,59,0.05)] sm:p-8">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E6ECE8] pb-5">
@@ -32,12 +35,12 @@ export function HasilTerkirim({ project, result, publicRecord }: HasilTerkirimPr
           />
           <div>
             <h2 className="text-xl font-bold tracking-tight text-navy">
-              Verifikasi lapangan berhasil dikirim
+              {result.verification.peerVerdict ? "Hasil cek ulang berhasil dikirim" : "Verifikasi lapangan berhasil dikirim"}
             </h2>
             <p className="mt-1 text-sm text-muted tabular">
               Tercatat pada {submittedResult.verification.createdAtLabel}{" "}
               pada jarak {submittedResult.verification.distanceM} m dari
-              titik {project.code}.
+              {project.route ? "ruas" : "titik"} {project.code}.
             </p>
           </div>
         </div>
@@ -47,8 +50,9 @@ export function HasilTerkirim({ project, result, publicRecord }: HasilTerkirimPr
       <div className="mt-5 rounded-[20px] border border-[#DCE8DA] bg-[#EBF3EA] p-4 sm:p-5 text-sm text-navy">
         <p className="font-bold">Dampak terhadap status proyek</p>
         <p className="mt-1 leading-relaxed">
-          {submittedPublicRecord?.countedForRedBadge
-            ? `Laporan Anda dihitung dalam kuorum status merah (${submittedResult.project.validMismatchCount} dari 3 verifikasi valid dalam radius ${GEOFENCE_RADIUS_M} m).`
+          {review ? (review.status === "selesai" ? "Temuan selesai setelah cek ulang warga. Riwayatnya tetap tersedia." : "Hasil cek perbaikan tercatat. " + (review.reviewHint || review.confirmations + " dari 3 konfirmasi terkumpul."))
+            : submittedPublicRecord?.countedForRedBadge
+            ? `Laporan Anda dihitung pada putaran ini. Ada ${submittedResult.project.validMismatchCount} laporan tidak sesuai yang memenuhi syarat. Temuan dibuka saat jumlahnya mencapai ${RED_FLAG_QUORUM}.`
             : !submittedResult.verification.withinGeofence
               ? `Laporan diterbitkan sebagai catatan luar radius (${submittedResult.verification.distanceM} m melebihi batas ${GEOFENCE_RADIUS_M} m), sehingga tidak dihitung ke kuorum status merah.`
               : submittedResult.verification.lowAccuracy
@@ -58,6 +62,12 @@ export function HasilTerkirim({ project, result, publicRecord }: HasilTerkirimPr
                   ? `Laporan diterbitkan untuk transparansi, namun akun berusia ${submittedResult.verification.accountAgeDays} hari (kurang dari ${MIN_ACCOUNT_AGE_DAYS} hari) sehingga tidak dihitung ke kuorum status merah.`
                   : "Laporan Anda tercatat sebagai konfirmasi bahwa kondisi fisik di lapangan sesuai dengan laporan."}
         </p>
+        {submittedResult.project.findings.length > 0 && (
+          <Link href={"/proyek/" + project.code + "#tindak-lanjut"}
+            className="mt-1 inline-flex min-h-11 items-center font-semibold text-navy underline underline-offset-4">
+            Lihat riwayat tindak lanjut
+          </Link>
+        )}
       </div>
 
       <div className="mt-5 grid gap-5 md:grid-cols-12">
@@ -79,13 +89,25 @@ export function HasilTerkirim({ project, result, publicRecord }: HasilTerkirimPr
             </span>
           </div>
           <div className="flex flex-wrap justify-between gap-2 border-b border-[#E2E8E4] pb-2.5">
-            <span className="text-muted">Penilaian</span>
+            <span className="text-muted">Penilaian atas laporan desa</span>
             <span className="font-semibold text-navy">
               {submittedResult.verification.verdict === "sesuai"
                 ? "Sesuai dengan laporan"
                 : "Tidak sesuai dengan laporan"}
             </span>
           </div>
+          {result.verification.observedVolume !== undefined && project.targetUnit && (
+            <div className="flex flex-wrap justify-between gap-2 border-b border-line pb-2.5">
+              <span className="text-muted">Volume yang terlihat</span>
+              <strong>{volumeText(result.verification.observedVolume, project.targetUnit)}</strong>
+            </div>
+          )}
+          {result.verification.peerVerdict && (
+            <div className="flex flex-wrap justify-between gap-2 border-b border-line pb-2.5">
+              <span className="text-muted">Cek ulang temuan warga</span>
+              <strong>{peerLabels[result.verification.peerVerdict]}</strong>
+            </div>
+          )}
           {submittedResult.verification.mismatchReason ? (
             <div className="flex flex-wrap justify-between gap-2 border-b border-[#E2E8E4] pb-2.5">
               <span className="text-muted">Alasan</span>
@@ -114,7 +136,7 @@ export function HasilTerkirim({ project, result, publicRecord }: HasilTerkirimPr
 
       <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-[#E6ECE8] pt-5">
         <Link
-          href={`/proyek/${project.code}#verifikasi-warga`}
+          href={`/proyek/${project.code}#temuan-${result.verification.id}`}
           className="inline-flex min-h-11 items-center rounded-full bg-navy px-5 text-sm font-semibold text-white transition-colors hover:bg-navy-soft"
         >
           Lihat laporan Anda di halaman proyek

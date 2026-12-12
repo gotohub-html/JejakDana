@@ -32,56 +32,6 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
-function paintNormalizedRect(
-  mask: Uint8Array,
-  gridW: number,
-  gridH: number,
-  x0: number,
-  y0: number,
-  x1: number,
-  y1: number,
-): void {
-  const minX = clamp(Math.floor(x0 * gridW), 0, gridW - 1);
-  const minY = clamp(Math.floor(y0 * gridH), 0, gridH - 1);
-  const maxX = clamp(Math.ceil(x1 * gridW) - 1, 0, gridW - 1);
-  const maxY = clamp(Math.ceil(y1 * gridH) - 1, 0, gridH - 1);
-
-  for (let y = minY; y <= maxY; y += 1) {
-    const rowOffset = y * gridW;
-    for (let x = minX; x <= maxX; x += 1) {
-      mask[rowOffset + x] = 1;
-    }
-  }
-}
-
-export function resampleConfidenceToGrid(
-  src: Float32Array | Uint8Array,
-  srcW: number,
-  srcH: number,
-  dstW: number,
-  dstH: number,
-  predicate: (value: number) => boolean,
-): Uint8Array {
-  const out = new Uint8Array(dstW * dstH);
-  if (srcW <= 0 || srcH <= 0 || dstW <= 0 || dstH <= 0 || src.length === 0) {
-    return out;
-  }
-
-  for (let y = 0; y < dstH; y += 1) {
-    const sy = Math.min(srcH - 1, Math.floor((y / dstH) * srcH));
-    const srcRow = sy * srcW;
-    const dstRow = y * dstW;
-    for (let x = 0; x < dstW; x += 1) {
-      const sx = Math.min(srcW - 1, Math.floor((x / dstW) * srcW));
-      const val = src[srcRow + sx] ?? 0;
-      if (predicate(val)) {
-        out[dstRow + x] = 1;
-      }
-    }
-  }
-  return out;
-}
-
 export function extractDeepLabPersonMask(params: {
   readonly categoryMask?: Uint8Array;
   readonly personConfidence?: Float32Array;
@@ -131,61 +81,59 @@ export function extractDeepLabPersonMask(params: {
 }
 
 /**
- * Memperluas bounding box wajah (koordinat ternormalisasi 0..1) menjadi
- * blok hitam penuh mencakup kepala, rambut, leher, bahu, dan badan.
+ * A face box locates the face, not the shoulders or limbs. Keep the segmenter's
+ * outline wherever it already covers the face. A missed face gets a local oval.
  */
-export function paintFaceExpandedBodyMask(
+export function coverMissedFaces(
   mask: Uint8Array,
   gridW: number,
   gridH: number,
   faces: readonly NormalizedFaceBox[],
-): void {
-  if (gridW <= 0 || gridH <= 0 || faces.length === 0) {
-    return;
-  }
-
+): number {
+  let added = 0;
   for (const face of faces) {
-    if (face.width <= 0 || face.height <= 0) {
-      continue;
+    const w = face.width * gridW;
+    const h = face.height * gridH;
+    if (!(w > 0 && h > 0)) continue;
+    const cx = face.x * gridW + w / 2;
+    const cy = face.y * gridH + h / 2;
+    const rx = Math.max(2, w * 0.64);
+    const ry = Math.max(2, h * 0.78);
+    const left = Math.max(0, Math.floor(cx - rx));
+    const right = Math.min(gridW, Math.ceil(cx + rx));
+    const top = Math.max(0, Math.floor(cy - ry));
+    const bottom = Math.min(gridH, Math.ceil(cy + ry));
+
+    let inside = 0;
+    let missing = 0;
+    for (let y = top; y < bottom; y++) {
+      for (let x = left; x < right; x++) {
+        const dx = (x + 0.5 - cx) / rx;
+        const dy = (y + 0.5 - cy) / ry;
+        if (dx * dx + dy * dy <= 0.4) {
+          inside++;
+          if (!mask[y * gridW + x]) missing++;
+        }
+      }
     }
-    const fx = face.x;
-    const fy = face.y;
-    const fw = face.width;
-    const fh = face.height;
-
-    // Blok kepala penuh (termasuk rambut, telinga, dagu, leher)
-    paintNormalizedRect(
-      mask,
-      gridW,
-      gridH,
-      fx - 0.55 * fw,
-      fy - 0.6 * fh,
-      fx + 1.55 * fw,
-      fy + 1.45 * fh,
-    );
-
-    // Blok bahu atas sedikit lebih lebar agar garis leher-bahu tertutup rapat
-    paintNormalizedRect(
-      mask,
-      gridW,
-      gridH,
-      fx - 0.9 * fw,
-      fy + 0.95 * fh,
-      fx + 1.9 * fw,
-      fy + 2.2 * fh,
-    );
-
-    // Ekstensi badan penuh ke bawah (termasuk torso dan tangan memegang ponsel)
-    paintNormalizedRect(
-      mask,
-      gridW,
-      gridH,
-      fx - 1.15 * fw,
-      fy + 1.15 * fh,
-      fx + 2.15 * fw,
-      Math.min(1, fy + 5.8 * fh),
-    );
+    if (!missing) continue;
+    // Weak face boxes can be much wider than a reflection. Fill the core
+    // when the body mask already covers most of it, retaining a full oval
+    // for confident detections and for faces missed by the body model.
+    const weak = face.score !== undefined && face.score < 0.6;
+    const fallback = missing > inside * (weak ? 0.5 : 0.12);
+    if (fallback) added++;
+    for (let y = top; y < bottom; y++) {
+      const dy = (y + 0.5 - cy) / ry;
+      const extent = (fallback ? 1 : 0.4) - dy * dy;
+      if (extent <= 0) continue;
+      const halfWidth = rx * Math.sqrt(extent);
+      const start = clamp(Math.floor(cx - halfWidth), 0, gridW);
+      const end = clamp(Math.ceil(cx + halfWidth), 0, gridW);
+      mask.fill(1, y * gridW + start, y * gridW + end);
+    }
   }
+  return added;
 }
 
 export function mergeGatedSelfieMask(params: {
@@ -196,6 +144,8 @@ export function mergeGatedSelfieMask(params: {
   readonly gridW: number;
   readonly gridH: number;
   readonly threshold?: number;
+  readonly faces?: readonly NormalizedFaceBox[];
+  readonly requireAgreement?: boolean;
 }): Uint8Array {
   const {
     baseMask,
@@ -207,7 +157,9 @@ export function mergeGatedSelfieMask(params: {
     threshold = 0.38,
   } = params;
 
-  const result = new Uint8Array(baseMask);
+  const result = params.requireAgreement
+    ? new Uint8Array(baseMask.length)
+    : new Uint8Array(baseMask);
   const totalPixels = gridW * gridH;
   if (
     srcW <= 0 ||
@@ -235,11 +187,71 @@ export function mergeGatedSelfieMask(params: {
     }
   }
 
+  const portraitArea = selfieBinary.reduce((sum, bit) => sum + bit, 0);
+  const closePortrait = portraitArea > totalPixels * 0.25 && portraitArea < totalPixels * 0.88;
+  if (!params.requireAgreement && closePortrait) {
+    // Tighten only the matching portrait, retaining separate people in the scene.
+    forEachRegion(baseMask, gridW, gridH, (pixels) => {
+      let shared = 0;
+      for (const i of pixels) shared += selfieBinary[i]!;
+      if (shared > portraitArea * 0.85 &&
+          (shared > pixels.length * 0.85 || pixels.length > totalPixels * 0.92)) {
+        for (const i of pixels) result[i] = selfieBinary[i]!;
+      }
+    });
+  }
+
+  // A face can anchor a real silhouette even when DeepLab misses the torso.
+  const centers = new Set<number>();
+  for (const face of params.faces ?? []) {
+    const x = Math.floor((face.x + face.width / 2) * gridW);
+    const y = Math.floor((face.y + face.height / 2) * gridH);
+    if (x >= 0 && x < gridW && y >= 0 && y < gridH) centers.add(y * gridW + x);
+  }
+  forEachRegion(selfieBinary, gridW, gridH, (pixels) => {
+    let containsFace = false;
+    let overlapPixels = 0;
+    let confSum = 0;
+    let touchesBottom = false;
+    for (const idx of pixels) {
+      if (centers.size && centers.has(idx)) containsFace = true;
+      overlapPixels += baseMask[idx]!;
+      confSum += resampledConf[idx]!;
+      if (idx >= totalPixels - 2 * gridW) touchesBottom = true;
+    }
+    const compSize = pixels.length;
+    const meanConf = compSize > 0 ? confSum / compSize : 0;
+    const areaRatio = totalPixels > 0 ? compSize / totalPixels : 0;
+    const isHighConfidenceRearPortrait =
+      meanConf >= 0.88 &&
+      areaRatio >= 0.06 &&
+      areaRatio <= 0.88 &&
+      touchesBottom;
+
+    // A single touching pixel should never turn the whole background black.
+    const supported = containsFace || overlapPixels >= compSize * 0.06;
+    const keep = params.requireAgreement
+      ? supported && meanConf >= 0.6
+      : supported || isHighConfidenceRearPortrait;
+    if (areaRatio <= 0.88 && keep) {
+      for (const i of pixels) result[i] = 1;
+    }
+  });
+  return result;
+}
+
+function forEachRegion(
+  mask: Uint8Array,
+  gridW: number,
+  gridH: number,
+  visit: (pixels: Int32Array) => void,
+) {
+  const totalPixels = gridW * gridH;
   const visited = new Uint8Array(totalPixels);
   const queue = new Int32Array(totalPixels);
 
   for (let start = 0; start < totalPixels; start += 1) {
-    if (selfieBinary[start] !== 1 || visited[start] === 1) {
+    if (mask[start] !== 1 || visited[start] === 1) {
       continue;
     }
 
@@ -249,26 +261,14 @@ export function mergeGatedSelfieMask(params: {
     tail += 1;
     visited[start] = 1;
 
-    let overlapsBase = false;
-    let confSum = 0;
-    let touchesBottom = false;
-
     while (head < tail) {
       const idx = queue[head]!;
       head += 1;
-      if (baseMask[idx] === 1) {
-        overlapsBase = true;
-      }
-      confSum += resampledConf[idx] ?? 0;
       const y = Math.floor(idx / gridW);
       const x = idx - y * gridW;
-      if (y >= gridH - 2) {
-        touchesBottom = true;
-      }
-
       if (x > 0) {
         const left = idx - 1;
-        if (selfieBinary[left] === 1 && visited[left] === 0) {
+        if (mask[left] === 1 && visited[left] === 0) {
           visited[left] = 1;
           queue[tail] = left;
           tail += 1;
@@ -276,7 +276,7 @@ export function mergeGatedSelfieMask(params: {
       }
       if (x + 1 < gridW) {
         const right = idx + 1;
-        if (selfieBinary[right] === 1 && visited[right] === 0) {
+        if (mask[right] === 1 && visited[right] === 0) {
           visited[right] = 1;
           queue[tail] = right;
           tail += 1;
@@ -284,7 +284,7 @@ export function mergeGatedSelfieMask(params: {
       }
       if (y > 0) {
         const up = idx - gridW;
-        if (selfieBinary[up] === 1 && visited[up] === 0) {
+        if (mask[up] === 1 && visited[up] === 0) {
           visited[up] = 1;
           queue[tail] = up;
           tail += 1;
@@ -292,7 +292,7 @@ export function mergeGatedSelfieMask(params: {
       }
       if (y + 1 < gridH) {
         const down = idx + gridW;
-        if (selfieBinary[down] === 1 && visited[down] === 0) {
+        if (mask[down] === 1 && visited[down] === 0) {
           visited[down] = 1;
           queue[tail] = down;
           tail += 1;
@@ -300,23 +300,29 @@ export function mergeGatedSelfieMask(params: {
       }
     }
 
-    const compSize = tail;
-    const meanConf = compSize > 0 ? confSum / compSize : 0;
-    const areaRatio = totalPixels > 0 ? compSize / totalPixels : 0;
-    const isHighConfidenceRearPortrait =
-      meanConf >= 0.88 &&
-      areaRatio >= 0.06 &&
-      areaRatio <= 0.88 &&
-      touchesBottom;
-
-    if (overlapsBase || isHighConfidenceRearPortrait) {
-      for (let i = 0; i < tail; i += 1) {
-        result[queue[i]!] = 1;
-      }
-    }
+    visit(queue.subarray(0, tail));
   }
+}
 
-  return result;
+// Compare each candidate against the original full-frame mask, not against
+// previous tiles. A large person must not suppress a separate reflection.
+export function addDistantRegions(
+  grid: MaskGrid,
+  original: Uint8Array,
+  tile: MaskGrid,
+  x: number,
+  y: number,
+): void {
+  const offset = (i: number) =>
+    (y + Math.floor(i / tile.width)) * grid.width + x + (i % tile.width);
+  forEachRegion(tile.data, tile.width, tile.height, (pixels) => {
+    if (pixels.length < 5 || pixels.length > tile.data.length * 0.55) return;
+    let shared = 0;
+    for (const i of pixels) shared += original[offset(i)]!;
+    // Ignore a second, coarser outline of the foreground subject.
+    if (shared >= pixels.length * 0.5) return;
+    for (const i of pixels) grid.data[offset(i)] = 1;
+  });
 }
 
 export function dilateMask(
@@ -370,71 +376,13 @@ export function analyzeMaskStats(
     return { coveredPixels: 0, coveragePct: 0, regionCount: 0 };
   }
 
-  const visited = new Uint8Array(totalPixels);
-  const queue = new Int32Array(totalPixels);
   const minRegionPixels = Math.max(4, Math.floor(totalPixels * 0.0015));
-
   let coveredPixels = 0;
   let regionCount = 0;
-
-  for (let i = 0; i < totalPixels; i += 1) {
-    if (mask[i] === 1) {
-      coveredPixels += 1;
-    }
-    if (mask[i] !== 1 || visited[i] === 1) {
-      continue;
-    }
-
-    let head = 0;
-    let tail = 0;
-    queue[tail] = i;
-    tail += 1;
-    visited[i] = 1;
-
-    while (head < tail) {
-      const idx = queue[head]!;
-      head += 1;
-      const y = Math.floor(idx / gridW);
-      const x = idx - y * gridW;
-
-      if (x > 0) {
-        const n = idx - 1;
-        if (mask[n] === 1 && visited[n] === 0) {
-          visited[n] = 1;
-          queue[tail] = n;
-          tail += 1;
-        }
-      }
-      if (x + 1 < gridW) {
-        const n = idx + 1;
-        if (mask[n] === 1 && visited[n] === 0) {
-          visited[n] = 1;
-          queue[tail] = n;
-          tail += 1;
-        }
-      }
-      if (y > 0) {
-        const n = idx - gridW;
-        if (mask[n] === 1 && visited[n] === 0) {
-          visited[n] = 1;
-          queue[tail] = n;
-          tail += 1;
-        }
-      }
-      if (y + 1 < gridH) {
-        const n = idx + gridW;
-        if (mask[n] === 1 && visited[n] === 0) {
-          visited[n] = 1;
-          queue[tail] = n;
-          tail += 1;
-        }
-      }
-    }
-
-    if (tail >= minRegionPixels) {
-      regionCount += 1;
-    }
-  }
+  forEachRegion(mask, gridW, gridH, (pixels) => {
+    coveredPixels += pixels.length;
+    if (pixels.length >= minRegionPixels) regionCount++;
+  });
 
   return {
     coveredPixels,

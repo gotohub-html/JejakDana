@@ -16,13 +16,28 @@ JejakDana menyajikan dugaan yang terdokumentasi, bukan vonis. Pemeriksaan resmi 
 
 ## Cara kerjanya
 
-1. **Perangkat desa mengunggah progres.** Foto diambil dari kamera HP di lokasi (tanpa galeri), lokasinya dicocokkan dengan titik proyek, dan waktunya dicatat server.
-2. **Warga mengecek di lapangan.** Warga berdiri dalam radius 50 m dari titik proyek, mengambil dua foto (gambaran luas dan detail pekerjaan), menjawab apakah papan proyek terpasang, lalu menilai sesuai atau tidak sesuai.
-3. **Lencana berubah otomatis.** Proyek jadi merah ("Perlu tindak lanjut") kalau minimal 3 akun berbeda yang berumur 7 hari atau lebih menilai "tidak sesuai" dengan foto dari dalam radius. Suara "sesuai" tidak pernah membatalkan merah. Klaim progres baru membuka penilaian baru.
+1. **Perangkat desa mengunggah progres.** Foto diambil dari kamera HP di lokasi (tanpa galeri), lokasinya dicocokkan dengan titik atau ruas proyek, dan waktunya dicatat server.
+2. **Warga mengecek di lapangan.** Warga berdiri dalam radius 50 m dari titik proyek atau bagian terdekat pada ruas yang terdaftar, mengambil dua foto (gambaran luas dan detail pekerjaan), menjawab apakah papan proyek terpasang, lalu menilai sesuai atau tidak sesuai.
+3. **Lencana berubah otomatis.** Proyek jadi merah ("Perlu tindak lanjut") kalau minimal 3 akun berbeda yang berumur 7 hari atau lebih menilai "tidak sesuai" dengan dua foto dari dalam radius. Penilaian biasa tidak menutup temuan. Setiap pembaruan membuka putaran baru dengan hitungan sendiri. Temuan lama tetap terhubung ke bukti dan jawaban desa pada putaran asal. Jawaban desa menandai temuan sebagai menunggu cek ulang. Ketika moderasi mengurangi jumlah bukti sah hingga kurang dari tiga, temuan masuk peninjauan.
 4. **Desa punya hak jawab.** Perangkat desa bisa menulis tanggapan resmi yang tampil di samping laporan warga.
 5. **Warga bisa melapor ke kanal resmi.** Aplikasi menyusun draf laporan siap salin untuk LAPOR!.
 
-Selisih antara dana cair dan progres fisik ditampilkan di setiap proyek sebagai "meteran": dua batang di garis ukur yang sama, dengan selisihnya ditandai.
+### Penutupan lewat cek perbaikan warga
+
+1. Di panel desa, pilih temuan pada tab Hak Jawab dan lampirkan foto perbaikan. Unggah juga progres baru dengan lokasi valid setelah temuan dibuka.
+2. Di halaman proyek, pilih **Tindak lanjut warga → Cek perbaikan di lokasi** sebelum mengirim penilaian biasa. Satu akun hanya memiliki satu penilaian pada setiap putaran. Setiap cek terkait satu temuan.
+3. Sedikitnya tiga akun warga berbeda berusia minimal tujuh hari di luar pelapor asal harus memilih **Sudah teratasi** pada putaran yang sama. Masing-masing harus mengirim dua foto baru dengan GPS akurat dalam 50 m dari bukti asal. Semua lokasi sumber harus terwakili dan tidak boleh ada sanggahan yang memenuhi syarat pada putaran itu.
+4. Penutupan mengikuti bukti yang masih terbit. Jika konfirmasi yang tersisa kurang dari tiga, temuan terbuka kembali. Sinyal lain seperti selisih anggaran tetap berlaku. Riwayat satu foto dipertahankan terpisah tanpa mengisi foto buatan.
+
+Untuk pekerjaan memanjang, isi kolom `projects.route_points` dari data survei sebagai larik 2–500 titik berurutan dengan properti numerik `lat` dan `lng`. Selama jalur belum tersedia, sistem memakai titik proyek. Hanya CM-01 di desa demo yang memperoleh jalur simulasi 600 m. Saat menggantinya dengan hasil survei, set `demo_route` ke false.
+
+### Progres fisik dan cek ulang
+
+Perangkat desa mengisi **total pekerjaan selesai sejak awal proyek**. Misalnya, 180 m dari target 600 m menghasilkan progres fisik 30%. Server memeriksa satuan dan target, menyimpan ukuran saat pelaporan, lalu membulatkan persentase. Hanya volume penuh yang menghasilkan 100%. Penurunan volume memerlukan alasan koreksi, termasuk jika hasil pembulatan sama. Proyek tanpa target terukur, satu unit tunggal, atau pekerjaan berbentuk paket tetap memakai persentase manual.
+
+Di halaman proyek, pilih **Cek ulang temuan** untuk membandingkan pengamatan dengan laporan warga lain. Setelah pengecekan lokasi dan dua foto baru, warga menilai laporan desa dan memilih apakah temuannya menguatkan, berbeda, atau menunjukkan perkembangan. Satu akun hanya dapat mengirim satu penilaian per pembaruan desa, baik lewat cek biasa maupun cek ulang.
+
+Perkiraan warga memakai nilai tengah volume dari minimal tiga akun berbeda pada pembaruan terbaru. Hanya laporan terbit dalam radius 50 m, akurasi GPS maksimal 100 m, dan usia akun minimal tujuh hari saat mengirim yang dihitung. Perkiraan ini ditampilkan terpisah dari laporan desa dan dana cair. Pilihan cek ulang tidak memberi suara tambahan untuk status merah.
 
 ## Peran
 
@@ -72,7 +87,12 @@ Di Supabase SQL Editor, jalankan berurutan:
 5. `supabase/migrations/0005_mvp_integrity_and_limits.sql`
 6. `supabase/migrations/0006_grant_service_role.sql`
 7. `supabase/migrations/0007_hardening_and_staff.sql`
-8. `supabase/seed.sql` (data demo Desa Contoh Makmur)
+8. `supabase/migrations/0008_work_volume_and_peers.sql`
+9. `supabase/migrations/0009_persistent_findings.sql`
+10. `supabase/migrations/0010_citizen_resolution.sql`
+11. `supabase/seed.sql` (data demo Desa Contoh Makmur)
+
+Untuk instalasi yang sudah menjalankan 0009, terapkan 0010 tanpa mengulang seed. Jalankan `supabase/tests/work_volume_and_peers.sql`, `supabase/tests/audit_claim_history.sql` dan `supabase/tests/citizen_resolution.sql` hanya di PostgreSQL lokal dengan data contoh. Ketiga tes membatalkan transaksi setelah pemeriksaan.
 
 Migrasi mengatur bucket Storage `evidence-photos` menjadi privat. Semua foto bukti disajikan lewat route handler `/api/evidence` setelah pemeriksaan moderasi agar laporan yang disembunyikan tidak bisa dibuka publik.
 

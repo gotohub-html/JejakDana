@@ -17,6 +17,7 @@ export type PrivacyMaskMethod =
 
 export interface FaceBlurResult {
   readonly facesBlurred: number;
+  readonly faceFallback?: boolean;
   readonly peopleRegions: number;
   readonly facesDetected: number;
   readonly coveragePct: number;
@@ -96,6 +97,9 @@ export async function applyClientFacePrivacyBlur(
   }
 
   const outcome = await applyFullBodyBlackout(canvas);
+  if (outcome.coveragePct >= 97) {
+    throw new Error("Sensor menutupi hampir seluruh foto. Ambil ulang dari jarak lebih jauh agar proyek terlihat.");
+  }
   const totalRegions = Math.max(outcome.peopleRegions, outcome.facesDetected);
   return {
     facesBlurred: totalRegions,
@@ -104,6 +108,7 @@ export async function applyClientFacePrivacyBlur(
     coveragePct: outcome.coveragePct,
     manualStrokes: 0,
     method: outcome.method,
+    faceFallback: outcome.faceFallback,
   };
 }
 
@@ -170,7 +175,7 @@ function encodeCompressedJpeg(
   };
 }
 
-function paintManualStrokesOnCanvas(
+export function paintManualStrokesOnCanvas(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
@@ -191,7 +196,7 @@ function paintManualStrokesOnCanvas(
     if (stroke.points.length === 0) {
       continue;
     }
-    const radiusPx = Math.max(8, stroke.radiusRatio * baseSide);
+    const radiusPx = Math.max(2, stroke.radiusRatio * baseSide);
     if (stroke.points.length === 1) {
       const pt = stroke.points[0]!;
       ctx.beginPath();

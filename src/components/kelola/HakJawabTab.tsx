@@ -38,6 +38,7 @@ function loadImageElement(src: string): Promise<HTMLImageElement> {
 
 export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabProps) {
   const router = useRouter();
+  const [findingId, setFindingId] = useState("");
   const [responseMessage, setResponseMessage] = useState<string>("");
   const [responseLoading, setResponseLoading] = useState<boolean>(false);
   const [responseError, setResponseError] = useState<string | null>(null);
@@ -213,6 +214,7 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            findingId: findingId || undefined,
             message: responseMessage.trim(),
             photoDataUrl: attachedPhoto?.dataUrl,
           }),
@@ -231,6 +233,7 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
       const updated = data.project;
       onProjectUpdated(updated);
       setResponseMessage("");
+      setFindingId("");
       setAttachedPhoto(null);
       setPhotoError(null);
       stopCameraStream();
@@ -262,9 +265,7 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5] px-4 py-3 text-xs text-muted tabular">
           <span>
-            {project.validMismatchCount} dari{" "}
-            {project.totalPublishedVerifications} verifikasi warga
-            valid menyatakan tidak sesuai
+            {project.openFindingCount} temuan belum selesai · {project.validMismatchCount} laporan tidak sesuai memenuhi syarat pada putaran terbaru
           </span>
           <Link
             href={`/proyek/${project.code}`}
@@ -333,6 +334,20 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
           onSubmit={handleSubmitOfficialResponse}
           className="mt-6 border-t border-[#E6ECE8] pt-5"
         >
+          {project.findings.some(f => f.id && f.status !== "selesai") && (
+            <div className="mb-5">
+              <label htmlFor="jawaban-temuan" className="text-sm font-bold text-navy">Tujuan tanggapan</label>
+              <select id="jawaban-temuan" value={findingId} onChange={e => setFindingId(e.target.value)}
+                disabled={!isOfficialRole || responseLoading}
+                className="mt-2 min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm text-navy">
+                <option value="">Tanggapan umum proyek</option>
+                {project.findings.filter(f => f.id && f.status !== "selesai").map(f => (
+                  <option key={f.id} value={f.id}>{f.claimLabel} · {f.evidenceIds.length} laporan pendukung</option>
+                ))}
+              </select>
+              <p className="mt-2 text-xs leading-relaxed text-muted">Pilih temuan dan sertakan foto perbaikan. Cek warga dibuka setelah ada jawaban berfoto dan laporan progres baru dengan lokasi valid.</p>
+            </div>
+          )}
           <label
             htmlFor="hak-jawab-textarea"
             className="flex items-center gap-2 text-xs font-bold text-navy"

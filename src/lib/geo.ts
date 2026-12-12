@@ -1,4 +1,4 @@
-import { GEOFENCE_RADIUS_M } from "./types";
+import { GEOFENCE_RADIUS_M, type RoutePoint } from "./types";
 
 const EARTH_RADIUS_M = 6_371_000;
 
@@ -35,6 +35,31 @@ export function isWithinGeofence(
     distanceM,
     withinGeofence: distanceM <= radiusM,
   };
+}
+
+// A polyline comes only from the project record. Unmapped projects keep their point.
+export function projectGeofence(lat: number, lng: number, project: RoutePoint & {
+  readonly route?: readonly RoutePoint[];
+}) {
+  const route = project.route;
+  if (!Array.isArray(route) || route.length < 2 || route.length > 500 ||
+    route.some(p => !p || !Number.isFinite(p.lat) || !Number.isFinite(p.lng) ||
+      Math.abs(p.lat) > 90 || Math.abs(p.lng) > 180)) {
+    return isWithinGeofence(lat, lng, project.lat, project.lng);
+  }
+  // Local tangent plane for short village roads. Clamp projections at both ends.
+  const k = Math.PI * EARTH_RADIUS_M / 180;
+  const east = k * Math.cos(toRadians(lat));
+  let nearest = Infinity;
+  for (let i = 1; i < route.length; i++) {
+    const a = route[i - 1]!, b = route[i]!;
+    const x = (a.lng - lng) * east, y = (a.lat - lat) * k;
+    const dx = (b.lng - a.lng) * east, dy = (b.lat - a.lat) * k;
+    const len2 = dx * dx + dy * dy;
+    const t = len2 ? Math.max(0, Math.min(1, -(x * dx + y * dy) / len2)) : 0;
+    nearest = Math.min(nearest, Math.hypot(x + t * dx, y + t * dy));
+  }
+  return { distanceM: Math.round(nearest), withinGeofence: nearest <= GEOFENCE_RADIUS_M };
 }
 
 export function offsetCoordinatesMeters(

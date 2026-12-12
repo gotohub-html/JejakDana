@@ -1,10 +1,11 @@
+import { workTarget, progressDecreased, volumePct } from "./work-progress";
 import crypto from "node:crypto";
 import {
   computeProjectSummary,
   detectDuplicatePhoto,
   dhashSimilarityPct,
 } from "./anomaly";
-import { isWithinGeofence, offsetCoordinatesMeters } from "./geo";
+import { projectGeofence, offsetCoordinatesMeters } from "./geo";
 import {
   extractStoragePathFromEvidenceUrl,
   isValidPerceptualDHash,
@@ -26,6 +27,7 @@ import {
 } from "./supabase/storage";
 import {
   LOW_GPS_ACCURACY_M,
+  MIN_ACCOUNT_AGE_DAYS,
   MAX_VERIFICATIONS_PER_HOUR,
   formatBadgeLabel,
   formatTimestampId,
@@ -33,10 +35,14 @@ import {
   type CitizenVerification,
   type ComputedProject,
   type DemoUser,
+  type FindingOrigin,
+  RED_FLAG_QUORUM,
+  GAP_WARN_POINTS,
   type DisbursementStage,
   type MismatchReason,
   type ModerationStatus,
   type OfficialResponse,
+  type PeerVerdict,
   type PhysicalState,
   type ProgressUpdate,
   type ProjectRecord,
@@ -72,6 +78,8 @@ export interface BudgetFieldRow {
 }
 
 export interface ProjectRow {
+  readonly route_points?: import("./types").RoutePoint[] | null;
+  readonly demo_route?: boolean;
   readonly id: string;
   readonly code: string;
   readonly village_id: string;
@@ -108,6 +116,9 @@ export interface ProgressUpdateRow {
   readonly id: string;
   readonly project_id: string;
   readonly progress_pct: number;
+  readonly completed_volume?: number | string | null;
+  readonly target_volume_snapshot?: number | string | null;
+  readonly target_unit_snapshot?: string | null;
   readonly caption: string;
   readonly decrease_reason: string | null;
   readonly photo_url: string;
@@ -129,6 +140,7 @@ export interface PublicVerificationRow {
   readonly project_code: string;
   readonly progress_update_id?: string | null;
   readonly voter_token?: string | null;
+  readonly is_peer?: boolean;
   readonly user_label: string;
   readonly account_age_days: number;
   readonly physical_state: PhysicalState;
@@ -137,6 +149,8 @@ export interface PublicVerificationRow {
   readonly note: string;
   readonly photo_url: string;
   readonly sign_present: boolean | null;
+  readonly peer_verification_id?: string | null;
+  readonly peer_verdict?: PeerVerdict | null;
   readonly observed_volume: number | string | null;
   readonly detail_photo_url: string | null;
   readonly distance_m: number;
@@ -161,6 +175,8 @@ export interface AdminVerificationRow {
   readonly note: string;
   readonly photo_url: string;
   readonly sign_present: boolean | null;
+  readonly peer_verification_id?: string | null;
+  readonly peer_verdict?: PeerVerdict | null;
   readonly observed_volume: number | string | null;
   readonly detail_photo_url: string | null;
   readonly photo_hash: string;
@@ -181,12 +197,14 @@ export interface AdminVerificationRow {
 }
 
 export interface ProjectSummaryViewRow {
+  readonly findings?: readonly FindingOrigin[];
   readonly project_id: string;
   readonly n_tidak_sesuai_valid: number;
   readonly needs_follow_up: boolean;
 }
 
 export interface ResponseRow {
+  readonly finding_id?: string | null;
   readonly id: string;
   readonly project_id: string;
   readonly author_name: string;
@@ -210,6 +228,7 @@ export interface VillageSnapshot {
 }
 
 export interface SnapshotOptions {
+  readonly fresh?: boolean;
   readonly includeHidden?: boolean;
   readonly villageId?: string | null;
   readonly actor?: DemoUser | null;
@@ -291,12 +310,12 @@ function resolveBadgeFromValidMismatch(
   computed: ComputedProject,
   validMismatchCount: number,
 ): BadgeKind {
-  if (validMismatchCount >= 3) {
+  if (validMismatchCount >= RED_FLAG_QUORUM || computed.findings.some(f => f.status === "terbuka" || f.status === "dijawab")) {
     return "perlu_tindak_lanjut";
   }
   const latestOutsideGeofence =
     computed.latestPhoto !== null && !computed.latestPhoto.withinGeofence;
-  const hasHighGap = computed.gapPoints !== null && computed.gapPoints > 20;
+  const hasHighGap = computed.gapPoints !== null && computed.gapPoints > GAP_WARN_POINTS;
   const hasDuplicateLocation = computed.anomalies.some(
     (a) => a.kind === "titik_ganda",
   );
@@ -305,6 +324,8 @@ function resolveBadgeFromValidMismatch(
   );
 
   if (
+    computed.openFindingCount > 0 ||
+    (computed.latestPhoto && computed.latestPhoto.gpsAccuracyM > LOW_GPS_ACCURACY_M) ||
     latestOutsideGeofence ||
     hasHighGap ||
     hasDuplicateLocation ||
@@ -375,6 +396,8 @@ async function ensureProfileExists(
   }
 }
 
+class UpdateConflictError extends Error {}
+class MeasurementUnavailableError extends Error {}
 class DuplicateVerificationError extends Error {}
 class DuplicatePairPhotosError extends Error {}
 class AccountRateLimitError extends Error {}
@@ -839,6 +862,9 @@ export function assembleScopedVillageSnapshot(
       id: u.id,
       projectCode,
       progressPct: u.progress_pct,
+      completedVolume: u.completed_volume == null ? undefined : toNumber(u.completed_volume),
+      targetVolumeSnapshot: u.target_volume_snapshot == null ? undefined : toNumber(u.target_volume_snapshot),
+      targetUnitSnapshot: u.target_unit_snapshot ?? undefined,
       photoUrl: normalizeStaticSeedPhotoUrl(u.photo_url),
       photoHash: u.photo_hash,
       contentHash: u.content_hash ?? undefined,
@@ -866,6 +892,7 @@ export function assembleScopedVillageSnapshot(
     list.push({
       id: r.id,
       projectCode,
+      findingId: r.finding_id ?? undefined,
       authorName: r.author_name,
       authorRole: r.author_role,
       message: r.message,
@@ -903,6 +930,8 @@ export function assembleScopedVillageSnapshot(
         note: v.note,
         photoUrl: normalizeStaticSeedPhotoUrl(v.photo_url),
         signPresent: v.sign_present ?? undefined,
+        peerVerificationId: v.peer_verification_id ?? undefined,
+        peerVerdict: v.peer_verdict ?? undefined,
         observedVolume:
           v.observed_volume == null ? undefined : toNumber(v.observed_volume),
         detailPhotoUrl: v.detail_photo_url
@@ -933,6 +962,7 @@ export function assembleScopedVillageSnapshot(
         id: v.id,
         projectCode,
         progressUpdateId: v.progress_update_id ?? null,
+        isPeer: v.is_peer,
         userId: v.voter_token || v.user_label,
         userLabel: v.user_label,
         accountAgeDays: v.account_age_days,
@@ -942,6 +972,8 @@ export function assembleScopedVillageSnapshot(
         note: v.note,
         photoUrl: normalizeStaticSeedPhotoUrl(v.photo_url),
         signPresent: v.sign_present ?? undefined,
+        peerVerificationId: v.peer_verification_id ?? undefined,
+        peerVerdict: v.peer_verdict ?? undefined,
         observedVolume:
           v.observed_volume == null ? undefined : toNumber(v.observed_volume),
         detailPhotoUrl: v.detail_photo_url
@@ -971,6 +1003,11 @@ export function assembleScopedVillageSnapshot(
 
   const rawRecords: ProjectRecord[] = scopedProjectRows.map((p) => ({
     code: p.code,
+    route: p.route_points ?? undefined,
+    routeDemo: p.demo_route,
+    villageLabel: [village.name, village.district, village.regency].filter(Boolean).join(", ") +
+      (village.isDemo ? " (Data demo JejakDana)" : ""),
+    findingOrigins: summaryByProjectId.get(p.id)?.findings,
     title: p.title,
     locationLabel: p.location_label,
     field: p.field_key,
@@ -1001,7 +1038,8 @@ export function assembleScopedVillageSnapshot(
 
     if (!includeHidden && summaryRow) {
       const validMismatchCount = summaryRow.n_tidak_sesuai_valid;
-      const badge = resolveBadgeFromValidMismatch(baseComputed, validMismatchCount);
+      const badge = summaryRow.needs_follow_up ? "perlu_tindak_lanjut"
+        : resolveBadgeFromValidMismatch(baseComputed, validMismatchCount);
       return sanitizeComputedProject(
         {
           ...baseComputed,
@@ -1163,13 +1201,13 @@ async function fetchVillageSnapshot(
       .order("created_at", { ascending: false }),
     supabase
       .from("project_summary")
-      .select("project_id, n_tidak_sesuai_valid, needs_follow_up")
+      .select("*")
       .in("project_id", projectIds),
     includeHidden
       ? supabase
           .from("verifications")
           .select(
-            "id, project_id, progress_update_id, user_id, user_label, physical_state, verdict, mismatch_reason, note, photo_url, sign_present, observed_volume, detail_photo_url, photo_hash, content_hash, distance_m, within_geofence, gps_accuracy_m, low_accuracy, face_blur_applied, moderation, moderation_reason, created_at, created_at_label, profiles(created_at)",
+            "*, profiles(created_at)",
           )
           .in("project_id", projectIds)
           .order("created_at", { ascending: false })
@@ -1226,7 +1264,7 @@ export async function getVillageSnapshot(
   options?: SnapshotOptions,
 ): Promise<VillageSnapshot> {
   const includeHidden = options?.includeHidden ?? false;
-  if (includeHidden) {
+  if (includeHidden || options?.fresh) {
     return fetchVillageSnapshot(options ?? { includeHidden: true });
   }
   const cacheKey = options?.villageId?.trim() || "__default__";
@@ -1267,6 +1305,26 @@ export async function getProjectSnapshot(
   return snap.projects.find((p) => p.code.toUpperCase() === upper) ?? null;
 }
 
+function projectTarget(row: ProjectRow) {
+  return workTarget({ targetVolume: toNumber(row.target_volume), targetUnit: row.target_unit, workType: row.work_type });
+}
+
+export async function hasSubmittedClaim(code: string, claim: string | null, userId: string) {
+  const query = getSupabaseAdmin().from("verifications")
+    .select("id, projects!inner(code)").eq("projects.code", code).eq("user_id", userId);
+  const { data, error } = await (claim ? query.eq("progress_update_id", claim) : query.is("progress_update_id", null)).limit(1);
+  if (error) throw new Error("Gagal memeriksa riwayat penilaian warga.");
+  return !!data?.length;
+}
+
+export async function reportedOriginalMismatch(code: string, claim: string | null, userId: string) {
+  const query = getSupabaseAdmin().from("verifications")
+    .select("id, projects!inner(code)").eq("projects.code", code).eq("user_id", userId).eq("verdict","tidak_sesuai");
+  const { data, error } = await (claim ? query.eq("progress_update_id", claim) : query.is("progress_update_id", null)).limit(1);
+  if (error) throw new Error("Gagal memeriksa pelapor asal.");
+  return !!data?.length;
+}
+
 export async function submitCitizenVerification(params: {
   readonly projectCode: string;
   readonly user: DemoUser;
@@ -1278,6 +1336,10 @@ export async function submitCitizenVerification(params: {
   readonly detailPhotoDataUrl: string;
   readonly signPresent: boolean;
   readonly observedVolume?: number;
+  readonly resolutionFindingId?: string;
+  readonly resolutionVerdict?: "teratasi" | "masih_ada";
+  readonly peerVerificationId?: string;
+  readonly peerVerdict?: PeerVerdict;
   readonly photoHash?: string;
   readonly detailPhotoHash?: string;
   readonly progressUpdateId: string | null;
@@ -1328,7 +1390,7 @@ export async function submitCitizenVerification(params: {
 
   const { data: latestProgressRow, error: progressErr } = await admin
     .from("progress_updates")
-    .select("id")
+    .select("*")
     .eq("project_id", target.id)
     .order("captured_at", { ascending: false })
     .limit(1)
@@ -1349,6 +1411,20 @@ export async function submitCitizenVerification(params: {
       error:
         "Progres proyek baru saja diperbarui oleh perangkat desa. Muat ulang halaman agar penilaian mengacu ke klaim terbaru.",
     };
+  }
+
+  if (params.physicalState === "belum_ada" && params.verdict === "sesuai" &&
+      (latestProgressRow?.progress_pct !== 0 || toNumber(latestProgressRow?.completed_volume) !== 0)) {
+    return { ok: false, status: 422, error: "Konfirmasi belum ada pekerjaan hanya berlaku untuk laporan desa 0%." };
+  }
+  const measurement = latestProgressRow?.target_volume_snapshot && latestProgressRow?.target_unit_snapshot
+    ? workTarget({ targetVolume: toNumber(latestProgressRow.target_volume_snapshot), targetUnit: latestProgressRow.target_unit_snapshot })
+    : projectTarget(target);
+  if (params.observedVolume !== undefined &&
+      (!measurement || volumePct(measurement, params.observedVolume) === null ||
+        (params.physicalState === "sudah_selesai" && params.observedVolume === 0) ||
+        (params.physicalState === "belum_ada" && params.observedVolume !== 0))) {
+    return { ok: false, status: 422, error: "Periksa volume yang terlihat, satuan, dan kondisi pekerjaan." };
   }
 
   const duplicateQuery = admin
@@ -1379,13 +1455,28 @@ export async function submitCitizenVerification(params: {
     };
   }
 
-  const { distanceM, withinGeofence } = isWithinGeofence(
-    params.lat,
-    params.lng,
-    target.lat,
-    target.lng,
-  );
+  const { distanceM, withinGeofence } = projectGeofence(params.lat, params.lng, { ...target, route: target.route_points ?? undefined });
   const lowAccuracy = params.gpsAccuracyM > LOW_GPS_ACCURACY_M;
+  if (params.resolutionFindingId) {
+    if (!withinGeofence || lowAccuracy || params.user.accountAgeDays < MIN_ACCOUNT_AGE_DAYS) {
+      return { ok: false, status: 422, error: "Gunakan GPS akurat di lokasi dan akun warga berusia minimal 7 hari." };
+    }
+    const snapshot = await getProjectSnapshot(target.code, { villageId: target.village_id, fresh: true });
+    const finding = snapshot?.findings.find(f => f.id === params.resolutionFindingId);
+    if (!finding?.reviewReady) return { ok: false, status: 409, error: "Cek perbaikan belum tersedia. Periksa status temuan terbaru." };
+  }
+  if (params.peerVerificationId) {
+    if (!withinGeofence || lowAccuracy) {
+      return { ok: false, status: 422, error: "Cek ulang temuan memerlukan GPS yang akurat di lokasi proyek." };
+    }
+    const { data: parent, error } = await admin.from("verifications")
+      .select("user_id, progress_update_id, peer_verification_id")
+      .eq("project_id", target.id).eq("moderation", "terbit").eq("id", params.peerVerificationId).maybeSingle();
+    if (error) return { ok: false, status: 503, error: "Pengecekan antarwarga belum tersedia. Coba lagi nanti." };
+    if (!parent || parent.user_id === params.user.id || parent.progress_update_id !== latestProgressUpdateId || parent.peer_verification_id) {
+      return { ok: false, status: 409, error: "Pilih temuan warga lain yang masih terbit untuk progres terbaru." };
+    }
+  }
   const nowIso = new Date().toISOString();
   const createdAtLabel = formatTimestampId(nowIso);
   const userLabel = params.user.name.split(" (")[0] ?? "Warga";
@@ -1447,6 +1538,14 @@ export async function submitCitizenVerification(params: {
         detail_photo_url: detailUpload.publicUrl,
         sign_present: params.signPresent,
         observed_volume: params.observedVolume ?? null,
+        ...(params.resolutionFindingId && {
+          resolution_finding_id: params.resolutionFindingId,
+          resolution_verdict: params.resolutionVerdict,
+        }),
+        ...(params.peerVerificationId && {
+          peer_verification_id: params.peerVerificationId,
+          peer_verdict: params.peerVerdict,
+        }),
         photo_hash: serverPhotoHash,
         content_hash: mainUpload.contentHash,
         detail_content_hash: detailUpload.contentHash,
@@ -1463,6 +1562,18 @@ export async function submitCitizenVerification(params: {
       });
 
       if (insertError) {
+        if (insertError.message.includes("INDEPENDENT_REVIEW_REQUIRED")) {
+          throw new UpdateConflictError("Cek perbaikan memerlukan warga lain di luar pelapor asal dengan usia akun minimal 7 hari.");
+        }
+        if (insertError.message.includes("INVALID_RESOLUTION_EVIDENCE")) {
+          throw new UpdateConflictError("Ambil dua foto baru dalam jarak 50 m dari bagian yang dilaporkan warga.");
+        }
+        if (insertError.message.includes("REUSED_EVIDENCE")) {
+          throw new DuplicatePairPhotosError("Foto ini sudah dipakai dalam laporan lain. Ambil bukti baru di lokasi.");
+        }
+        if (insertError.code === "23514") {
+          throw new UpdateConflictError("Temuan atau progres sudah berubah. Muat ulang halaman proyek.");
+        }
         if (insertError.code === "23505") {
           throw new DuplicateVerificationError(
             "Anda sudah mengirim verifikasi untuk klaim progres terbaru proyek ini.",
@@ -1485,6 +1596,7 @@ export async function submitCitizenVerification(params: {
     uploaded = persisted.mainUpload;
     uploadedDetail = persisted.detailUpload;
   } catch (err) {
+    if (err instanceof UpdateConflictError) return { ok: false, status: 409, error: err.message };
     if (err instanceof EvidenceImageInvalidError) {
       return {
         ok: false,
@@ -1554,6 +1666,8 @@ export async function submitCitizenVerification(params: {
     detailPhotoUrl: uploadedDetail.publicUrl,
     signPresent: params.signPresent,
     observedVolume: params.observedVolume,
+    peerVerificationId: params.peerVerificationId,
+    peerVerdict: params.peerVerdict,
     photoHash: uploaded.perceptualDHash!,
     contentHash: uploaded.contentHash,
     distanceM,
@@ -1578,7 +1692,8 @@ export async function submitCitizenVerification(params: {
 export async function submitOfficialProgress(params: {
   readonly projectCode: string;
   readonly uploadedBy: DemoUser;
-  readonly progressPct: number;
+  readonly progressPct?: number;
+  readonly completedVolume?: number;
   readonly caption: string;
   readonly photoDataUrl: string;
   readonly photoHash?: string;
@@ -1608,6 +1723,14 @@ export async function submitOfficialProgress(params: {
     return staffCheck;
   }
 
+  const measurement = projectTarget(target);
+  const progressPct = measurement ? volumePct(measurement, params.completedVolume) : params.progressPct;
+  if (progressPct == null || (measurement ? params.progressPct !== undefined : params.completedVolume !== undefined)) {
+    return { ok: false, status: 422, error: measurement
+      ? "Masukkan volume selesai sesuai satuan dan target proyek."
+      : "Proyek ini memerlukan persentase progres manual." };
+  }
+
   const currentSnapshot = await getVillageSnapshot({
     villageId: target.village_id,
   });
@@ -1618,26 +1741,21 @@ export async function submitOfficialProgress(params: {
   if (
     currentProject &&
     currentProject.latestProgressPct !== null &&
-    params.progressPct < currentProject.latestProgressPct &&
+    progressDecreased(currentProject.latestPhoto, progressPct, params.completedVolume) &&
     (!params.decreaseReason || params.decreaseReason.trim().length < 8)
   ) {
     return {
       ok: false,
       status: 422,
       code: "PROGRESS_DECREASE_REASON_REQUIRED",
-      error: `Progres baru (${params.progressPct}%) lebih rendah dari laporan sebelumnya (${currentProject.latestProgressPct}%). Sertakan alasan koreksi minimal 8 karakter.`,
+      error: "Progres atau volume pekerjaan turun. Sertakan alasan koreksi minimal 8 karakter.",
     };
   }
 
   await ensureProfileExists(params.uploadedBy, target.village_id);
   const admin = getSupabaseAdmin();
 
-  const { distanceM, withinGeofence } = isWithinGeofence(
-    params.lat,
-    params.lng,
-    target.lat,
-    target.lng,
-  );
+  const { distanceM, withinGeofence } = projectGeofence(params.lat, params.lng, { ...target, route: target.route_points ?? undefined });
   const nowIso = new Date().toISOString();
   const capturedAtLabel = formatTimestampId(nowIso);
   const progressId = `prog-${target.code.toLowerCase()}-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`;
@@ -1676,7 +1794,12 @@ export async function submitOfficialProgress(params: {
         id: progressId,
         project_id: target.id,
         uploaded_by: params.uploadedBy.id,
-        progress_pct: params.progressPct,
+        progress_pct: progressPct,
+        ...(measurement && {
+          completed_volume: params.completedVolume,
+          target_volume_snapshot: measurement.total,
+          target_unit_snapshot: measurement.unit,
+        }),
         caption: params.caption,
         decrease_reason: params.decreaseReason ?? null,
         photo_url: uploadedResult.publicUrl,
@@ -1693,6 +1816,8 @@ export async function submitOfficialProgress(params: {
       });
 
       if (insertError) {
+        if (insertError.code === "23514") throw new UpdateConflictError("Target atau volume berubah. Muat ulang halaman dan periksa pengukuran.");
+        if (insertError.code === "PGRST204") throw new MeasurementUnavailableError();
         throw new Error(`Gagal menyimpan progres proyek: ${insertError.message}`);
       }
 
@@ -1706,6 +1831,10 @@ export async function submitOfficialProgress(params: {
     serverPhotoHash = persisted.serverPhotoHash;
     duplicateWarning = persisted.duplicateWarning;
   } catch (err) {
+    if (err instanceof MeasurementUnavailableError) {
+      return { ok: false, status: 503, error: "Penyimpanan volume belum aktif. Pengelola perlu menerapkan migrasi 0008." };
+    }
+    if (err instanceof UpdateConflictError) return { ok: false, status: 409, error: err.message };
     if (err instanceof EvidenceImageInvalidError) {
       return {
         ok: false,
@@ -1737,7 +1866,10 @@ export async function submitOfficialProgress(params: {
   const progress: ProgressUpdate = {
     id: progressId,
     projectCode: target.code,
-    progressPct: params.progressPct,
+    progressPct,
+    completedVolume: params.completedVolume,
+    targetVolumeSnapshot: measurement?.total,
+    targetUnitSnapshot: measurement?.unit,
     photoUrl: uploaded.publicUrl,
     photoHash: serverPhotoHash,
     contentHash: uploaded.contentHash,
@@ -1847,6 +1979,7 @@ export async function markDisbursementPaid(params: {
 }
 
 export async function addOfficialResponse(params: {
+  readonly findingId?: string;
   readonly projectCode: string;
   readonly uploadedBy: DemoUser;
   readonly authorName: string;
@@ -1871,6 +2004,12 @@ export async function addOfficialResponse(params: {
   );
   if (!staffCheck.ok) {
     return staffCheck;
+  }
+
+  if (params.findingId) {
+    const { data, error } = await getSupabaseAdmin().from("project_findings").select("id")
+      .eq("project_id", target.id).eq("id", params.findingId).maybeSingle();
+    if (error || !data) return { ok: false, status: 409, error: "Temuan tidak tersedia untuk proyek ini. Muat ulang halaman." };
   }
 
   const resolvedAuthorRole = `Pemerintah ${staffCheck.data.name}`;
@@ -1900,6 +2039,7 @@ export async function addOfficialResponse(params: {
 
       const { error: insertError } = await admin.from("responses").insert({
         id: responseId,
+        ...(params.findingId && { finding_id: params.findingId }),
         project_id: target.id,
         uploaded_by: params.uploadedBy.id,
         author_name: params.authorName,
@@ -1946,6 +2086,7 @@ export async function addOfficialResponse(params: {
   }
 
   const response: OfficialResponse = {
+    findingId: params.findingId,
     id: responseId,
     projectCode: target.code,
     authorName: params.authorName,

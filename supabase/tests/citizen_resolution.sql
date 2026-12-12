@@ -1,0 +1,84 @@
+-- Only run on a local disposable database with 0010 and seed.sql.
+begin;
+set local role service_role;
+do $$
+declare
+  f project_findings%rowtype;
+  u progress_updates%rowtype;
+  v verifications%rowtype;
+  status jsonb;
+  i integer;
+begin
+  select * into strict f from project_findings where progress_update_id='prog-cm01-2';
+  assert (select jsonb_array_length(route_points)=2 and demo_route from projects where id=f.project_id);
+  assert (select n_tidak_sesuai_valid=0 and needs_follow_up from project_summary where project_id=f.project_id);
+  select * into strict u from progress_updates where id=f.progress_update_id;
+  u.id:='repair'; u.captured_at:=f.opened_at+interval '15 days';
+  insert into progress_updates select u.*;
+  select * into strict v from verifications where id='ver-cm01-1';
+  v.id:='qa-check'; v.user_id:='usr-warga-701'; v.progress_update_id:=u.id;
+  v.verdict:='sesuai'; v.mismatch_reason:=null; v.created_at:=u.captured_at+interval '3 hours';
+  v.photo_url:='new-wide'; v.detail_photo_url:='new-detail';
+  v.content_hash:='qa-wide'; v.detail_content_hash:='qa-detail';
+  v.resolution_finding_id:=f.id; v.resolution_verdict:='teratasi';
+  begin insert into verifications select v.*; raise exception 'Missing response accepted';
+    exception when check_violation then assert sqlerrm='STALE_RESOLUTION'; end;
+  insert into responses(id,project_id,uploaded_by,author_name,author_role,message,created_at,created_at_label,finding_id)
+    values('qa-answer',f.project_id,u.uploaded_by,'Desa','Desa','Perbaikan rampung.',u.captured_at,'QA',f.id);
+  begin insert into verifications select v.*; raise exception 'Missing repair photo accepted';
+    exception when check_violation then assert sqlerrm='STALE_RESOLUTION'; end;
+  update responses set photo_url='repair-evidence' where id='qa-answer';
+  v.user_id:='usr-warga-412';
+  begin insert into verifications select v.*; raise exception 'Original reporter accepted';
+    exception when check_violation then assert sqlerrm='INDEPENDENT_REVIEW_REQUIRED'; end;
+  v.user_id:='usr-perangkat-01';
+  begin insert into verifications select v.*; raise exception 'Staff accepted';
+    exception when check_violation then assert sqlerrm='INDEPENDENT_REVIEW_REQUIRED'; end;
+  v.user_id:='usr-warga-baru-815';
+  begin insert into verifications select v.*; raise exception 'New account accepted';
+    exception when check_violation then assert sqlerrm='INDEPENDENT_REVIEW_REQUIRED'; end;
+  v.user_id:='usr-warga-701';
+  v.evidence_lat:=-7.0489;
+  begin insert into verifications select v.*; raise exception 'Other segment accepted';
+    exception when check_violation then assert sqlerrm='INVALID_RESOLUTION_EVIDENCE'; end;
+  v.evidence_lat:=-7.05129;
+  v.low_accuracy:=true;
+  begin insert into verifications select v.*; raise exception 'Low accuracy accepted';
+    exception when check_violation then assert sqlerrm='INVALID_RESOLUTION_EVIDENCE'; end;
+  v.low_accuracy:=false;
+  for i in 1..3 loop
+    v.user_id:=(array['usr-warga-701','usr-warga-640','usr-warga-301'])[i];
+    v.id:='qa-check-'||i; v.content_hash:='qa-wide-'||i; v.detail_content_hash:='qa-detail-'||i;
+    v.photo_url:=v.content_hash; v.detail_photo_url:=v.detail_content_hash;
+    if i=2 then
+      v.content_hash:='qa-wide-1';
+      begin insert into verifications select v.*; raise exception 'Duplicate accepted';
+        exception when check_violation then assert sqlerrm='REUSED_EVIDENCE'; end;
+      v.content_hash:='qa-wide-2';
+    end if;
+    insert into verifications select v.*;
+    select findings->0 into strict status from project_summary where project_id=f.project_id;
+    assert (status->>'confirmations')::int=i;
+    assert ((status->>'closedAt') is not null)=(i=3);
+    assert (select needs_follow_up=(i<3) from project_summary where project_id=f.project_id);
+  end loop;
+  update verifications set moderation='disembunyikan' where id='qa-check-3';
+  select findings->0 into strict status from project_summary where project_id=f.project_id;
+  assert status->>'closedAt' is null and not (status->'checkIds' ? 'qa-check-3');
+  assert (select needs_follow_up from project_summary where project_id=f.project_id);
+  update verifications set moderation='terbit' where id='qa-check-3';
+  assert not (select needs_follow_up from project_summary where project_id=f.project_id);
+  delete from verifications where id='qa-check-3';
+  v.resolution_verdict:='masih_ada';
+  insert into verifications select v.*;
+  assert (select needs_follow_up and (findings->0->>'objections')::int=1 from project_summary where project_id=f.project_id);
+  u.id:='repair-two'; u.captured_at:=v.created_at+interval '1 day';
+  insert into progress_updates select u.*;
+  v.progress_update_id:=u.id; v.id:='qa-check-4'; v.resolution_verdict:='teratasi';
+  v.content_hash:='qa-wide-4'; v.detail_content_hash:='qa-detail-4'; v.created_at:=u.captured_at+interval '1 hour';
+  insert into verifications select v.*;
+  assert (select needs_follow_up and (findings->0->>'confirmations')::int=1 from project_summary where project_id=f.project_id);
+  raise notice 'PASS: independent citizens, location, photos, closure, moderation, disagreement, separate rounds';
+end;
+$$;
+rollback;

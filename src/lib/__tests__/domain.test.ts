@@ -33,7 +33,7 @@ import {
 } from "../store";
 
 describe("JejakDana deterministic badge & anomaly rules", () => {
-  test("CM-01 seed computes red badge with 3 valid mismatch votes, 40-point gap, and Titik ganda", () => {
+  test("CM-01 preserves historical red badge with 3 legacy votes, 40-point gap, and Titik ganda", () => {
     const cm01Raw = SEED_PROJECTS.find((p) => p.code === "CM-01");
     expect(cm01Raw).toBeDefined();
     const cm01 = computeProjectSummary(cm01Raw!, SEED_PROJECTS);
@@ -42,7 +42,8 @@ describe("JejakDana deterministic badge & anomaly rules", () => {
     expect(cm01.disbursedPct).toBe(70);
     expect(cm01.latestProgressPct).toBe(30);
     expect(cm01.gapPoints).toBe(40);
-    expect(cm01.validMismatchCount).toBe(3);
+    expect(cm01.validMismatchCount).toBe(0);
+    expect(cm01.findings[0]?.legacyCount).toBe(3);
     expect(cm01.sesuaiCount).toBe(1);
     expect(cm01.badge).toBe("perlu_tindak_lanjut");
     expect(cm01.anomalies.some((a) => a.kind === "titik_ganda")).toBe(true);
@@ -412,6 +413,7 @@ describe("JejakDana deterministic badge & anomaly rules", () => {
       note: "Kualitas campuran beton tipis di ujung barat.",
       photoUrl: "/images/road-concrete.webp",
       photoHash: "1122334455667788",
+      detailPhotoUrl: "/images/detail.webp",
       distanceM: 12,
       withinGeofence: true,
       gpsAccuracyM: 8,

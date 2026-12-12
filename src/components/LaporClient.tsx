@@ -27,6 +27,8 @@ interface LaporClientProps {
 export function LaporClient({ project, origin }: LaporClientProps) {
   const storageKey = `jejakdana_lapor_draft_${project.code}`;
   const initialDraft = buildLaporDraft(project, origin);
+  const [stale, setStale] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [draft, setDraft] = useState<string>(initialDraft);
   const [undoDraft, setUndoDraft] = useState<string | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
@@ -39,7 +41,9 @@ export function LaporClient({ project, origin }: LaporClientProps) {
     setUndoDraft(null);
     try {
       const saved = window.sessionStorage.getItem(storageKey);
-      setDraft(saved !== null ? saved : initialDraft);
+      const changed = saved !== null && window.sessionStorage.getItem(storageKey + "_source") !== initialDraft;
+      setStale(changed);
+      setDraft(saved ?? initialDraft);
     } catch {
       setDraft(initialDraft);
     }
@@ -56,9 +60,11 @@ export function LaporClient({ project, origin }: LaporClientProps) {
     };
   }, []);
 
-  function persistDraft(nextValue: string) {
+  function persistDraft(nextValue: string, outdated = stale) {
     try {
       window.sessionStorage.setItem(storageKey, nextValue);
+      if (!outdated) window.sessionStorage.setItem(storageKey + "_source", initialDraft);
+      else window.sessionStorage.removeItem(storageKey + "_source");
     } catch {
       // Ignore storage restrictions.
     }
@@ -77,7 +83,30 @@ export function LaporClient({ project, origin }: LaporClientProps) {
     draft.includes("https://localhost") ||
     draft.includes("127.0.0.1");
 
+  async function verifyDraftSource() {
+    if (stale || checking) return false;
+    setChecking(true);
+    try {
+      const res = await fetch("/api/projects/" + encodeURIComponent(project.code), { cache: "no-store" });
+      if (!res.ok) throw new Error();
+      const data = await res.json() as { project: ComputedProject };
+      if (buildLaporDraft(data.project, origin) !== initialDraft || data.project.latestPhoto?.id !== project.latestPhoto?.id) {
+        persistDraft(draft, true);
+        setStale(true);
+        setCopyError("Data berubah sejak halaman dibuka. Muat ulang untuk melihat ringkasan terbaru.");
+        return false;
+      }
+      return true;
+    } catch {
+      setCopyError("Data terbaru belum dapat diperiksa. Periksa koneksi lalu coba lagi.");
+      return false;
+    } finally {
+      setChecking(false);
+    }
+  }
+
   async function handleCopy() {
+    if (!await verifyDraftSource()) return;
     setCopyError(null);
     try {
       await navigator.clipboard.writeText(draft);
@@ -95,7 +124,8 @@ export function LaporClient({ project, origin }: LaporClientProps) {
     }
   }
 
-  function handleDownloadTxt() {
+  async function handleDownloadTxt() {
+    if (!await verifyDraftSource()) return;
     const blob = new Blob([draft], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
@@ -120,7 +150,8 @@ export function LaporClient({ project, origin }: LaporClientProps) {
       setUndoDraft(draft);
     }
     setDraft(initialDraft);
-    persistDraft(initialDraft);
+    setStale(false);
+    persistDraft(initialDraft, false);
     setCopied(false);
     setDownloaded(false);
     setCopyError(null);
@@ -131,7 +162,8 @@ export function LaporClient({ project, origin }: LaporClientProps) {
       return;
     }
     setDraft(undoDraft);
-    persistDraft(undoDraft);
+    setStale(true);
+    persistDraft(undoDraft, true);
     setUndoDraft(null);
     setCopied(false);
     setDownloaded(false);
@@ -152,8 +184,10 @@ export function LaporClient({ project, origin }: LaporClientProps) {
       }`,
     },
     {
-      label: "Verifikasi warga valid dalam radius 50 m",
-      value: `${project.validMismatchCount} dari ${project.totalPublishedVerifications} verifikasi menyatakan tidak sesuai`,
+      label: "Tindak lanjut warga",
+      value: project.openFindingCount + " temuan belum selesai. " +
+        (project.totalPublishedVerifications === 0 ? "Belum ada penilaian pada putaran terbaru."
+          : project.validMismatchCount + " laporan tidak sesuai memenuhi syarat pada putaran terbaru."),
     },
     {
       label: "Penanda otomatis aktif",
@@ -252,7 +286,23 @@ export function LaporClient({ project, origin }: LaporClientProps) {
             </span>
           </div>
 
+          {stale && (
+            <div role="alert" className="my-3 rounded-xl bg-status-amber-bg p-4 text-sm leading-relaxed text-navy">
+              <strong>Periksa kembali draf tersimpan.</strong> Sumber laporan berubah atau belum dapat dicocokkan.
+              Suntingan Anda tetap ada. Bandingkan dengan data proyek sebelum menyalin.
+              <details className="mt-2">
+                <summary className="cursor-pointer py-2 font-semibold">Ringkasan saat halaman dibuka</summary>
+                <p className="whitespace-pre-wrap break-words">{initialDraft}</p>
+              </details>
+              <button type="button" className="min-h-11 font-semibold underline" onClick={() => {
+                persistDraft(draft, false);
+                setStale(false);
+                setCopyError(null);
+              }}>Saya sudah memeriksa draf</button>
+            </div>
+          )}
           <textarea
+            readOnly={checking}
             id="lapor-draft-textarea"
             value={draft}
             onChange={(e) => handleDraftChange(e.target.value)}
@@ -269,6 +319,7 @@ export function LaporClient({ project, origin }: LaporClientProps) {
           <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t border-[#E6ECE8] pt-4">
             <button
               type="button"
+              disabled={checking || stale}
               onClick={handleCopy}
               className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold text-white transition-colors ${
                 copied
@@ -291,6 +342,7 @@ export function LaporClient({ project, origin }: LaporClientProps) {
 
             <button
               type="button"
+              disabled={checking || stale}
               onClick={handleDownloadTxt}
               className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[#DCE3DF] bg-white px-4 text-xs font-semibold text-navy transition-colors hover:bg-[#EBF3EA]"
             >

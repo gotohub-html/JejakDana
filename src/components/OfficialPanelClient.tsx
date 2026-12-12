@@ -1,5 +1,8 @@
 "use client";
 
+import { VolumeInput } from "./VolumeInput";
+import { measuredProgress, workTarget, parseVolume, volumePct, progressDecreased, volumeText } from "@/lib/work-progress";
+import { LOW_GPS_ACCURACY_M } from "@/lib/types";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -27,7 +30,7 @@ import {
 import { warmupPersonPrivacyEngine } from "@/lib/person-privacy";
 import { DEMO_TOOLS_ENABLED } from "@/lib/demo-tools";
 import { readDeviceLocation } from "@/lib/device-location";
-import { isWithinGeofence, offsetCoordinatesMeters } from "@/lib/geo";
+import { projectGeofence, offsetCoordinatesMeters } from "@/lib/geo";
 import { ARCHIVE_ROAD_CM02_DHASH } from "@/lib/seed-data";
 import { performClientLogout, useSyncedSession } from "@/lib/session-events";
 import {
@@ -198,8 +201,9 @@ export function OfficialPanelClient({
   const [duplicateAlert, setDuplicateAlert] = useState<DuplicateMatch | null>(
     null,
   );
-  const [progressPct, setProgressPct] = useState<number>(
-    selectedProject?.latestProgressPct ?? 25,
+  const [volumeInput, setVolumeInput] = useState("");
+  const [manualPct, setManualPct] = useState<number>(
+    selectedProject?.latestProgressPct ?? 0,
   );
   const [caption, setCaption] = useState<string>("");
   const [decreaseReason, setDecreaseReason] = useState<string>("");
@@ -241,13 +245,8 @@ export function OfficialPanelClient({
     const offset =
       gpsMode === "within"
         ? offsetCoordinatesMeters(selectedProject.lat, selectedProject.lng, 10, 10)
-        : offsetCoordinatesMeters(selectedProject.lat, selectedProject.lng, 84, 0);
-    const check = isWithinGeofence(
-      offset.lat,
-      offset.lng,
-      selectedProject.lat,
-      selectedProject.lng,
-    );
+        : offsetCoordinatesMeters(selectedProject.lat, selectedProject.lng, 0, 84);
+    const check = projectGeofence(offset.lat, offset.lng, selectedProject);
     return {
       lat: offset.lat,
       lng: offset.lng,
@@ -263,15 +262,19 @@ export function OfficialPanelClient({
     if (!deviceGeo || !selectedProject) {
       return null;
     }
-    const check = isWithinGeofence(deviceGeo.lat, deviceGeo.lng, selectedProject.lat, selectedProject.lng);
+    const check = projectGeofence(deviceGeo.lat, deviceGeo.lng, selectedProject);
     return { ...deviceGeo, distanceM: check.distanceM, withinGeofence: check.withinGeofence };
   }, [deviceGeo, selectedProject, simulatedCoords]);
 
   const isOfficialRole = user?.role === "perangkat_desa";
 
   const prevProgressPct = selectedProject?.latestProgressPct ?? null;
-  const isProgressDecreased =
-    prevProgressPct !== null && progressPct < prevProgressPct;
+  const measurement = workTarget(selectedProject);
+  const completedVolume = parseVolume(volumeInput);
+  const progressPct = measurement ? volumePct(measurement, completedVolume) : manualPct;
+  const previousVolume = selectedProject?.latestPhoto?.completedVolume;
+  const isProgressDecreased = progressPct !== null &&
+    progressDecreased(selectedProject?.latestPhoto, progressPct, completedVolume);
   const decreaseReasonValid =
     !isProgressDecreased || decreaseReason.trim().length >= 8;
 
@@ -295,7 +298,8 @@ export function OfficialPanelClient({
     setCameraError(null);
     setCaption("");
     setDecreaseReason("");
-    setProgressPct(nextProject?.latestProgressPct ?? 25);
+    setVolumeInput("");
+    setManualPct(nextProject?.latestProgressPct ?? 0);
   }
 
   async function handleLogout() {
@@ -400,11 +404,15 @@ export function OfficialPanelClient({
     setUploadOutcome(null);
     setUploadError(null);
     try {
+      const location = DEMO_TOOLS_ENABLED ? coords : await readDeviceLocation();
+      if (!location || !videoRef.current) throw new Error("Kamera atau lokasi belum siap.");
+      if (!DEMO_TOOLS_ENABLED) setDeviceGeo(location);
+      const gps = projectGeofence(location.lat, location.lng, selectedProject);
       const result = await processFieldPhotoFromSource({
         source: videoRef.current,
         projectCode: selectedProject.code,
-        distanceLabel: coords ? `${coords.distanceM} m` : "lokasi belum terbaca",
-        coordinates: coords ? { lat: coords.lat, lng: coords.lng } : undefined,
+        distanceLabel: gps.distanceM + " m",
+        coordinates: { lat: location.lat, lng: location.lng },
         faceBlurEnabled,
       });
       setCapturedPhoto(result);
@@ -473,7 +481,7 @@ export function OfficialPanelClient({
 
   async function handleSubmitProgress(e: React.FormEvent) {
     e.preventDefault();
-    if (!selectedProject || !capturedPhoto || !isOfficialRole) {
+    if (!selectedProject || !capturedPhoto || !isOfficialRole || progressPct === null || !decreaseReasonValid) {
       return;
     }
     if (!coords) {
@@ -495,7 +503,7 @@ export function OfficialPanelClient({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            progressPct,
+            ...(measurement ? { completedVolume } : { progressPct }),
             caption: caption.trim(),
             photoDataUrl: capturedPhoto.dataUrl,
             photoHash: capturedPhoto.photoHash,
@@ -533,6 +541,7 @@ export function OfficialPanelClient({
         ),
       );
       setUploadOutcome(outcome);
+      setVolumeInput("");
       setCapturedPhoto(null);
       setDuplicateAlert(null);
       setCaption("");
@@ -682,14 +691,20 @@ export function OfficialPanelClient({
                 TA {selectedProject.fiscalYear}
               </span>
               <StatusBadge badge={selectedProject.badge} compact />
+              {selectedProject.openFindingCount > 0 && (
+                <Link href={"/proyek/" + selectedProject.code + "#tindak-lanjut"}
+                  className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+                  {selectedProject.openFindingCount} temuan belum selesai
+                </Link>
+              )}
               {selectedProject.validMismatchCount > 0 ? (
                 <span className="rounded-full border border-[#F1C1C1] bg-status-red-bg px-3 py-1 text-xs font-semibold text-status-red tabular">
-                  {selectedProject.validMismatchCount} laporan tidak sesuai
+                  {selectedProject.validMismatchCount} laporan tidak sesuai pada putaran terbaru
                 </span>
               ) : null}
-              {selectedProject.responses.length === 0 ? (
+              {selectedProject.findings.some(f => f.status === "terbuka") ? (
                 <span className="rounded-full border border-[#EAD39C] bg-status-amber-bg px-3 py-1 text-xs font-semibold text-status-amber">
-                  Belum ada hak jawab
+                  Menunggu jawaban desa
                 </span>
               ) : null}
             </div>
@@ -826,6 +841,7 @@ export function OfficialPanelClient({
                         berhasil diterbitkan dengan progres{" "}
                         <strong className="tabular">
                           {uploadOutcome.progress.progressPct}%
+                          {measuredProgress(uploadOutcome.progress) && " (" + measuredProgress(uploadOutcome.progress) + ")"}
                         </strong>
                         .
                       </p>
@@ -842,7 +858,7 @@ export function OfficialPanelClient({
                     </p>
                   </div>
                   <div>
-                    <p className="text-muted">Jarak dari titik proyek</p>
+                    <p className="text-muted">Jarak dari lokasi pekerjaan</p>
                     <p className="mt-0.5 font-semibold text-field-green-dark tabular">
                       {uploadOutcome.progress.distanceM} m (dalam radius 50 m)
                     </p>
@@ -914,6 +930,7 @@ export function OfficialPanelClient({
 
                 <div className="mt-4 overflow-hidden rounded-[20px] border border-[#EAD39C] bg-white">
                   <ProjectLocationMap
+                    route={uploadOutcome.project.route}
                     projectLat={uploadOutcome.project.lat}
                     projectLng={uploadOutcome.project.lng}
                     projectCode={uploadOutcome.project.code}
@@ -930,12 +947,12 @@ export function OfficialPanelClient({
                   />
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E6ECE8] bg-[#F4F7F5] px-4 py-2.5 text-xs text-muted tabular">
                     <span>
-                      Lingkaran hijau: batas radius 50 m titik proyek{" "}
+                      Area hijau menunjukkan batas 50 m dari {uploadOutcome.project.route ? "ruas" : "titik proyek"}{" "}
                       {uploadOutcome.project.code}
                     </span>
                     <span>
                       Titik foto: {uploadOutcome.progress.distanceM} m dari
-                      pusat proyek
+                      lokasi pekerjaan
                     </span>
                   </div>
                 </div>
@@ -969,9 +986,8 @@ export function OfficialPanelClient({
                       Ambil / pilih foto progres lapangan
                     </h3>
                     <p className="mt-1 text-xs leading-relaxed text-muted">
-                      Foto diproses di perangkat: menutup seluruh tubuh dan wajah
-                      orang dengan blok hitam penuh, serta menghitung sidik gambar
-                      dHash 64-bit sebelum diunggah.
+                      Foto diproses di perangkat Anda. Periksa siluet hitam dan
+                      tutup bagian yang terlewat dengan kuas sebelum mengunggah.
                     </p>
                   </div>
                   <span
@@ -987,7 +1003,7 @@ export function OfficialPanelClient({
 
                 <label className="mt-4 flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5] px-4 py-2.5">
                   <span className="text-xs font-semibold text-navy">
-                    Sensor tubuh &amp; wajah otomatis (blok hitam penuh)
+                    Sensor tubuh dan wajah otomatis
                   </span>
                   <input
                     type="checkbox"
@@ -1254,54 +1270,70 @@ export function OfficialPanelClient({
                     </div>
                   ) : null}
 
-                  <div className="mt-5">
-                    <div className="flex items-center justify-between gap-3">
-                      <label
-                        htmlFor="progress-pct-number"
-                        className="text-xs font-bold text-navy"
-                      >
-                        Persentase progres fisik (0 sampai 100%)
-                      </label>
-                      <div className="flex items-center gap-1.5">
-                        <input
-                          id="progress-pct-number"
-                          type="number"
-                          min={0}
-                          max={100}
-                          disabled={!isOfficialRole}
-                          value={progressPct}
-                          onChange={(e) => {
-                            const val = Number(e.target.value);
-                            if (!Number.isNaN(val)) {
-                              setProgressPct(
-                                Math.max(0, Math.min(100, Math.round(val))),
-                              );
-                            }
-                          }}
-                          className="min-h-11 w-20 rounded-xl border border-[#DCE3DF] bg-[#F4F7F5] px-2.5 text-right text-sm font-bold text-navy tabular disabled:opacity-60"
-                        />
-                        <span className="text-sm font-bold text-navy">%</span>
+                  {coords && coords.accuracyM > LOW_GPS_ACCURACY_M && (
+                    <p role="status" className="mt-3 text-sm text-status-amber">
+                      Akurasi GPS ±{coords.accuracyM} m. Lokasi belum pasti. Ambil ulang foto untuk memperbarui lokasi.
+                    </p>
+                  )}
+                  {measurement ? (
+                    <>
+                      <VolumeInput target={measurement} value={volumeInput} onChange={setVolumeInput} disabled={!isOfficialRole} />
+                      {previousVolume !== undefined && (
+                        <p className="mt-2 text-xs text-muted">Terakhir dilaporkan {volumeText(previousVolume, measurement.unit)} ({prevProgressPct}%).</p>
+                      )}
+                    </>
+                  ) : (
+                    <div className="mt-5">
+                      <p className="mb-3 text-xs leading-relaxed text-muted">
+                        Gunakan persentase dari tahapan pekerjaan yang disetujui. Jelaskan tahapan yang selesai dalam keterangan foto.
+                      </p>
+                      <div className="flex items-center justify-between gap-3">
+                        <label
+                          htmlFor="progress-pct-number"
+                          className="text-xs font-bold text-navy"
+                        >
+                          Progres fisik manual (0 sampai 100%)
+                        </label>
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            id="progress-pct-number"
+                            type="number"
+                            min={0}
+                            max={100}
+                            disabled={!isOfficialRole}
+                            value={manualPct}
+                            onChange={(e) => {
+                              const val = Number(e.target.value);
+                              if (!Number.isNaN(val)) {
+                                setManualPct(
+                                  Math.max(0, Math.min(100, Math.round(val))),
+                                );
+                              }
+                            }}
+                            className="min-h-11 w-20 rounded-xl border border-[#DCE3DF] bg-[#F4F7F5] px-2.5 text-right text-sm font-bold text-navy tabular disabled:opacity-60"
+                          />
+                          <span className="text-sm font-bold text-navy">%</span>
+                        </div>
                       </div>
+                      <input
+                        aria-label="Geser persentase progres fisik"
+                        type="range"
+                        min={0}
+                        max={100}
+                        disabled={!isOfficialRole}
+                        value={manualPct}
+                        onChange={(e) => setManualPct(Number(e.target.value))}
+                        className="mt-2.5 w-full accent-field-green disabled:opacity-60"
+                      />
                     </div>
-                    <input
-                      aria-label="Geser persentase progres fisik"
-                      type="range"
-                      min={0}
-                      max={100}
-                      disabled={!isOfficialRole}
-                      value={progressPct}
-                      onChange={(e) => setProgressPct(Number(e.target.value))}
-                      className="mt-2.5 w-full accent-field-green disabled:opacity-60"
-                    />
-                  </div>
-
+                  )}
                   {isProgressDecreased ? (
                     <div className="mt-4 rounded-[20px] border border-[#EAD39C] bg-status-amber-bg p-4">
                       <p className="text-xs font-bold text-status-amber">
-                        Koreksi progres turun terdeteksi (dari{" "}
-                        <span className="tabular">{prevProgressPct}%</span>{" "}
-                        menjadi{" "}
-                        <span className="tabular">{progressPct}%</span>)
+                        Koreksi progres turun terdeteksi{" "}
+                        {measurement && previousVolume !== undefined && completedVolume !== undefined
+                          ? "dari " + volumeText(previousVolume, measurement.unit) + " menjadi " + volumeText(completedVolume, measurement.unit)
+                          : "dari " + prevProgressPct + "% menjadi " + progressPct + "%"}
                       </p>
                       <p className="mt-1 text-xs text-status-amber">
                         Penurunan angka progres wajib disertai alasan koreksi
@@ -1359,8 +1391,9 @@ export function OfficialPanelClient({
 
                   <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#E6ECE8] pt-4">
                     <span className="text-xs text-muted">
-                      Foto dan angka progres akan langsung tampil di halaman
-                      publik proyek.
+                      {selectedProject.openFindingCount
+                        ? "Pembaruan membuka penilaian baru. Temuan sebelumnya tetap terbuka."
+                        : "Foto dan progres akan tampil di halaman publik proyek."}
                     </span>
                     <button
                       type="submit"
@@ -1368,6 +1401,7 @@ export function OfficialPanelClient({
                         !isOfficialRole ||
                         isUploading ||
                         caption.trim().length < 8 ||
+                        progressPct === null ||
                         !decreaseReasonValid
                       }
                       className="min-h-11 rounded-full bg-field-green-dark px-6 text-sm font-semibold text-white transition-colors hover:bg-navy disabled:cursor-not-allowed disabled:opacity-50"

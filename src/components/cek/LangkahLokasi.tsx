@@ -25,6 +25,7 @@ interface LangkahLokasiProps {
   readonly geoMessage: string | null;
   readonly isGeoPending: boolean;
   readonly isLocationDenied: boolean;
+  readonly requireAccurateLocation?: boolean;
   readonly isLowAccuracy: boolean;
   readonly isOutsideRadius: boolean;
   readonly isNewAccount: boolean;
@@ -41,6 +42,7 @@ export function LangkahLokasi({
   geoMessage,
   isGeoPending,
   isLocationDenied,
+  requireAccurateLocation,
   isLowAccuracy,
   isOutsideRadius,
   isNewAccount,
@@ -55,7 +57,7 @@ export function LangkahLokasi({
           Cek radius lokasi proyek
         </h2>
         <p className="mt-1 text-xs text-muted sm:text-sm">
-          Sistem mengecek jarak posisi Anda ke titik rencana proyek (syarat kuorum radius {GEOFENCE_RADIUS_M} m). Riwayat perjalanan Anda tidak disimpan.
+          Jarak dihitung dari {project.route ? "bagian ruas terdekat" : "titik proyek"} dengan batas {GEOFENCE_RADIUS_M} m. {project.routeDemo && "Jalur ini simulasi 600 m."} Riwayat perjalanan Anda tidak disimpan.
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-2.5">
           <button
@@ -80,6 +82,7 @@ export function LangkahLokasi({
 
       <div className="mt-4 overflow-hidden rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5]">
         <ProjectLocationMap
+          route={project.route}
           projectLat={project.lat}
           projectLng={project.lng}
           projectCode={project.code}
@@ -105,7 +108,7 @@ export function LangkahLokasi({
 
         <div className="grid grid-cols-2 gap-3 border-t border-[#E6ECE8] bg-[#F4F7F5] p-4 text-xs sm:grid-cols-4">
           <div>
-            <p className="text-muted">Jarak ke titik</p>
+            <p className="text-muted">{project.route ? "Jarak ke ruas" : "Jarak ke titik"}</p>
             <p className="mt-0.5 text-sm font-bold text-navy tabular">
               {isLocationDenied || isGeoPending
                 ? "Belum terbaca"
@@ -127,7 +130,7 @@ export function LangkahLokasi({
             </p>
           </div>
           <div>
-            <p className="text-muted">Koordinat proyek</p>
+            <p className="text-muted">{project.route ? "Awal ruas" : "Koordinat proyek"}</p>
             <p className="mt-0.5 text-sm font-semibold text-navy tabular">
               {formatCoordPair(project.lat, project.lng)}
             </p>
@@ -187,9 +190,10 @@ export function LangkahLokasi({
                 Sinyal GPS lemah (akurasi ±{activeGeo.gpsAccuracyM} m)
               </h3>
               <p className="mt-1 text-sm leading-relaxed text-navy">
-                Akurasi GPS di atas batas {LOW_GPS_ACCURACY_M} m. Anda tetap dapat melanjutkan untuk mengirim catatan dan foto lapangan, namun laporan ini tidak dihitung ke kuorum status merah.
+                {requireAccurateLocation ? "Untuk cek ulang temuan, aktifkan GPS akurat dan pastikan Anda berada dalam radius proyek." : <>Akurasi GPS di atas batas {LOW_GPS_ACCURACY_M} m. Anda tetap dapat melanjutkan untuk mengirim catatan dan foto lapangan, namun laporan ini tidak dihitung ke kuorum status merah.</>}
               </p>
               <div className="mt-3.5 flex flex-wrap gap-3">
+                {!requireAccurateLocation && (
                 <button
                   type="button"
                   onClick={onContinue}
@@ -197,6 +201,7 @@ export function LangkahLokasi({
                 >
                   Lanjut dengan akurasi rendah
                 </button>
+                )}
                 <button
                   type="button"
                   onClick={onRequestGps}
@@ -224,9 +229,10 @@ export function LangkahLokasi({
                 Posisi Anda berjarak {activeGeo.distanceM} m di luar radius {GEOFENCE_RADIUS_M} m
               </h3>
               <p className="mt-1 text-sm leading-relaxed text-navy">
-                Anda berada di luar area geofence {GEOFENCE_RADIUS_M} m dari titik proyek. Laporan tetap dapat dikirim sebagai catatan warga luar radius, tetapi tidak dihitung ke kuorum status merah.
+                {requireAccurateLocation ? "Untuk cek ulang temuan, aktifkan GPS akurat dan pastikan Anda berada dalam radius proyek." : <>Anda berada di luar area geofence {GEOFENCE_RADIUS_M} m dari lokasi pekerjaan. Laporan tetap dapat dikirim sebagai catatan warga luar radius, tetapi tidak dihitung ke kuorum status merah.</>}
               </p>
               <div className="mt-3.5 flex flex-wrap gap-3">
+                {!requireAccurateLocation && (
                 <button
                   type="button"
                   onClick={onContinue}
@@ -234,6 +240,7 @@ export function LangkahLokasi({
                 >
                   Lanjut sebagai catatan luar radius
                 </button>
+                )}
                 {DEMO_TOOLS_ENABLED ? (
                 <button
                   type="button"
@@ -255,7 +262,7 @@ export function LangkahLokasi({
             Menunggu pembacaan lokasi perangkat
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-muted sm:text-sm">
-            Berdirilah di dekat lokasi proyek, lalu ketuk tombol <strong className="font-semibold text-navy">Gunakan lokasi saya</strong> di atas untuk menghitung jarak Anda ke titik proyek.
+            Berdirilah di dekat lokasi proyek, lalu ketuk tombol <strong className="font-semibold text-navy">Gunakan lokasi saya</strong> di atas untuk menghitung jarak Anda ke lokasi pekerjaan.
           </p>
         </div>
       ) : null}
@@ -274,7 +281,7 @@ export function LangkahLokasi({
                   Lokasi terkonfirmasi di dalam radius {GEOFENCE_RADIUS_M} m
                 </h3>
                 <p className="mt-0.5 text-xs text-field-green-dark tabular">
-                  Jarak {activeGeo.distanceM} m dari titik proyek, akurasi GPS ±{activeGeo.gpsAccuracyM} m.
+                  Jarak {activeGeo.distanceM} m dari {project.route ? "ruas" : "titik proyek"}, akurasi GPS ±{activeGeo.gpsAccuracyM} m.
                   {user === null
                     ? " Masuk sebagai warga agar usia akun dicek untuk kuorum."
                     : isNewAccount
