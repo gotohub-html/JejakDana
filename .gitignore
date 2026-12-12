@@ -8,3 +8,4 @@ out
 data/demo-db.json
 *.tsbuildinfo
 next-env.d.ts
+.vercel

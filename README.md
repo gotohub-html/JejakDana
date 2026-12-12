@@ -30,8 +30,8 @@ Selisih antara dana cair dan progres fisik ditampilkan di setiap proyek sebagai 
 | --- | --- | --- |
 | Pengunjung | Melihat anggaran, peta, daftar proyek, dan detail bukti | Tanpa login |
 | Warga | Mengecek proyek di lapangan | Tautan sekali pakai lewat email, atau akun contoh Warga #701 |
-| Perangkat desa | Unggah progres, tandai termin cair, tulis hak jawab | Akun demo + kode petugas |
-| Admin | Menyembunyikan atau memulihkan laporan yang melanggar | Akun demo + kode petugas |
+| Perangkat desa | Unggah progres, tandai termin cair, tulis hak jawab | Tautan email akun perangkat desa (non-demo), atau akun demo + kode petugas |
+| Admin | Menyembunyikan atau memulihkan laporan yang melanggar | Tautan email akun admin (non-demo), atau akun demo + kode petugas |
 
 Nama dan email warga tidak pernah tampil ke publik. Yang tampil hanya label anonim (misalnya Warga #3F9A2) dan usia akun.
 
@@ -41,7 +41,8 @@ Nama dan email warga tidak pernah tampil ke publik. Yang tampil hanya label anon
 - Tailwind CSS 4
 - Supabase: Postgres dengan RLS, Storage untuk foto bukti, Auth untuk login email warga
 - zod untuk validasi di setiap route handler
-- GSAP dan Lenis untuk gerak, otomatis mati kalau pengguna memilih "kurangi gerakan"
+- GSAP untuk gerak, otomatis mati kalau pengguna memilih "kurangi gerakan"
+- MapLibre GL JS dengan peta dasar OpenStreetMap dan citra Esri untuk peta proyek interaktif
 - Bun untuk instalasi paket dan tes
 
 Fitur peramban yang dipakai: `getUserMedia` untuk kamera, Geolocation API dengan akurasi tinggi, dan canvas untuk kompresi, upaya buram wajah, sidik gambar dHash, serta cap waktu dan lokasi pada foto.
@@ -67,9 +68,13 @@ Di Supabase SQL Editor, jalankan berurutan:
 1. `supabase/migrations/0001_init_jejakdana.sql`
 2. `supabase/migrations/0002_summary_latest_claim.sql`
 3. `supabase/migrations/0003_verification_facts.sql`
-4. `supabase/seed.sql` (data demo Desa Contoh Makmur)
+4. `supabase/migrations/0004_private_storage_and_quorum.sql`
+5. `supabase/migrations/0005_mvp_integrity_and_limits.sql`
+6. `supabase/migrations/0006_grant_service_role.sql`
+7. `supabase/migrations/0007_hardening_and_staff.sql`
+8. `supabase/seed.sql` (data demo Desa Contoh Makmur)
 
-Migrasi pertama sudah membuat bucket Storage `evidence-photos` dengan akses baca publik.
+Migrasi mengatur bucket Storage `evidence-photos` menjadi privat. Semua foto bukti disajikan lewat route handler `/api/evidence` setelah pemeriksaan moderasi agar laporan yang disembunyikan tidak bisa dibuka publik.
 
 ### Variabel lingkungan
 
@@ -80,7 +85,10 @@ Migrasi pertama sudah membuat bucket Storage `evidence-photos` dengan akses baca
 | `SUPABASE_SERVICE_ROLE_KEY` | Service role key. Hanya dipakai di server, jangan pernah dibuka ke klien |
 | `SUPABASE_STORAGE_BUCKET` | `evidence-photos` |
 | `JEJAKDANA_SESSION_SECRET` | Minimal 32 karakter acak (`openssl rand -hex 32`). Wajib di produksi |
-| `JEJAKDANA_STAFF_CODE` | Kode yang dibagikan ke perangkat desa dan admin untuk masuk |
+| `JEJAKDANA_OFFICIAL_CODE` | Kode akses khusus untuk masuk sebagai perangkat desa |
+| `JEJAKDANA_ADMIN_CODE` | Kode akses khusus untuk masuk sebagai admin moderasi (harus berbeda dari kode perangkat) |
+| `JEJAKDANA_ALLOW_DEMO_LOGIN` | `true` hanya untuk demo lokal agar akun demo dan kode demo dapat dipakai (`false` atau kosong di produksi untuk memblokir seluruh login dan sesi demo) |
+| `JEJAKDANA_DEFAULT_VILLAGE_ID` | Opsional. ID desa bawaan untuk pendaftaran warga email baru saat ada lebih dari satu desa (jika kosong, desa non-demo tunggal dipilih otomatis atau dibiarkan `null` bila multi-desa) |
 | `ALLOW_DEMO_RESET` | `true` hanya untuk laptop sendiri. Mengizinkan admin mereset data demo |
 | `NEXT_PUBLIC_DEMO_TOOLS` | `true` hanya untuk merekam video demo. Memunculkan GPS dan foto simulasi |
 
@@ -92,6 +100,33 @@ Di dasbor Supabase, buka **Authentication > URL Configuration**:
 - **Redirect URLs**: `https://jejakdana.vercel.app/auth/callback**` dan `http://localhost:3000/auth/callback**`
 
 Pengirim email bawaan Supabase hanya bisa mengirim beberapa email per jam. Pasang SMTP sendiri (misalnya Resend atau Brevo) sebelum aplikasi dinilai.
+
+### Penyediaan akun perangkat desa dan admin non-demo
+
+Di lingkungan non-demo (`JEJAKDANA_ALLOW_DEMO_LOGIN=false`), seluruh login demo ditolak. Petugas desa dan admin masuk lewat tautan email individu menggunakan akun yang sudah ditetapkan di Supabase Auth dan tabel `profiles`:
+
+1. Buat pengguna pada **Authentication > Users** di Supabase (atau biarkan pengguna masuk sekali terlebih dahulu sehingga profil dasar terbentuk), lalu catat UUID pengguna (`auth.users.id`).
+2. Tetapkan peran dan desa pada tabel `profiles` lewat SQL Editor:
+
+```sql
+insert into profiles (id, village_id, role, display_name, role_label, email)
+values (
+  '<AUTH_USER_UUID>',
+  '<VILLAGE_ID>',
+  'perangkat_desa',
+  'Sekretaris Desa Sukamaju',
+  'Perangkat desa',
+  'sekdes@sukamaju.desa.id'
+)
+on conflict (id) do update set
+  village_id = excluded.village_id,
+  role = excluded.role,
+  display_name = excluded.display_name,
+  role_label = excluded.role_label,
+  email = excluded.email;
+```
+
+Untuk moderator lintas desa (`role = 'admin'`), isi `village_id` dengan `null` (akses moderasi lintas desa) atau isi `<VILLAGE_ID>` tertentu jika dibatasi ke satu desa. Pendaftaran mandiri tanpa baris `profiles` yang ditetapkan admin database selalu dibuat sebagai `warga`.
 
 ## Perintah
 
@@ -128,14 +163,14 @@ anti-slop/             Catatan audit desain dan kode
 - RLS aktif di semua tabel. Klien hanya membaca lewat view publik. Semua penulisan lewat route handler di server.
 - View `public_verifications` menutup id akun, sidik foto, dan koordinat bukti warga. Publik hanya melihat jarak dan status dalam radius.
 - Waktu foto dan tanggal termin cair memakai jam server, bukan jam perangkat.
-- Maksimal 5 laporan per jam per akun, satu suara per akun per klaim progres, dan ukuran foto dibatasi.
+- Maksimal 5 laporan per jam per akun (dijaga atomik di database), 15 unggahan per jam per perangkat, satu suara per akun per klaim progres, dan ukuran foto dibatasi.
 - Tidak ada KTP atau nomor identitas yang disimpan.
 
 ## Keterbatasan
 
-- GPS bisa dipalsukan dan warga bisa dibayar. JejakDana mempersulit kecurangan, tetapi tidak menghilangkannya.
+- Radius lokasi, kamera perangkat, dan kuorum warga adalah sinyal pendukung untuk mempersempit manipulasi, bukan jaminan mutlak keberadaan fisik atau kebenaran di lapangan. GPS bisa dipalsukan dan warga bisa dibayar.
 - Buram wajah otomatis tidak selalu berhasil, terutama untuk wajah kecil atau dari samping. Pengguna tetap diminta tidak memotret wajah orang.
-- Peta desa berupa gambar ilustrasi dengan titik proyek, bukan peta interaktif berbasis koordinat asli.
+- Peta proyek memakai koordinat desa serta ubin peta eksternal (OpenStreetMap dan Esri) yang bergantung pada akurasi GPS perangkat dan koneksi jaringan.
 
 ## Tim
 

@@ -1,113 +1,107 @@
 ---
-version: alpha
-name: Weiss & Lameraner Media Group (Reference for JejakDana)
-description: Editorial media house landing page built on Next.js, Tailwind CSS, and Lenis, captured as a verified reference for JejakDana's light-paper editorial cadence and hairline grid craft.
+version: "2.0"
+name: JejakDana Direction B Design System
+description: Civic transparency utility built on white canvas, sage highlights, cool mist surfaces, deep navy ink, field green accents, and interactive village mapping.
+dials:
+  energy: 3
+  rhythm: 3
+  motion: 2
 colors:
-  ink: "#000000"
-  paper: "#ffffff"
-  stone900: "#1c1917"
-  stone600: "#57534e"
-  stone500: "#78716c"
+  canvas: "#FFFFFF"
+  surface: "#F4F7F5"
+  sage: "#EBF3EA"
+  sageBorder: "#D1E2CF"
+  navy: "#0B1F3B"
+  navySoft: "#173052"
+  fieldGreen: "#4E9A47"
+  fieldGreenBright: "#53A647"
+  fieldGreenDark: "#256B28"
+  muted: "#556270"
+  subtle: "#707D8B"
+  line: "#E2E8E4"
 typography:
-  primary: "figtreeUpright, \"figtreeUpright Fallback\""
-  bodySize: "16px"
-  displaySizes: ["48px", "56px", "60px", "72px"]
-rounded:
-  sharp: "0px"
-  pill: "999px"
-spacing:
-  base: "8px"
-  sectionPaddingY: "144px"
-  containerMaxWidth: "1280px"
-components:
-  servicesSection: "#services.bg-white"
-  aboutSplit: "#about.relative"
+  sans: "Plus Jakarta Sans Variable"
+  displayKpi: "Bricolage Grotesque Variable"
+  minUiSize: "12px"
+radii:
+  control: "12px"
+  card: "24px"
+  modal: "28px"
+  pill: "9999px"
 ---
 
 ## Overview
 
-`weisslameraner.com/en` is an editorial Next.js + Tailwind CSS site using warm stone neutrals, sharp `0px` editorial media framing, `1px` solid horizontal and vertical hairline dividers, and deliberate light/dark section contrast [S1][S2][S3]. Alongside secondary Awwwards index references (`kopetzki.law` for institutional authority on Next.js + Tailwind + Lenis, `grids03.obys.agency` for archival ledger grid rhythm, and `humanastudio.com` for calm typography), this capture grounds JejakDana's frontend tokens and section pacing before coding begins [S1][S2][S3].
+JejakDana uses **Direction B**, a bright civic transparency design system calibrated at **ENERGY 3 / RHYTHM 3 / MOTION 2**.
 
-## Colors
+Why Direction B replaced the earlier `weisslameraner.com` archival direction:
 
-Observed color palette from computed styles across 800 scanned DOM nodes [S1]:
+- `weisslameraner.com` relies on sharp `0px` editorial media framing, sparse dark stone blocks, and long literary pacing suited to a media agency rather than daily citizen budget verification.
+- JejakDana serves residents, village officials, and auditors comparing APBDes allocations against physical progress in Desa Contoh Makmur. It pairs a high-legibility `#FFFFFF` canvas, `#EBF3EA` sage zones, and `#F4F7F5` cool mist surfaces anchored by deep Navy (`#0B1F3B`) and Field Green (`#256B28` / `#4E9A47`).
+- Rounded interactive affordances make filters, search chips, and modals approachable on both mobile and desktop viewports, while a real interactive OpenStreetMap + Esri World Imagery satellite map (`maplibre-gl`) anchors every village project to verifiable GPS coordinates.
 
-- **Primary Ink (`#000000`)** — observed (`count: 445`), used for display headings and high-contrast editorial typography.
-- **Paper Surface (`#ffffff`)** — observed (`count: 109`), primary light page background across hero and services bands [S2][S4].
-- **Deep Stone Surface (`#1c1917`)** — observed (`count: 7`), used for dark contrast bands (`#about.relative`, `#contact.relative`) that anchor editorial storytelling and KPI rows [S2][S5].
-- **Muted Stone Inks (`#57534e`, `#78716c`)** — observed (`count: 1` each in truncated sample), used for secondary descriptions and hairline labels.
-- **Dark-Band Translucent Text (`rgba(255, 255, 255, 0.72)`, `0.60`, `0.42`)** — observed (`count: 7` combined), creates calm text hierarchy on dark stone sections without introducing extra hues.
+## Visual Dials
 
-**Proposed mapping for JejakDana (marked proposed, not observed on reference):** warm archival paper `#F8F7F4` (`Beranda` / `Masuk`), quiet graphite `#FAFAFA` (App Shell), `#FFFFFF` cards, archival ink `#141923` for dark contrast bands, primary ink `#171717`, and disciplined civic cobalt `#1642B0` + semantic green/amber/red strictly for Dana Desa status and dual-track progress bars.
+- **ENERGY 3:** Balanced visual contrast with crisp white cards, sage accent bands, and high-contrast Navy typography without neon glare.
+- **RHYTHM 3:** Structured civic density for APBDes metrics, project registries, dual-track comparison bars, and field photo evidence grids.
+- **MOTION 2:** Data-first restraint where motion clarifies numbers and spatial feedback without theatrical page choreography.
+
+## Colors and Semantic Tokens
+
+Tokens defined in `src/app/globals.css`:
+
+- **Canvas (`--color-canvas: #FFFFFF`):** Primary page background and opaque card surface.
+- **Surface (`--color-surface: #F4F7F5`):** Cool mist secondary container background for summary panels, charts, and subtle surface stepping.
+- **Sage (`--color-sage: #EBF3EA`, `--color-sage-border: #D1E2CF`):** Light civic highlight bands, guidance callouts, and active verification containers.
+- **Navy (`--color-navy: #0B1F3B`, `--color-navy-soft: #173052`):** Primary ink for headings, body copy, dark action controls, and contrast pills.
+- **Field Green (`--color-field-green: #4E9A47`, `--color-field-green-bright: #53A647`, `--color-field-green-dark: #256B28`):** Primary civic action accent, focus ring (`2px solid #4e9a47`), and positive progress indicators.
+- **Neutral Text and Borders (`--color-muted: #556270`, `--color-subtle: #707D8B`, `--color-line: #E2E8E4`):** Secondary metadata, form labels, and `1px solid` card/divider borders.
+- **Status Tokens (strictly semantic for project verification and anomaly badges):**
+  - Red (`--color-status-red: #B82323`, `--color-status-red-bg: #FDE8E8`): `perlu_tindak_lanjut` / mismatch quorum or critical alerts.
+  - Amber (`--color-status-amber: #92540C`, `--color-status-amber-bg: #FDF3D7`): `perlu_perhatian` / gap or price warnings.
+  - Green (`--color-status-green: #256B28`, `--color-status-green-bg: #DCEFD8`): `terverifikasi_lokasi` / verified field state.
+  - Slate (`--color-status-slate: #475569`, `--color-status-slate-bg: #EAECEB`): `belum_terverifikasi` / neutral unverified or archived states.
 
 ## Typography
 
-Observed typography aggregate [S1]:
+JejakDana uses a strict **2-font system** with zero `font-mono` and zero italic accent spans:
 
-- **Primary Family:** `figtreeUpright, "figtreeUpright Fallback"` — observed (`count: 798`, weights `300–800`).
-- **Dominant Body Size:** `16px` (`count: 632`, `line-height: 24px`, `letter-spacing: normal`) — confirmed on `#services.bg-white` and `#about.relative` roots [S4][S5].
-- **Secondary / Meta Sizes:** `12px` (`count: 64`), `14px` (`count: 22`), `20px` (`count: 26`).
-- **Display Scale:** `36px` (`count: 9`), `48px` (`count: 11`), `56px` (`count: 3`), `60px` (`count: 8`), `72px` (`count: 7`) with tight negative tracking (`-0.9px` to `-1.8px`).
+1. **Primary UI and Body (`--font-sans`):** `"Plus Jakarta Sans Variable"` upright for all navigation, headings, form labels, descriptions, project codes, and metadata.
+2. **Display KPI Numerals (`--font-display` via `.font-kpi`):** `"Bricolage Grotesque Variable"` with `font-variant-numeric: tabular-nums` for APBDes totals, budget percentages, disbursement gaps, and summary KPI counters.
+3. **Minimum Text Size:** All readable UI text, badges, captions, and form hints stay at `12px` (`text-xs`) or larger; never shrink labels below `12px`.
 
-**Proposed mapping for JejakDana:** keep our unified Figma 2-font system (`Plus Jakarta Sans` at weights `400`/`500`/`600` + `JetBrains Mono` for project codes, rupiah figures, coordinates, and timestamps), adopting the same tight display tracking (`-1.6px` at `54px` Hero, `-0.75px` at `30px` Page H1) and generous `1.5` body line height.
+## Shape Hierarchy (`radius-hierarchy`)
 
-## Layout
+Three distinct radius tiers communicate control affordance at a glance:
 
-Observed document structure (`totalHeight: 8878px`, `scrollMode: document`, `maxWidth: 1280px`) [S2][S4]:
+- **`rounded-xl` (`12px`):** Text inputs, `select` controls, `PillSelect` triggers, filter/search chips, and secondary inline buttons.
+- **`rounded-[24px]` / `rounded-[28px]`:** Project cards, APBDes panels, form sections, and `<dialog>` modals (`24px` standard cards, `28px` featured or modal surfaces).
+- **`rounded-full`:** Reserved strictly for primary CTAs, status badges, and circular dock/map controls (such as zoom, basemap toggle, or floating action buttons).
 
-- **Band Rhythm (8 bands):** alternates clean white bands (`rgb(255, 255, 255)`) with full-bleed dark stone bands (`#about.relative` at `y=2912px`, `h=576px`; `#contact.relative` at `y=7624px`, `h=1254px`) [S2][S3].
-- **Container Anatomy:** `.container.mx-auto.px-6` caps content at `1280px` width (`padding: 0 24px`) inside `1440px` desktop viewport [S4].
-- **Spacing Scale:** observed 8px-dominant scale (`8, 12, 16, 20, 24, 32, 48, 64, 80, 96px`) with generous `144px` vertical section padding (`py-24 lg:py-36`) on editorial sections [S1][S4].
-- **Grid Patterns:** `grid lg:grid-cols-2` (`720px / 720px` full-bleed split) on `#about.relative` [S5], and 3-column hairline-divided feature & stat rows observed in full-page screenshot [S3].
+## Liquid-Glass Dosage Rule
 
-## Elevation & Depth
+Frosted translucency (`backdrop-filter: blur(...)`) is restricted strictly to **floating surfaces layered over dynamic photo or map content**:
 
-- **Shadows:** effectively absent — observed `rgba(0, 0, 0, 0)` across scanned nodes (`count: 1`) [S1]. Depth is established strictly through **light/dark surface stepping** (`#ffffff` vs `#1c1917`) and **`1px solid` hairlines** (`count: 7`) [S1][S3].
-- **Overlays:** cookie consent modal was present during live capture [S3] and excluded from design tokens.
+- Sticky top navigation bar (`.jejak-glass-bar`)
+- Mobile floating bottom dock (`.jejak-glass-dock`)
+- Map basemap/zoom controls and floating map popovers/lightboxes (`.jejak-glass-panel`, `.jejak-glass-dark`)
 
-## Shapes
+Standard cards resting on the `#FFFFFF` canvas or `#F4F7F5` surface must stay crisp opaque solid `#FFFFFF` with `1px solid #E2E8E4` (`border-line`). Never apply frosted blur to static content cards.
 
-- **Editorial Corners:** `0px` sharp corners observed on `#services.bg-white` and `#about.relative` roots and photography panels [S4][S5].
-- **Interactive Controls:** crisp rectangular hairline buttons (`1px solid`, trailing arrow `→`) and circular directional button (`borderRadius: 999px`, `count: 1`) observed in screenshot and token scan [S1][S3].
-- **Proposed adaptation for JejakDana:** keep soft `8–12px` card/control radii from JejakDana's Figma App Shell (friendly civic utility) while adopting hairline borders (`rgba(23,23,23,0.08)`) and eliminating decorative shadows and pill clutter.
+## Data-First Motion Policy
 
-## Components
+Motion is scoped exclusively to **data comprehension primitives**:
 
-### 1. Services & Editorial Guide Section (`#services.bg-white`)
-- **Observed selector / root:** `section#services.bg-white` (`y=3488px`, `1440 × 826px`, inner container `1280 × 538px`, `padding: 144px 0`, `background: #ffffff`) [S4].
-- **Typography tuple:** `figtreeUpright`, `16px`, weight `400`, `line-height: 24px`, `letter-spacing: normal` on root [S4].
-- **Visual anatomy:** 3-column editorial breakdown separated cleanly by a horizontal `1px` hairline rule above a split action prompt with a circular dark arrow button [S3].
+- **Animate:** `Meteran` dual-track disbursement vs. physical progress comparison bars and the APBDes vertical bar chart.
+- **Do not animate:** Avoid repeated entrance fade-ins or stagger reveals on `<h1>`, section headings, or project card grids. Content renders immediately on navigation.
+- **Popover / Reduced Motion:** Lightweight popovers (`jejakPopoverIn`, `170ms`) and all chart/bar animations must respect `prefers-reduced-motion: reduce` with instant final state parity.
 
-### 2. Full-Bleed Dark Split Section (`#about.relative`)
-- **Observed selector / root:** `section#about.relative` (`y=2909px`, `1440 × 579px`, `bg-stone-950`, `text-white`, `overflow: hidden`) [S5].
-- **Layout:** `grid lg:grid-cols-2` (`720px | 720px`) pairing concise editorial copy + hairline CTA button on dark stone with edge-to-edge editorial photography on the right [S3][S5].
-- **Relevance to JejakDana:** directly informs JejakDana's `Masuk Warga` split trust card and `Beranda` dark archival CTA band.
+## Do's and Don'ts Checklist
 
-## Do's and Don'ts
-
-- **Do (observed):** Alternate light surfaces with restrained dark ink bands to anchor high-trust stats and CTAs without neon colors [S2][S3].
-- **Do (observed):** Use `1px solid` hairline dividers and generous vertical rhythm (`64–144px` on landing bands) instead of stacking heavy drop shadows [S1][S4].
-- **Do (proposed for JejakDana):** Pair `Plus Jakarta Sans` (`400/500/600`) with `JetBrains Mono` for all financial figures, coordinates, and project codes (`JD-3201-014`, `JD-3201-027`).
-- **Don't (observed / unslop):** Never apply heavy `transition: all` (observed on raw Tailwind utility resets in [S4]/[S5]); specify explicit GPU-only properties (`transform`, `opacity`, `clip-path`, `color`, `background-color`, `border-color`).
-- **Don't (proposed for JejakDana):** Never copy the cookie banner or lifestyle imagery; keep JejakDana strictly grounded in village infrastructure photography and neutral civic reporting.
-
-## Sources
-
-- [S1] `export_design_tokens` — `https://www.weisslameraner.com/en` — `1795949193880` — `tokens.json`
-- [S2] `analyze_page_structure` — `https://www.weisslameraner.com/en` — `1795949201809` — `structure.json`
-- [S3] `capture_live_site` — `weisslameraner-desktop.png` (copied from `C:\Users\Admin\.awwwards-mcp\images\capture-64c5c579c161-desktop.png`)
-- [S4] `capture_component` — `#services.bg-white` — `component-services.json`
-- [S5] `capture_component` — `#about.relative` — `component-about.json`
-
-## Coverage and limitations
-
-- Desktop viewport (`1440×900`) only; mobile viewport was not captured in this pass.
-- `export_design_tokens` reached the `maxNodes: 800` cap (`nodesTruncated: true`), so secondary colors below fold may be under-counted [S1].
-- A cookie consent modal overlaid the hero media during `capture_live_site` and `record_site_motion` [S3].
-- Hover states on `weisslameraner.com/en` returned `0` static CSS `:hover` rules (`analyze_hover_census`), whereas secondary reference `kopetzki.law` exposed `180` hover rules.
-
-## Unresolved details
-
-- Original CSS custom property names from `weisslameraner.com/en` source repository are not recoverable from compiled Tailwind output.
-- Dark-mode / `prefers-color-scheme: dark` tokens were not observed.
-- Focus-visible ring styling was not directly observed and must be authored explicitly (`2px solid #1642B0`, `offset 2px`) in JejakDana's codebase for keyboard accessibility.
+- **Do:** Include explicit `illustration` / descriptive `alt` context and clear visual tags on every `/images/` asset (differentiating archival/illustrative sample photos from real field evidence).
+- **Do:** Provide visible `<label>` elements on every form input, filter, and `PillSelect` control.
+- **Do:** Use native `<dialog>` elements for modals and lightboxes with proper Escape handling, backdrop dismissal, and focus restoration.
+- **Do:** Keep all interactive controls at `>= 44px` touch target height on mobile breakpoints and maintain visible `:focus-visible` outlines (`2px solid #4e9a47`).
+- **Don't:** Add decorative `ArrowUpRight` arrows or faux-link icons onto internal filters, cards, or non-external controls.
+- **Don't:** Introduce `font-mono`, italic spans inside display headlines, or em dashes in UI copy or documentation.
+- **Don't:** Blur static content cards on white canvas or use non-semantic neon colors outside the status token set.
