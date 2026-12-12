@@ -1,39 +1,50 @@
 "use client";
 
+import {
+  applyFullBodyBlackout,
+  PRIVACY_BLACKOUT_HEX,
+} from "./person-privacy";
+import type { ManualBlackoutStroke } from "./privacy-mask-math";
+
+export type { ManualBlackoutPoint, ManualBlackoutStroke } from "./privacy-mask-math";
+
+export type PrivacyMaskMethod =
+  | "ai_full_body"
+  | "native_detector"
+  | "manual_only"
+  | "unavailable"
+  | "off";
+
 export interface FaceBlurResult {
   readonly facesBlurred: number;
-  readonly method: "native_detector" | "privacy_filter" | "off";
+  readonly peopleRegions: number;
+  readonly facesDetected: number;
+  readonly coveragePct: number;
+  readonly manualStrokes: number;
+  readonly method: PrivacyMaskMethod;
 }
 
 export interface CapturedFieldPhoto {
   readonly dataUrl: string;
+  readonly baseDataUrl: string;
+  readonly watermarkText: string;
   readonly photoHash: string;
+  readonly originalHash: string;
   readonly width: number;
   readonly height: number;
   readonly sizeKb: number;
   readonly faceBlur: FaceBlurResult;
+  readonly manualStrokes?: readonly ManualBlackoutStroke[];
 }
 
-interface NativeDetectedFace {
-  readonly boundingBox: {
-    readonly x: number;
-    readonly y: number;
-    readonly width: number;
-    readonly height: number;
-  };
-}
-
-interface NativeFaceDetector {
-  detect(source: CanvasImageSource): Promise<readonly NativeDetectedFace[]>;
-}
-
-declare global {
-  interface Window {
-    readonly FaceDetector?: new (opts?: {
-      readonly fastMode?: boolean;
-      readonly maxDetectedFaces?: number;
-    }) => NativeFaceDetector;
-  }
+export interface AttachedResponsePhoto {
+  readonly dataUrl: string;
+  readonly baseDataUrl: string;
+  readonly width: number;
+  readonly height: number;
+  readonly sizeKb: number;
+  readonly faceBlur: FaceBlurResult;
+  readonly manualStrokes?: readonly ManualBlackoutStroke[];
 }
 
 export function computeCanvasDHash(sourceCanvas: HTMLCanvasElement): string {
@@ -69,134 +80,31 @@ export function computeCanvasDHash(sourceCanvas: HTMLCanvasElement): string {
   return hex;
 }
 
-function blurRegion(
-  ctx: CanvasRenderingContext2D,
-  source: HTMLCanvasElement,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-): void {
-  const padX = Math.round(w * 0.12);
-  const padY = Math.round(h * 0.15);
-  const rx = Math.max(0, Math.round(x - padX));
-  const ry = Math.max(0, Math.round(y - padY));
-  const rw = Math.min(source.width - rx, Math.round(w + padX * 2));
-  const rh = Math.min(source.height - ry, Math.round(h + padY * 2));
-  if (rw <= 2 || rh <= 2) {
-    return;
-  }
-
-  ctx.save();
-  ctx.beginPath();
-  ctx.roundRect(rx, ry, rw, rh, Math.min(rw, rh) * 0.25);
-  ctx.clip();
-  ctx.filter = "blur(14px)";
-  ctx.drawImage(source, rx, ry, rw, rh, rx, ry, rw, rh);
-  ctx.filter = "none";
-  ctx.fillStyle = "rgba(11, 31, 59, 0.14)";
-  ctx.fillRect(rx, ry, rw, rh);
-  ctx.restore();
-}
-
-function detectSkinClusters(
-  canvas: HTMLCanvasElement,
-): readonly { readonly x: number; readonly y: number; readonly w: number; readonly h: number }[] {
-  const probeW = 80;
-  const probeH = Math.max(45, Math.round((canvas.height / canvas.width) * 80));
-  const probe = document.createElement("canvas");
-  probe.width = probeW;
-  probe.height = probeH;
-  const pCtx = probe.getContext("2d");
-  if (!pCtx) {
-    return [];
-  }
-  pCtx.drawImage(canvas, 0, 0, probeW, probeH);
-  const { data } = pCtx.getImageData(0, 0, probeW, probeH);
-
-  const scaleX = canvas.width / probeW;
-  const scaleY = canvas.height / probeH;
-  const boxes: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }[] = [];
-
-  const cellW = 10;
-  const cellH = 10;
-  for (let cy = 0; cy < Math.floor(probeH * 0.65); cy += cellH) {
-    for (let cx = 0; cx < probeW - cellW; cx += cellW) {
-      let skinPixels = 0;
-      let total = 0;
-      for (let y = cy; y < Math.min(cy + cellH, probeH); y += 1) {
-        for (let x = cx; x < Math.min(cx + cellW, probeW); x += 1) {
-          const i = (y * probeW + x) * 4;
-          const r = data[i] ?? 0;
-          const g = data[i + 1] ?? 0;
-          const b = data[i + 2] ?? 0;
-          const max = Math.max(r, g, b);
-          const min = Math.min(r, g, b);
-          const isSkin =
-            r > 95 &&
-            g > 45 &&
-            b > 25 &&
-            max - min > 15 &&
-            r > g &&
-            r > b &&
-            Math.abs(r - g) > 12;
-          if (isSkin) {
-            skinPixels += 1;
-          }
-          total += 1;
-        }
-      }
-      if (total > 0 && skinPixels / total > 0.58) {
-        boxes.push({
-          x: cx * scaleX,
-          y: cy * scaleY,
-          w: cellW * scaleX * 1.4,
-          h: cellH * scaleY * 1.5,
-        });
-      }
-    }
-  }
-  return boxes.slice(0, 4);
-}
-
 export async function applyClientFacePrivacyBlur(
   canvas: HTMLCanvasElement,
   enabled: boolean,
 ): Promise<FaceBlurResult> {
   if (!enabled) {
-    return { facesBlurred: 0, method: "off" };
-  }
-  const ctx = canvas.getContext("2d");
-  if (!ctx) {
-    return { facesBlurred: 0, method: "off" };
-  }
-
-  const snapshot = document.createElement("canvas");
-  snapshot.width = canvas.width;
-  snapshot.height = canvas.height;
-  snapshot.getContext("2d")?.drawImage(canvas, 0, 0);
-
-  if (typeof window !== "undefined" && typeof window.FaceDetector === "function") {
-    try {
-      const detector = new window.FaceDetector({
-        fastMode: true,
-        maxDetectedFaces: 8,
-      });
-      const faces = await detector.detect(snapshot);
-      for (const face of faces) {
-        const b = face.boundingBox;
-        blurRegion(ctx, snapshot, b.x, b.y, b.width, b.height);
-      }
-      return { facesBlurred: faces.length, method: "native_detector" };
-    } catch {
-    }
+    return {
+      facesBlurred: 0,
+      peopleRegions: 0,
+      facesDetected: 0,
+      coveragePct: 0,
+      manualStrokes: 0,
+      method: "off",
+    };
   }
 
-  const regions = detectSkinClusters(snapshot);
-  for (const box of regions) {
-    blurRegion(ctx, snapshot, box.x, box.y, box.w, box.h);
-  }
-  return { facesBlurred: regions.length, method: "privacy_filter" };
+  const outcome = await applyFullBodyBlackout(canvas);
+  const totalRegions = Math.max(outcome.peopleRegions, outcome.facesDetected);
+  return {
+    facesBlurred: totalRegions,
+    peopleRegions: outcome.peopleRegions,
+    facesDetected: outcome.facesDetected,
+    coveragePct: outcome.coveragePct,
+    manualStrokes: 0,
+    method: outcome.method,
+  };
 }
 
 export function formatFieldWatermarkText(params: {
@@ -212,6 +120,148 @@ export function formatFieldWatermarkText(params: {
     return `JejakDana | ${params.projectCode} | ${latStr}, ${lngStr} (${params.distanceLabel}) | ${ts}`;
   }
   return `JejakDana | ${params.projectCode} | ${params.distanceLabel} | ${ts}`;
+}
+
+export function drawFieldWatermark(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  stampText: string,
+): void {
+  const stampHeight = Math.max(38, Math.round(height * 0.08));
+  ctx.fillStyle = "rgba(11, 31, 59, 0.78)";
+  ctx.fillRect(0, height - stampHeight, width, stampHeight);
+  ctx.fillStyle = "#F9F9F5";
+
+  const padX = 16;
+  const maxTextWidth = Math.max(100, width - padX * 2);
+  let fontSize = Math.max(13, Math.round(stampHeight * 0.38));
+  ctx.font = `600 ${fontSize}px "Plus Jakarta Sans", sans-serif`;
+  while (fontSize > 11 && ctx.measureText(stampText).width > maxTextWidth) {
+    fontSize -= 1;
+    ctx.font = `600 ${fontSize}px "Plus Jakarta Sans", sans-serif`;
+  }
+  ctx.textBaseline = "middle";
+  ctx.fillText(
+    stampText,
+    padX,
+    height - Math.round(stampHeight / 2),
+    maxTextWidth,
+  );
+}
+
+function encodeCompressedJpeg(
+  canvas: HTMLCanvasElement,
+  maxBytes = 480_000,
+  minQuality = 0.45,
+): { readonly dataUrl: string; readonly sizeKb: number } {
+  let quality = 0.84;
+  let dataUrl = canvas.toDataURL("image/jpeg", quality);
+  while (dataUrl.length * 0.75 > maxBytes && quality > minQuality) {
+    quality = Math.max(minQuality, quality - 0.1);
+    dataUrl = canvas.toDataURL("image/jpeg", quality);
+    if (quality === minQuality) {
+      break;
+    }
+  }
+  return {
+    dataUrl,
+    sizeKb: Math.round((dataUrl.length * 0.75) / 1024),
+  };
+}
+
+function paintManualStrokesOnCanvas(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  strokes: readonly ManualBlackoutStroke[],
+): void {
+  if (strokes.length === 0) {
+    return;
+  }
+
+  const baseSide = Math.max(width, height);
+  ctx.save();
+  ctx.fillStyle = PRIVACY_BLACKOUT_HEX;
+  ctx.strokeStyle = PRIVACY_BLACKOUT_HEX;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  for (const stroke of strokes) {
+    if (stroke.points.length === 0) {
+      continue;
+    }
+    const radiusPx = Math.max(8, stroke.radiusRatio * baseSide);
+    if (stroke.points.length === 1) {
+      const pt = stroke.points[0]!;
+      ctx.beginPath();
+      ctx.arc(pt.x * width, pt.y * height, radiusPx, 0, Math.PI * 2);
+      ctx.fill();
+      continue;
+    }
+
+    ctx.lineWidth = radiusPx * 2;
+    ctx.beginPath();
+    const first = stroke.points[0]!;
+    ctx.moveTo(first.x * width, first.y * height);
+    for (let i = 1; i < stroke.points.length; i += 1) {
+      const pt = stroke.points[i]!;
+      ctx.lineTo(pt.x * width, pt.y * height);
+    }
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function computeCanvasDarkBlackoutPct(canvas: HTMLCanvasElement): number {
+  const sample = document.createElement("canvas");
+  sample.width = 96;
+  sample.height = Math.max(54, Math.round((canvas.height / canvas.width) * 96));
+  const sCtx = sample.getContext("2d");
+  if (!sCtx) {
+    return 0;
+  }
+  sCtx.drawImage(canvas, 0, 0, sample.width, sample.height);
+  const { data } = sCtx.getImageData(0, 0, sample.width, sample.height);
+  let darkPixels = 0;
+  const total = sample.width * sample.height;
+  for (let i = 0; i < data.length; i += 4) {
+    if ((data[i] ?? 255) <= 18 && (data[i + 1] ?? 255) <= 20 && (data[i + 2] ?? 255) <= 26) {
+      darkPixels += 1;
+    }
+  }
+  return Math.round((darkPixels / Math.max(1, total)) * 1000) / 10;
+}
+
+function loadImageFromUrl(src: string): Promise<HTMLImageElement> {
+  return new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () =>
+      reject(new Error("Gagal memuat gambar untuk pemrosesan sensor privasi."));
+    img.src = src;
+  });
+}
+
+function loadImageFromFile(file: File): Promise<HTMLImageElement> {
+  const objectUrl = URL.createObjectURL(file);
+  return new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(img);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(
+        new Error(
+          "Berkas gambar tidak dapat dibaca. Pilih foto JPG, PNG, atau WebP yang valid.",
+        ),
+      );
+    };
+    img.src = objectUrl;
+  });
 }
 
 export async function processFieldPhotoFromSource(params: {
@@ -262,80 +312,101 @@ export async function processFieldPhotoFromSource(params: {
 
   ctx.drawImage(params.source, cropX, cropY, cropW, cropH, 0, 0, width, height);
 
-  // dHash dihitung sebelum cap waktu ditambahkan agar perbandingan dengan arsip tetap andal.
-  const photoHash = params.overrideHash ?? computeCanvasDHash(canvas);
+  const originalHash = params.overrideHash ?? computeCanvasDHash(canvas);
 
   const faceBlur = await applyClientFacePrivacyBlur(
     canvas,
     params.faceBlurEnabled,
   );
 
-  const stampHeight = Math.max(38, Math.round(height * 0.08));
-  ctx.fillStyle = "rgba(11, 31, 59, 0.78)";
-  ctx.fillRect(0, height - stampHeight, width, stampHeight);
-  ctx.fillStyle = "#F9F9F5";
+  // Simpan kanvas bersih (sudah disensor otomatis, sebelum cap waktu) agar kuas manual tidak menimpa watermark.
+  const baseDataUrl = canvas.toDataURL("image/jpeg", 0.92);
+  const photoHash = params.overrideHash ?? computeCanvasDHash(canvas);
 
   const stampText = formatFieldWatermarkText({
     projectCode: params.projectCode,
     distanceLabel: params.distanceLabel,
     coordinates: params.coordinates,
   });
-  const padX = 16;
-  const maxTextWidth = Math.max(100, width - padX * 2);
-  let fontSize = Math.max(13, Math.round(stampHeight * 0.38));
-  ctx.font = `600 ${fontSize}px "Plus Jakarta Sans", sans-serif`;
-  while (fontSize > 11 && ctx.measureText(stampText).width > maxTextWidth) {
-    fontSize -= 1;
-    ctx.font = `600 ${fontSize}px "Plus Jakarta Sans", sans-serif`;
-  }
-  ctx.textBaseline = "middle";
-  ctx.fillText(stampText, padX, height - Math.round(stampHeight / 2), maxTextWidth);
+  drawFieldWatermark(ctx, width, height, stampText);
 
-  let quality = 0.84;
-  let dataUrl = canvas.toDataURL("image/jpeg", quality);
-  while (dataUrl.length * 0.75 > 480_000 && quality > 0.45) {
-    quality -= 0.1;
-    dataUrl = canvas.toDataURL("image/jpeg", quality);
-  }
+  const encoded = encodeCompressedJpeg(canvas, 480_000, 0.45);
 
   return {
-    dataUrl,
+    dataUrl: encoded.dataUrl,
+    baseDataUrl,
+    watermarkText: stampText,
     photoHash,
+    originalHash,
     width,
     height,
-    sizeKb: Math.round((dataUrl.length * 0.75) / 1024),
+    sizeKb: encoded.sizeKb,
     faceBlur,
+    manualStrokes: [],
   };
 }
 
-function loadImageFromFile(file: File): Promise<HTMLImageElement> {
-  const objectUrl = URL.createObjectURL(file);
-  return new Promise<HTMLImageElement>((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(objectUrl);
-      resolve(img);
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      reject(
-        new Error(
-          "Berkas gambar tidak dapat dibaca. Pilih foto JPG, PNG, atau WebP yang valid.",
-        ),
-      );
-    };
-    img.src = objectUrl;
-  });
+export async function applyManualBlackoutToPhoto(
+  photo: CapturedFieldPhoto,
+  strokes: readonly ManualBlackoutStroke[],
+): Promise<CapturedFieldPhoto> {
+  const baseImg = await loadImageFromUrl(photo.baseDataUrl);
+  const canvas = document.createElement("canvas");
+  canvas.width = photo.width;
+  canvas.height = photo.height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    throw new Error("Kanvas sensor manual tidak tersedia di perangkat ini.");
+  }
+
+  ctx.drawImage(baseImg, 0, 0, photo.width, photo.height);
+  paintManualStrokesOnCanvas(ctx, photo.width, photo.height, strokes);
+
+  const photoHash =
+    strokes.length === 0
+      ? photo.originalHash === photo.photoHash
+        ? photo.photoHash
+        : computeCanvasDHash(canvas)
+      : computeCanvasDHash(canvas);
+  const coveragePct =
+    strokes.length === 0
+      ? photo.faceBlur.coveragePct
+      : computeCanvasDarkBlackoutPct(canvas);
+
+  drawFieldWatermark(ctx, photo.width, photo.height, photo.watermarkText);
+  const encoded = encodeCompressedJpeg(canvas, 480_000, 0.45);
+
+  const autoRegions = Math.max(
+    photo.faceBlur.peopleRegions,
+    photo.faceBlur.facesDetected,
+  );
+  const nextMethod: PrivacyMaskMethod =
+    photo.faceBlur.method === "off" && strokes.length > 0
+      ? "manual_only"
+      : photo.faceBlur.method === "manual_only" && strokes.length === 0
+        ? "off"
+        : photo.faceBlur.method;
+
+  return {
+    ...photo,
+    dataUrl: encoded.dataUrl,
+    photoHash,
+    sizeKb: encoded.sizeKb,
+    manualStrokes: strokes,
+    faceBlur: {
+      ...photo.faceBlur,
+      method: nextMethod,
+      manualStrokes: strokes.length,
+      facesBlurred: autoRegions + strokes.length,
+      coveragePct,
+    },
+  };
 }
 
 export async function compressOfficialResponsePhoto(
   source: HTMLVideoElement | HTMLImageElement | File,
-): Promise<{
-  readonly dataUrl: string;
-  readonly width: number;
-  readonly height: number;
-  readonly sizeKb: number;
-}> {
+  options?: { readonly privacyMaskEnabled?: boolean },
+): Promise<AttachedResponsePhoto> {
   const resolvedSource =
     source instanceof File ? await loadImageFromFile(source) : source;
 
@@ -363,20 +434,65 @@ export async function compressOfficialResponsePhoto(
 
   ctx.drawImage(resolvedSource, 0, 0, width, height);
 
-  let quality = 0.84;
-  let dataUrl = canvas.toDataURL("image/jpeg", quality);
-  while (dataUrl.length * 0.75 > 480_000 && quality > 0.25) {
-    quality = Math.max(0.25, quality - 0.1);
-    dataUrl = canvas.toDataURL("image/jpeg", quality);
-    if (quality === 0.25) {
-      break;
-    }
-  }
+  const privacyEnabled = options?.privacyMaskEnabled ?? true;
+  const faceBlur = await applyClientFacePrivacyBlur(canvas, privacyEnabled);
+  const baseDataUrl = canvas.toDataURL("image/jpeg", 0.92);
+  const encoded = encodeCompressedJpeg(canvas, 480_000, 0.25);
 
   return {
-    dataUrl,
+    dataUrl: encoded.dataUrl,
+    baseDataUrl,
     width,
     height,
-    sizeKb: Math.round((dataUrl.length * 0.75) / 1024),
+    sizeKb: encoded.sizeKb,
+    faceBlur,
+    manualStrokes: [],
+  };
+}
+
+export async function applyManualBlackoutToResponsePhoto(
+  photo: AttachedResponsePhoto,
+  strokes: readonly ManualBlackoutStroke[],
+): Promise<AttachedResponsePhoto> {
+  const baseImg = await loadImageFromUrl(photo.baseDataUrl);
+  const canvas = document.createElement("canvas");
+  canvas.width = photo.width;
+  canvas.height = photo.height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    throw new Error("Kanvas sensor manual tidak tersedia di perangkat ini.");
+  }
+
+  ctx.drawImage(baseImg, 0, 0, photo.width, photo.height);
+  paintManualStrokesOnCanvas(ctx, photo.width, photo.height, strokes);
+
+  const coveragePct =
+    strokes.length === 0
+      ? photo.faceBlur.coveragePct
+      : computeCanvasDarkBlackoutPct(canvas);
+  const encoded = encodeCompressedJpeg(canvas, 480_000, 0.25);
+  const autoRegions = Math.max(
+    photo.faceBlur.peopleRegions,
+    photo.faceBlur.facesDetected,
+  );
+  const nextMethod: PrivacyMaskMethod =
+    photo.faceBlur.method === "off" && strokes.length > 0
+      ? "manual_only"
+      : photo.faceBlur.method === "manual_only" && strokes.length === 0
+        ? "off"
+        : photo.faceBlur.method;
+
+  return {
+    ...photo,
+    dataUrl: encoded.dataUrl,
+    sizeKb: encoded.sizeKb,
+    manualStrokes: strokes,
+    faceBlur: {
+      ...photo.faceBlur,
+      method: nextMethod,
+      manualStrokes: strokes.length,
+      facesBlurred: autoRegions + strokes.length,
+      coveragePct,
+    },
   };
 }

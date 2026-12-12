@@ -45,7 +45,7 @@ Nama dan email warga tidak pernah tampil ke publik. Yang tampil hanya label anon
 - MapLibre GL JS dengan peta dasar OpenStreetMap dan citra Esri untuk peta proyek interaktif
 - Bun untuk instalasi paket dan tes
 
-Fitur peramban yang dipakai: `getUserMedia` untuk kamera, Geolocation API dengan akurasi tinggi, dan canvas untuk kompresi, upaya buram wajah, sidik gambar dHash, serta cap waktu dan lokasi pada foto.
+Fitur peramban yang dipakai: `getUserMedia` untuk kamera, Geolocation API dengan akurasi tinggi, dan canvas untuk kompresi, sensor blok hitam penuh berbasis perangkat (`@mediapipe/tasks-vision`) plus kuas sensor manual, sidik gambar dHash, serta cap waktu dan lokasi pada foto.
 
 ## Menjalankan di komputer sendiri
 
@@ -169,7 +169,7 @@ anti-slop/             Catatan audit desain dan kode
 ## Keterbatasan
 
 - Radius lokasi, kamera perangkat, dan kuorum warga adalah sinyal pendukung untuk mempersempit manipulasi, bukan jaminan mutlak keberadaan fisik atau kebenaran di lapangan. GPS bisa dipalsukan dan warga bisa dibayar.
-- Buram wajah otomatis tidak selalu berhasil, terutama untuk wajah kecil atau dari samping. Pengguna tetap diminta tidak memotret wajah orang.
+- Sensor tubuh dan wajah otomatis berupaya menutup orang pada foto dengan blok hitam pekat, namun pantulan cermin/kaca atau sudut tertentu bisa terlewat sehingga tersedia kuas sensor manual sebelum foto dikirim. Pengguna tetap diminta tidak memotret wajah orang.
 - Peta proyek memakai koordinat desa serta ubin peta eksternal (OpenStreetMap dan Esri) yang bergantung pada akurasi GPS perangkat dan koneksi jaringan.
 
 ## Tim

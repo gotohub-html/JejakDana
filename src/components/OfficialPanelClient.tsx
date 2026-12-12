@@ -19,7 +19,12 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { detectDuplicatePhoto } from "@/lib/anomaly";
-import { processFieldPhotoFromSource, type CapturedFieldPhoto } from "@/lib/camera";
+import {
+  applyManualBlackoutToPhoto,
+  processFieldPhotoFromSource,
+  type CapturedFieldPhoto,
+} from "@/lib/camera";
+import { warmupPersonPrivacyEngine } from "@/lib/person-privacy";
 import { DEMO_TOOLS_ENABLED } from "@/lib/demo-tools";
 import { readDeviceLocation } from "@/lib/device-location";
 import { isWithinGeofence, offsetCoordinatesMeters } from "@/lib/geo";
@@ -32,6 +37,7 @@ import {
   type DemoUser,
   type ProgressUpdate,
 } from "@/lib/types";
+import { PhotoPrivacyEditor } from "./PhotoPrivacyEditor";
 import { ProjectLocationMap } from "./ProjectLocationMap";
 import { StatusBadge } from "./StatusBadge";
 import { HakJawabTab } from "./kelola/HakJawabTab";
@@ -345,6 +351,7 @@ export function OfficialPanelClient({
     if (!isOfficialRole) {
       return;
     }
+    warmupPersonPrivacyEngine();
     if (!DEMO_TOOLS_ENABLED) {
       try {
         setDeviceGeo(await readDeviceLocation());
@@ -495,7 +502,9 @@ export function OfficialPanelClient({
             lat: coords.lat,
             lng: coords.lng,
             gpsAccuracyM: coords.accuracyM,
-            faceBlurApplied: capturedPhoto.faceBlur.method !== "off",
+            faceBlurApplied:
+              capturedPhoto.faceBlur.method !== "off" ||
+              capturedPhoto.faceBlur.manualStrokes > 0,
             decreaseReason: isProgressDecreased
               ? decreaseReason.trim()
               : undefined,
@@ -960,9 +969,9 @@ export function OfficialPanelClient({
                       Ambil / pilih foto progres lapangan
                     </h3>
                     <p className="mt-1 text-xs leading-relaxed text-muted">
-                      Foto diproses di browser: mencoba memburamkan wajah
-                      (tidak selalu berhasil) dan menghitung sidik gambar dHash
-                      64-bit sebelum diunggah.
+                      Foto diproses di perangkat: menutup seluruh tubuh dan wajah
+                      orang dengan blok hitam penuh, serta menghitung sidik gambar
+                      dHash 64-bit sebelum diunggah.
                     </p>
                   </div>
                   <span
@@ -978,7 +987,7 @@ export function OfficialPanelClient({
 
                 <label className="mt-4 flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5] px-4 py-2.5">
                   <span className="text-xs font-semibold text-navy">
-                    Coba buramkan wajah (tidak selalu berhasil)
+                    Sensor tubuh &amp; wajah otomatis (blok hitam penuh)
                   </span>
                   <input
                     type="checkbox"
@@ -1175,13 +1184,16 @@ export function OfficialPanelClient({
                     Pratinjau foto, persentase progres, dan catatan lapangan
                   </h3>
 
-                  <div className="mt-4 overflow-hidden rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5]">
-                    <img
-                      src={capturedPhoto.dataUrl}
+                  <div className="mt-4 space-y-3">
+                    <PhotoPrivacyEditor
+                      photo={capturedPhoto}
+                      label={`Pratinjau progres ${selectedProject.code}`}
                       alt={`Pratinjau progres ${selectedProject.code}`}
-                      className="max-h-72 w-full object-cover"
+                      applyStrokes={applyManualBlackoutToPhoto}
+                      onChange={setCapturedPhoto}
+                      compact
                     />
-                    <div className="grid gap-3 border-t border-[#E6ECE8] bg-white p-4 text-xs sm:grid-cols-4">
+                    <div className="grid gap-3 rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5] p-4 text-xs sm:grid-cols-4">
                       <div>
                         <p className="text-muted">Ukuran berkas</p>
                         <p className="mt-0.5 font-semibold text-navy tabular">
@@ -1195,11 +1207,12 @@ export function OfficialPanelClient({
                         </p>
                       </div>
                       <div>
-                        <p className="text-muted">Buram wajah</p>
+                        <p className="text-muted">Sensor tubuh</p>
                         <p className="mt-0.5 font-semibold text-field-green-dark">
-                          {capturedPhoto.faceBlur.method === "off"
+                          {capturedPhoto.faceBlur.method === "off" &&
+                          capturedPhoto.faceBlur.manualStrokes === 0
                             ? "Nonaktif"
-                            : `${capturedPhoto.faceBlur.facesBlurred} area dikira wajah`}
+                            : `${capturedPhoto.faceBlur.facesBlurred} area ditutup blok hitam`}
                         </p>
                       </div>
                       <div>

@@ -4,24 +4,23 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Camera, FileText, ImagePlus, Trash2, Upload } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { compressOfficialResponsePhoto } from "@/lib/camera";
+import {
+  applyManualBlackoutToResponsePhoto,
+  compressOfficialResponsePhoto,
+  type AttachedResponsePhoto,
+} from "@/lib/camera";
 import { DEMO_TOOLS_ENABLED } from "@/lib/demo-tools";
 import { isIllustrationPhoto } from "@/lib/illustration";
+import { warmupPersonPrivacyEngine } from "@/lib/person-privacy";
 import type { ComputedProject } from "@/lib/types";
 import { IllustrationTag } from "../IllustrationTag";
+import { PhotoPrivacyEditor } from "../PhotoPrivacyEditor";
 import { StatusBadge } from "../StatusBadge";
 
 interface TabProps {
   readonly project: ComputedProject;
   readonly isOfficialRole: boolean;
   readonly onProjectUpdated: (project: ComputedProject) => void;
-}
-
-interface AttachedResponsePhoto {
-  readonly dataUrl: string;
-  readonly width: number;
-  readonly height: number;
-  readonly sizeKb: number;
 }
 
 const ACCEPTED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -46,6 +45,7 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
 
   const [attachedPhoto, setAttachedPhoto] =
     useState<AttachedResponsePhoto | null>(null);
+  const [privacyMaskEnabled, setPrivacyMaskEnabled] = useState<boolean>(true);
   const [photoProcessing, setPhotoProcessing] = useState<boolean>(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [cameraOpen, setCameraOpen] = useState<boolean>(false);
@@ -87,6 +87,7 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
     if (!isOfficialRole) {
       return;
     }
+    warmupPersonPrivacyEngine();
     setPhotoError(null);
     if (
       typeof navigator === "undefined" ||
@@ -127,7 +128,9 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
     setPhotoProcessing(true);
     setPhotoError(null);
     try {
-      const compressed = await compressOfficialResponsePhoto(videoRef.current);
+      const compressed = await compressOfficialResponsePhoto(videoRef.current, {
+        privacyMaskEnabled,
+      });
       setAttachedPhoto(compressed);
       stopCameraStream();
     } catch (err) {
@@ -155,7 +158,9 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
     setPhotoProcessing(true);
     setPhotoError(null);
     try {
-      const compressed = await compressOfficialResponsePhoto(file);
+      const compressed = await compressOfficialResponsePhoto(file, {
+        privacyMaskEnabled,
+      });
       setAttachedPhoto(compressed);
     } catch (err) {
       setPhotoError(
@@ -178,7 +183,9 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
     try {
       const sourcePath = project.heroImage || "/images/road-concrete.webp";
       const img = await loadImageElement(sourcePath);
-      const compressed = await compressOfficialResponsePhoto(img);
+      const compressed = await compressOfficialResponsePhoto(img, {
+        privacyMaskEnabled,
+      });
       setAttachedPhoto(compressed);
     } catch (err) {
       setPhotoError(
@@ -358,6 +365,16 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
                   Lampirkan foto bukti tindak lanjut atau pengiriman material (maksimal 1280 px, dikompres di bawah 480 KB).
                 </p>
               </div>
+              <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-[#DCE3DF] bg-white px-3 text-xs font-semibold text-navy">
+                <input
+                  type="checkbox"
+                  disabled={!isOfficialRole}
+                  checked={privacyMaskEnabled}
+                  onChange={(e) => setPrivacyMaskEnabled(e.target.checked)}
+                  className="h-4 w-4 accent-field-green disabled:cursor-not-allowed"
+                />
+                <span>Sensor tubuh &amp; wajah (blok hitam)</span>
+              </label>
             </div>
 
             <input
@@ -442,29 +459,25 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
             ) : null}
 
             {attachedPhoto ? (
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DCE3DF] bg-white p-3">
-                <div className="flex items-center gap-3">
-                  <img
-                    src={attachedPhoto.dataUrl}
-                    alt={`Pratinjau foto lampiran hak jawab ${project.code}`}
-                    className="h-16 w-24 shrink-0 rounded-xl border border-[#DCE3DF] object-cover"
-                  />
-                  <div className="text-xs">
-                    <p className="font-bold text-navy">Foto siap dilampirkan</p>
-                    <p className="mt-0.5 text-muted tabular">
-                      {attachedPhoto.sizeKb} KB ({attachedPhoto.width}x
-                      {attachedPhoto.height})
-                    </p>
-                  </div>
+              <div className="mt-4 space-y-3">
+                <PhotoPrivacyEditor
+                  photo={attachedPhoto}
+                  label={`Foto lampiran (${attachedPhoto.sizeKb} KB, ${attachedPhoto.width}x${attachedPhoto.height})`}
+                  alt={`Pratinjau foto lampiran hak jawab ${project.code}`}
+                  applyStrokes={applyManualBlackoutToResponsePhoto}
+                  onChange={setAttachedPhoto}
+                  compact
+                />
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setAttachedPhoto(null)}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#F1C1C1] bg-status-red-bg px-4 text-xs font-semibold text-status-red hover:opacity-90"
+                  >
+                    <Trash2 size={14} aria-hidden="true" />
+                    <span>Hapus foto</span>
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setAttachedPhoto(null)}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#F1C1C1] bg-status-red-bg px-4 text-xs font-semibold text-status-red hover:opacity-90"
-                >
-                  <Trash2 size={14} aria-hidden="true" />
-                  <span>Hapus foto</span>
-                </button>
               </div>
             ) : null}
           </div>

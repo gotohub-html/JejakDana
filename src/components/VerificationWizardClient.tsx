@@ -19,9 +19,11 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  applyManualBlackoutToPhoto,
   processFieldPhotoFromSource,
   type CapturedFieldPhoto,
 } from "@/lib/camera";
+import { warmupPersonPrivacyEngine } from "@/lib/person-privacy";
 import {
   isWithinGeofence,
 } from "@/lib/geo";
@@ -37,6 +39,7 @@ import {
   type MismatchReason,
   type PhysicalState,
 } from "@/lib/types";
+import { PhotoPrivacyEditor } from "./PhotoPrivacyEditor";
 import { StatusBadge } from "./StatusBadge";
 import { HasilTerkirim } from "./cek/HasilTerkirim";
 import { LangkahLokasi } from "./cek/LangkahLokasi";
@@ -311,6 +314,7 @@ export function VerificationWizardClient({
 
   async function handleStartWebcam() {
     setCameraUnavailableMsg(null);
+    warmupPersonPrivacyEngine();
     if (scenario === "s6_no_camera") {
       setScenario("normal");
     }
@@ -482,7 +486,12 @@ export function VerificationWizardClient({
             lat: activeGeo.lat,
             lng: activeGeo.lng,
             gpsAccuracyM: activeGeo.gpsAccuracyM,
-            faceBlurApplied: faceBlurEnabled,
+            faceBlurApplied:
+              faceBlurEnabled ||
+              capturedPhoto.faceBlur.method !== "off" ||
+              capturedPhoto.faceBlur.manualStrokes > 0 ||
+              detailPhoto.faceBlur.method !== "off" ||
+              detailPhoto.faceBlur.manualStrokes > 0,
             simulateRateLimit: scenario === "s5_rate_limit" ? true : undefined,
           }),
         },
@@ -903,10 +912,10 @@ export function VerificationWizardClient({
                 />
                 <div>
                   <p className="text-sm font-bold text-navy">
-                    Coba buramkan wajah sebelum foto dikirim
+                    Sensor tubuh &amp; wajah otomatis (blok hitam penuh)
                   </p>
                   <p className="mt-0.5 text-xs text-field-green-dark">
-                    Diproses di HP Anda dan tidak selalu berhasil, terutama wajah kecil atau dari samping. Tetap hindari memotret wajah orang.
+                    Menutup seluruh tubuh dan wajah orang dengan blok hitam pekat di perangkat Anda sebelum dikirim. Jika ada pantulan kaca atau cermin yang terlewat, usap langsung memakai sensor manual.
                   </p>
                 </div>
               </div>
@@ -985,27 +994,31 @@ export function VerificationWizardClient({
 
             {capturedPhoto ? (
               <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                {[
-                  { label: "Foto 1, gambaran luas", photo: capturedPhoto },
-                  { label: "Foto 2, detail pekerjaan", photo: detailPhoto },
-                ].map((slot) => (
-                  <figure key={slot.label} className="overflow-hidden rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5]">
-                    {slot.photo ? (
-                      <img
-                        src={slot.photo.dataUrl}
-                        alt={`${slot.label}, proyek ${project.code}`}
-                        className="aspect-[4/3] w-full object-cover"
-                      />
-                    ) : (
-                      <div className="flex aspect-[4/3] items-center justify-center px-4 text-center text-sm text-muted">
-                        Belum diambil
-                      </div>
-                    )}
-                    <figcaption className="border-t border-[#E6ECE8] bg-white px-3.5 py-2.5 text-xs font-semibold text-navy">
-                      {slot.label}
+                <PhotoPrivacyEditor
+                  photo={capturedPhoto}
+                  label="Foto 1, gambaran luas"
+                  alt={`Foto 1, gambaran luas, proyek ${project.code}`}
+                  applyStrokes={applyManualBlackoutToPhoto}
+                  onChange={setCapturedPhoto}
+                />
+                {detailPhoto ? (
+                  <PhotoPrivacyEditor
+                    photo={detailPhoto}
+                    label="Foto 2, detail pekerjaan"
+                    alt={`Foto 2, detail pekerjaan, proyek ${project.code}`}
+                    applyStrokes={applyManualBlackoutToPhoto}
+                    onChange={setDetailPhoto}
+                  />
+                ) : (
+                  <figure className="overflow-hidden rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5]">
+                    <div className="flex aspect-[4/3] items-center justify-center px-4 text-center text-sm text-muted">
+                      Belum diambil
+                    </div>
+                    <figcaption className="border-t border-[#E6ECE8] bg-white px-3.5 py-3 text-xs font-semibold text-navy">
+                      Foto 2, detail pekerjaan
                     </figcaption>
                   </figure>
-                ))}
+                )}
               </div>
             ) : null}
 
@@ -1125,13 +1138,17 @@ export function VerificationWizardClient({
                           </p>
                         </div>
                         <div>
-                          <p className="text-muted">Privasi blur wajah</p>
+                          <p className="text-muted">Privasi sensor tubuh</p>
                           <p className="mt-0.5 text-sm font-bold text-field-green-dark">
-                            {capturedPhoto.faceBlur.method === "off"
-                              ? "Buram wajah dimatikan"
-                              : capturedPhoto.faceBlur.facesBlurred > 0
-                                ? `${capturedPhoto.faceBlur.facesBlurred} area dikira wajah dan diburamkan`
-                                : "Tidak ada wajah yang terdeteksi"}
+                            {capturedPhoto.faceBlur.method === "off" &&
+                            capturedPhoto.faceBlur.manualStrokes === 0
+                              ? "Sensor dimatikan"
+                              : capturedPhoto.faceBlur.method === "unavailable" &&
+                                  capturedPhoto.faceBlur.manualStrokes === 0
+                                ? "Sensor otomatis tidak siap"
+                                : capturedPhoto.faceBlur.facesBlurred > 0
+                                  ? `${capturedPhoto.faceBlur.facesBlurred} area orang/sapuan ditutup blok hitam`
+                                  : "Tidak ada orang yang terdeteksi"}
                           </p>
                         </div>
                       </div>
