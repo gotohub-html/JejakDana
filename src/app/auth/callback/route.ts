@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { safeNextPath, setSessionUser, upsertEmailCitizen } from "@/lib/auth";
+import { resolveCookieSecure, safeNextPath, setSessionUser, upsertEmailCitizen } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 // Tautan di email Supabase (PKCE) mendarat di sini membawa ?code=.
@@ -22,8 +22,14 @@ export async function GET(request: NextRequest) {
       return fail("kedaluwarsa");
     }
     const user = await upsertEmailCitizen(data.user.id, data.user.email);
-    await setSessionUser(user);
-    return NextResponse.redirect(new URL(next, url.origin));
+    await setSessionUser(user, { secure: resolveCookieSecure(request) });
+    let destination = next;
+    if (next === "/" && user.role === "perangkat_desa") {
+      destination = "/kelola";
+    } else if (next === "/" && user.role === "admin") {
+      destination = "/admin/moderasi";
+    }
+    return NextResponse.redirect(new URL(destination, url.origin));
   } catch (err) {
     console.error(err);
     return fail("server");

@@ -3,6 +3,9 @@ export const RED_FLAG_QUORUM = 3;
 export const MIN_ACCOUNT_AGE_DAYS = 7;
 export const GAP_WARN_POINTS = 20;
 export const MAX_VERIFICATIONS_PER_HOUR = 5;
+export const MAX_VERIFICATION_NOTE_LENGTH = 280;
+export const MIN_MISMATCH_NOTE_LENGTH = 10;
+export const MAX_DEVICE_UPLOADS_PER_HOUR = 15;
 export const LOW_GPS_ACCURACY_M = 100;
 export const DUPLICATE_PHOTO_THRESHOLD_PCT = 88;
 export const DUPLICATE_LOCATION_RADIUS_M = 50;
@@ -93,6 +96,7 @@ export interface ProgressUpdate {
   readonly progressPct: number;
   readonly photoUrl: string;
   readonly photoHash: string;
+  readonly contentHash?: string;
   readonly caption: string;
   readonly capturedAtIso: string;
   readonly capturedAtLabel: string;
@@ -108,6 +112,7 @@ export interface ProgressUpdate {
 export interface CitizenVerification {
   readonly id: string;
   readonly projectCode: string;
+  readonly progressUpdateId?: string | null;
   readonly userId: string;
   readonly userLabel: string;
   readonly accountAgeDays: number;
@@ -120,6 +125,7 @@ export interface CitizenVerification {
   readonly observedVolume?: number;
   readonly detailPhotoUrl?: string;
   readonly photoHash: string;
+  readonly contentHash?: string;
   readonly distanceM: number;
   readonly withinGeofence: boolean;
   readonly gpsAccuracyM: number;
@@ -134,6 +140,7 @@ export interface CitizenVerification {
 export interface PublicCitizenVerification {
   readonly id: string;
   readonly projectCode: string;
+  readonly progressUpdateId?: string | null;
   readonly userLabel: string;
   readonly accountAgeDays: number;
   readonly physicalState: PhysicalState;
@@ -161,8 +168,28 @@ export interface OfficialResponse {
   readonly authorName: string;
   readonly authorRole: string;
   readonly message: string;
+  readonly photoUrl?: string;
   readonly createdAtIso: string;
   readonly createdAtLabel: string;
+}
+
+/**
+ * Memvalidasi sidik visual dHash 64-bit (16 karakter hex) dan menolak placeholder
+ * nol atau semua `f` agar tidak dibandingkan sebagai citra visual.
+ */
+export function isValidPerceptualDHash(
+  hash: string | null | undefined,
+): hash is string {
+  if (!hash) {
+    return false;
+  }
+  const normalized = hash.trim().toLowerCase();
+  if (!/^[0-9a-f]{16}$/.test(normalized)) {
+    return false;
+  }
+  return (
+    normalized !== "0000000000000000" && normalized !== "ffffffffffffffff"
+  );
 }
 
 export interface ProjectRecord {
@@ -210,6 +237,7 @@ export interface DemoUser {
   readonly role: UserRole;
   readonly roleLabel: string;
   readonly accountAgeDays: number;
+  readonly villageId?: string | null;
 }
 
 export interface DemoDatabase {

@@ -1,7 +1,7 @@
 import { BrandHeader } from "@/components/BrandHeader";
 import { Footer } from "@/components/Footer";
 import { LoginClient } from "@/components/LoginClient";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionUser, isDemoLoginEnabled } from "@/lib/auth";
 import { getProjectSnapshot } from "@/lib/store";
 import { DEMO_USERS } from "@/lib/seed-data";
 
@@ -34,6 +34,7 @@ export default async function MasukPage({
     getSessionUser(),
     searchParams,
   ]);
+  const demoLoginEnabled = isDemoLoginEnabled();
 
   const safeNext = sanitizeNextPath(resolvedSearchParams.next);
   const projectCode = safeNext.match(/^\/proyek\/([\w-]+)\/cek(?:[?#]|$)/)?.[1];
@@ -41,12 +42,16 @@ export default async function MasukPage({
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-navy">
-      <BrandHeader initialUser={user} />
+      <BrandHeader
+        initialUser={user}
+        initialDemoLoginEnabled={demoLoginEnabled}
+      />
       <main className="relative flex-1 overflow-x-clip">
         <div className="relative z-20">
           <LoginClient
             initialUser={user}
-            demoUsers={DEMO_USERS}
+            demoLoginEnabled={demoLoginEnabled}
+            demoUsers={demoLoginEnabled ? DEMO_USERS : []}
             nextPath={safeNext}
             verificationProject={project?.title}
             authError={

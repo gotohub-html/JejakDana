@@ -8,6 +8,7 @@ export const DEMO_USERS: readonly DemoUser[] = [
     role: "warga",
     roleLabel: "Warga",
     accountAgeDays: 42,
+    villageId: "desa-contoh-makmur",
   },
   {
     id: "usr-warga-baru-815",
@@ -16,6 +17,7 @@ export const DEMO_USERS: readonly DemoUser[] = [
     role: "warga_baru",
     roleLabel: "Warga baru (< 7 hari)",
     accountAgeDays: 2,
+    villageId: "desa-contoh-makmur",
   },
   {
     id: "usr-perangkat-01",
@@ -24,6 +26,7 @@ export const DEMO_USERS: readonly DemoUser[] = [
     role: "perangkat_desa",
     roleLabel: "Perangkat desa",
     accountAgeDays: 365,
+    villageId: "desa-contoh-makmur",
   },
   {
     id: "usr-admin-01",
@@ -32,6 +35,7 @@ export const DEMO_USERS: readonly DemoUser[] = [
     role: "admin",
     roleLabel: "Admin moderasi",
     accountAgeDays: 400,
+    villageId: "desa-contoh-makmur",
   },
 ];
 
@@ -43,6 +47,7 @@ export const SEED_HISTORICAL_CITIZENS: readonly DemoUser[] = [
     role: "warga",
     roleLabel: "Warga",
     accountAgeDays: 48,
+    villageId: "desa-contoh-makmur",
   },
   {
     id: "usr-warga-287",
@@ -51,6 +56,7 @@ export const SEED_HISTORICAL_CITIZENS: readonly DemoUser[] = [
     role: "warga",
     roleLabel: "Warga",
     accountAgeDays: 91,
+    villageId: "desa-contoh-makmur",
   },
   {
     id: "usr-warga-118",
@@ -59,6 +65,7 @@ export const SEED_HISTORICAL_CITIZENS: readonly DemoUser[] = [
     role: "warga",
     roleLabel: "Warga",
     accountAgeDays: 63,
+    villageId: "desa-contoh-makmur",
   },
   {
     id: "usr-warga-640",
@@ -67,6 +74,7 @@ export const SEED_HISTORICAL_CITIZENS: readonly DemoUser[] = [
     role: "warga",
     roleLabel: "Warga",
     accountAgeDays: 30,
+    villageId: "desa-contoh-makmur",
   },
   {
     id: "usr-warga-509",
@@ -75,6 +83,7 @@ export const SEED_HISTORICAL_CITIZENS: readonly DemoUser[] = [
     role: "warga",
     roleLabel: "Warga",
     accountAgeDays: 22,
+    villageId: "desa-contoh-makmur",
   },
   {
     id: "usr-warga-301",
@@ -83,6 +92,7 @@ export const SEED_HISTORICAL_CITIZENS: readonly DemoUser[] = [
     role: "warga",
     roleLabel: "Warga",
     accountAgeDays: 55,
+    villageId: "desa-contoh-makmur",
   },
 ];
 

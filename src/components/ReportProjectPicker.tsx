@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { useState } from "react";
 import type { ComputedProject } from "@/lib/types";
 import { StatusBadge } from "./StatusBadge";
@@ -28,7 +28,7 @@ export function ReportProjectPicker({ projects }: { readonly projects: readonly 
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Nama, kode, atau lokasi"
-          className="min-h-12 w-full rounded-full border border-[#DCE3DF] bg-[#F4F7F5] py-2 pl-11 pr-4 text-base text-navy placeholder:text-muted focus:bg-white focus:outline-none"
+          className="min-h-12 w-full rounded-xl border border-[#DCE3DF] bg-[#F4F7F5] py-2 pl-11 pr-4 text-base text-navy placeholder:text-muted focus:bg-white"
         />
       </div>
       <p role="status" className="text-xs text-muted">
@@ -47,9 +47,9 @@ export function ReportProjectPicker({ projects }: { readonly projects: readonly 
               <Link
                 href={`/proyek/${project.code}/lapor`}
                 aria-label={`Buat draf LAPOR! untuk ${project.title}`}
-                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-navy px-5 text-sm font-semibold text-white transition-colors hover:bg-navy-soft"
+                className="inline-flex min-h-11 items-center rounded-full bg-navy px-5 text-sm font-semibold text-white transition-colors hover:bg-navy-soft"
               >
-                Buat draf LAPOR! <ArrowRight size={15} aria-hidden="true" />
+                Buat draf LAPOR!
               </Link>
               <Link
                 href={`/proyek/${project.code}/cek`}

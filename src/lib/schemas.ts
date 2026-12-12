@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  MAX_VERIFICATION_NOTE_LENGTH,
+  MIN_MISMATCH_NOTE_LENGTH,
+} from "./types";
 
 // Foto sudah dikompres di klien (target < 500 KB); 900 ribu karakter base64 kira-kira 650 KB.
 export const MAX_PHOTO_DATA_URL_LENGTH = 900_000;
@@ -32,7 +36,14 @@ export const verificationSubmitSchema = z
     physicalState: physicalStateSchema,
     verdict: verdictSchema,
     mismatchReason: mismatchReasonSchema.optional(),
-    note: z.string().trim().max(400).default(""),
+    note: z
+      .string()
+      .trim()
+      .max(
+        MAX_VERIFICATION_NOTE_LENGTH,
+        `Catatan maksimal ${MAX_VERIFICATION_NOTE_LENGTH} karakter.`,
+      )
+      .default(""),
     photoDataUrl: photoDataUrlSchema("Foto gambaran luas wajib diambil"),
     detailPhotoDataUrl: photoDataUrlSchema("Foto detail pekerjaan wajib diambil"),
     signPresent: z.boolean({ error: "Jawab apakah papan proyek terpasang" }),
@@ -41,6 +52,18 @@ export const verificationSubmitSchema = z
       .string()
       .regex(/^[0-9a-f]{16}$/i, "Sidik foto tidak valid")
       .default("0000000000000000"),
+    detailPhotoHash: z
+      .string()
+      .regex(/^[0-9a-f]{16}$/i, "Sidik foto detail tidak valid")
+      .optional(),
+    progressUpdateId: z
+      .string({
+        error: "ID klaim progres wajib dikirim (gunakan null jika belum ada progres).",
+      })
+      .trim()
+      .min(1, "ID klaim progres tidak boleh kosong.")
+      .max(120)
+      .nullable(),
     lat: z.number().min(-90).max(90),
     lng: z.number().min(-180).max(180),
     gpsAccuracyM: z.number().min(0).max(5000),
@@ -48,6 +71,17 @@ export const verificationSubmitSchema = z
     simulateRateLimit: z.boolean().optional(),
   })
   .superRefine((data, ctx) => {
+    if (
+      data.verdict === "tidak_sesuai" &&
+      data.note.length < MIN_MISMATCH_NOTE_LENGTH
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["note"],
+        message:
+          "Tulis catatan faktual minimal 10 karakter untuk penilaian tidak sesuai.",
+      });
+    }
     if (data.verdict === "tidak_sesuai" && !data.mismatchReason) {
       ctx.addIssue({
         code: "custom",
@@ -104,6 +138,7 @@ export const officialResponseSchema = z.object({
     .trim()
     .min(15, "Tanggapan hak jawab minimal 15 karakter")
     .max(600, "Tanggapan maksimal 600 karakter"),
+  photoDataUrl: photoDataUrlSchema("Foto lampiran hak jawab tidak valid").optional(),
 });
 
 export const moderationPatchSchema = z.object({

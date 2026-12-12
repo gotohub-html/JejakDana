@@ -2,14 +2,18 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, LogOut, UserCheck } from "lucide-react";
+import { ArrowLeft, LogOut, RefreshCw, UserCheck } from "lucide-react";
 import { useState } from "react";
-import { emitSessionChanged, useSyncedSession } from "@/lib/session-events";
-import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import {
+  emitSessionChanged,
+  performClientLogout,
+  useSyncedSession,
+} from "@/lib/session-events";
 import type { DemoUser, UserRole } from "@/lib/types";
 
 interface LoginClientProps {
   readonly initialUser: DemoUser | null;
+  readonly demoLoginEnabled?: boolean;
   readonly demoUsers: readonly DemoUser[];
   readonly nextPath: string;
   readonly verificationProject?: string;
@@ -47,18 +51,24 @@ function getRoleDestination(role: UserRole, nextPath: string): string {
 
 export function LoginClient({
   initialUser,
+  demoLoginEnabled = false,
   demoUsers,
   nextPath,
   verificationProject,
   authError,
 }: LoginClientProps) {
   const router = useRouter();
-  const { user: currentUser, setUser: setCurrentUser } =
-    useSyncedSession(initialUser);
+  const {
+    user: currentUser,
+    setUser: setCurrentUser,
+    demoLoginEnabled: isDemoLoginActive,
+  } = useSyncedSession(initialUser, demoLoginEnabled);
   const [loadingTarget, setLoadingTarget] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(
     authError ? (AUTH_ERROR_MESSAGES[authError] ?? null) : null,
   );
+  const [pendingRevocationSync, setPendingRevocationSync] =
+    useState<boolean>(false);
   const [email, setEmail] = useState<string>("");
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
@@ -71,8 +81,11 @@ export function LoginClient({
     setErrorMsg(null);
     setNoticeMsg(null);
     try {
+      const { createSupabaseBrowserClient } = await import(
+        "@/lib/supabase/browser"
+      );
       const callback = new URL("/auth/callback", window.location.origin);
-      callback.searchParams.set("next", getRoleDestination("warga", nextPath));
+      callback.searchParams.set("next", nextPath);
       const { error } = await createSupabaseBrowserClient().auth.signInWithOtp({
         email: email.trim(),
         options: { emailRedirectTo: callback.toString() },
@@ -126,7 +139,7 @@ export function LoginClient({
   async function handleSwitchRole(role: UserRole) {
     const isStaff = role === "perangkat_desa" || role === "admin";
     if (isStaff && !accessCode.trim()) {
-      setErrorMsg("Isi kode akses petugas dulu. Kode hanya dibagikan ke perangkat desa dan admin.");
+      setErrorMsg("Isi kode akses peran dulu. Perangkat desa dan admin memiliki kode akses masing-masing yang terpisah.");
       return;
     }
     setLoadingTarget(role);
@@ -163,13 +176,45 @@ export function LoginClient({
     setErrorMsg(null);
     setNoticeMsg(null);
     try {
-      await fetch("/api/auth/session", { method: "DELETE" });
-      setCurrentUser(null);
-      emitSessionChanged(null);
-      setNoticeMsg("Anda telah keluar dari sesi aktif.");
+      const result = await performClientLogout();
+      if (result.cookieCleared) {
+        setCurrentUser(null);
+      }
+      if (result.ok) {
+        setPendingRevocationSync(false);
+        setNoticeMsg("Anda telah keluar dari sesi aktif.");
+      } else if (result.cookieCleared && !result.revokedPersisted) {
+        setPendingRevocationSync(true);
+        setErrorMsg(
+          result.error ??
+            "Sesi di perangkat ini sudah dihapus, tetapi pencabutan sesi di server belum tersimpan. Klik Sinkronkan pencabutan saat koneksi pulih.",
+        );
+      } else {
+        setErrorMsg(result.error ?? "Gagal keluar dari sesi di server.");
+      }
       router.refresh();
-    } catch {
-      setErrorMsg("Gagal keluar dari sesi.");
+    } finally {
+      setLoadingTarget(null);
+    }
+  }
+
+  async function handleSyncRevocation() {
+    setLoadingTarget("sync-revocation");
+    setErrorMsg(null);
+    setNoticeMsg(null);
+    try {
+      const result = await performClientLogout();
+      if (result.ok) {
+        setPendingRevocationSync(false);
+        setNoticeMsg("Pencabutan sesi di server berhasil disinkronkan.");
+        router.refresh();
+      } else {
+        setPendingRevocationSync(true);
+        setErrorMsg(
+          result.error ??
+            "Pencabutan sesi di server belum tersimpan. Coba klik Sinkronkan pencabutan saat koneksi pulih.",
+        );
+      }
     } finally {
       setLoadingTarget(null);
     }
@@ -185,10 +230,13 @@ export function LoginClient({
             aria-label="Breadcrumb"
             className="flex flex-wrap items-center gap-y-1 text-xs text-muted"
           >
-            <Link href="/" className="hover:text-navy hover:underline">
+            <Link
+              href="/"
+              className="inline-flex min-h-11 items-center py-2 hover:text-navy hover:underline"
+            >
               Beranda
             </Link>
-            <span aria-hidden="true" className="mx-1.5 text-[#9AA3AE]">
+            <span aria-hidden="true" className="mx-1.5 text-subtle">
               /
             </span>
             <span aria-current="page" className="font-semibold text-navy">Masuk</span>
@@ -196,26 +244,36 @@ export function LoginClient({
 
           <Link
             href={backHref}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-xs font-semibold text-navy underline decoration-[#DCE3DF] underline-offset-4 hover:text-field-green-dark"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-xs font-semibold text-navy underline decoration-line underline-offset-4 hover:text-field-green-dark"
           >
             <ArrowLeft size={14} aria-hidden="true" />
             <span>Kembali</span>
           </Link>
         </div>
 
-        <div className="mt-4 grid items-stretch overflow-hidden rounded-[28px] jejak-glass-panel lg:grid-cols-[minmax(15rem,1fr)_minmax(22rem,1.25fr)]">
-          <header className="relative h-full bg-gradient-to-br from-[#256B28] to-[#0B1F3B] p-6 text-white sm:p-9">
+        <div className="mt-4 grid items-stretch overflow-hidden rounded-[28px] border border-line bg-canvas shadow-[0_14px_40px_rgba(11,31,59,0.06)] lg:grid-cols-[minmax(15rem,1fr)_minmax(22rem,1.25fr)]">
+          <header className="relative h-full bg-navy p-6 text-white sm:p-9">
             <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl">Masuk ke JejakDana</h1>
             {verificationProject ? (
               <p className="mt-3 text-sm leading-relaxed text-white/90">Setelah masuk, lanjutkan verifikasi <strong>{verificationProject}</strong>.</p>
             ) : (
               <p className="mt-3 text-sm leading-relaxed text-white/90">Masuk sebagai warga untuk memverifikasi proyek desa.</p>
             )}
+            <ul className="mt-6 space-y-3 border-t border-white/15 pt-5 text-xs leading-relaxed text-white/90">
+              <li>
+                <strong className="font-semibold text-white">Setelah masuk:</strong>{" "}
+                mengirim foto verifikasi bergeotag (radius 50 m) dan usia akun dicatat untuk syarat kuorum 7 hari.
+              </li>
+              <li>
+                <strong className="font-semibold text-white">Tidak tampil ke publik:</strong>{" "}
+                nama asli, alamat email, dan riwayat lokasi perjalanan Anda.
+              </li>
+            </ul>
           </header>
 
           <div className="min-w-0 px-5 sm:px-8">
             {currentUser ? (
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[20px] border border-[#DCE8DA] bg-[#EBF3EA] px-5 py-4">
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[20px] border border-sage-border bg-sage px-5 py-4">
                 <div className="flex items-start gap-3">
                   <UserCheck size={20} className="mt-0.5 shrink-0 text-field-green-dark" aria-hidden="true" />
                   <div>
@@ -231,7 +289,7 @@ export function LoginClient({
                   type="button"
                   disabled={loadingTarget === "logout"}
                   onClick={handleLogout}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#DCE3DF] bg-white px-4 text-xs font-semibold text-navy transition-colors hover:bg-[#F4F7F5] disabled:opacity-60"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-canvas px-4 text-xs font-semibold text-navy transition-colors hover:bg-surface disabled:opacity-60"
                 >
                   <LogOut size={14} aria-hidden="true" />
                   <span>{loadingTarget === "logout" ? "Keluar..." : "Keluar"}</span>
@@ -244,14 +302,29 @@ export function LoginClient({
                 role="alert"
                 className="mt-6 rounded-[20px] border border-[#F1C1C1] bg-status-red-bg px-4 py-3 text-sm font-medium text-status-red"
               >
-                {errorMsg}
+                <p>{errorMsg}</p>
+                {pendingRevocationSync ? (
+                  <button
+                    type="button"
+                    disabled={loadingTarget !== null}
+                    onClick={handleSyncRevocation}
+                    className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#F1C1C1] bg-white px-4 text-xs font-semibold text-status-red transition-colors hover:bg-canvas disabled:opacity-60"
+                  >
+                    <RefreshCw size={13} aria-hidden="true" />
+                    <span>
+                      {loadingTarget === "sync-revocation"
+                        ? "Menyinkronkan..."
+                        : "Sinkronkan pencabutan"}
+                    </span>
+                  </button>
+                ) : null}
               </div>
             ) : null}
 
             {noticeMsg ? (
               <div
                 role="status"
-                className="mt-6 rounded-[20px] border border-[#DCE8DA] bg-status-green-bg px-4 py-3 text-sm font-medium text-status-green"
+                className="mt-6 rounded-[20px] border border-sage-border bg-status-green-bg px-4 py-3 text-sm font-medium text-status-green"
               >
                 {noticeMsg}
               </div>
@@ -259,10 +332,10 @@ export function LoginClient({
 
             <section aria-labelledby="masuk-warga" className="py-6 sm:py-8">
               <h2 id="masuk-warga" className="text-lg font-bold tracking-tight text-navy">
-                Masuk sebagai warga
+                Masuk dengan tautan email
               </h2>
               {sentTo ? (
-                <div role="status" className="mt-3 rounded-[20px] border border-[#DCE8DA] bg-[#EBF3EA] p-4 text-sm leading-relaxed text-navy">
+                <div role="status" className="mt-3 rounded-[20px] border border-sage-border bg-sage p-4 text-sm leading-relaxed text-navy">
                   <p className="font-semibold">Tautan masuk sudah dikirim ke {sentTo}.</p>
                   <p className="mt-1">
                     Buka email itu di HP ini lalu ketuk tautannya. Cek folder spam kalau belum
@@ -279,7 +352,7 @@ export function LoginClient({
               ) : (
                 <form onSubmit={handleSendEmailLink} className="mt-3">
                   <p className="text-sm leading-relaxed text-navy">
-                    Kami kirim tautan sekali pakai ke email Anda. Tidak perlu kata sandi atau KTP.
+                    Kami kirim tautan sekali pakai ke email Anda. Jalur ini dipakai oleh warga maupun akun individu perangkat desa dan admin yang terdaftar di server.
                   </p>
                   <label htmlFor="email-warga" className="mt-4 block text-sm font-semibold text-navy">
                     Alamat email
@@ -292,7 +365,7 @@ export function LoginClient({
                     inputMode="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="mt-1.5 min-h-11 w-full rounded-xl border border-[#DCE3DF] bg-white px-3.5 text-base text-navy"
+                    className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-canvas px-3.5 text-base text-navy"
                   />
                   <button
                     type="submit"
@@ -303,17 +376,19 @@ export function LoginClient({
                   </button>
                 </form>
               )}
-              <button
-                type="button"
-                disabled={loadingTarget === "warga-demo"}
-                onClick={handleEnterAsCitizen}
-                className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-navy underline underline-offset-4 disabled:opacity-60"
-              >
-                {loadingTarget === "warga-demo"
-                  ? "Membuka sesi..."
-                  : "Coba tanpa email dengan akun contoh Warga #701"}
-              </button>
-              <div className="mt-5 rounded-[20px] p-4 text-xs leading-relaxed text-muted jejak-glass-card">
+              {isDemoLoginActive ? (
+                <button
+                  type="button"
+                  disabled={loadingTarget === "warga-demo"}
+                  onClick={handleEnterAsCitizen}
+                  className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-navy underline underline-offset-4 disabled:opacity-60"
+                >
+                  {loadingTarget === "warga-demo"
+                    ? "Membuka sesi..."
+                    : "Coba tanpa email dengan akun contoh Warga #701"}
+                </button>
+              ) : null}
+              <div className="mt-5 rounded-[20px] border border-line bg-surface p-4 text-xs leading-relaxed text-muted">
                 <p className="font-semibold text-navy">Yang tampil ke publik</p>
                 <p className="mt-1">
                   Hanya label anonim (misalnya Warga #3F9A2) dan usia akun. Email Anda tidak
@@ -322,18 +397,19 @@ export function LoginClient({
               </div>
             </section>
 
-            <details
-              open={wantsStaffPage}
-              className="mb-6 rounded-[20px] p-5 jejak-glass-card"
-            >
+            {isDemoLoginActive ? (
+              <details
+                open={wantsStaffPage}
+                className="mb-6 rounded-[20px] border border-line bg-canvas p-5"
+              >
               <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-navy">
-                Akun demo dan petugas desa
+                Akun demo dan kode akses demo
               </summary>
               <p className="mt-3 text-xs leading-relaxed text-muted">
-                Akun warga demo bisa dipakai siapa saja. Perangkat desa dan admin wajib memasukkan kode akses petugas.
+                Panel ini khusus untuk lingkungan demo. Akun perangkat desa dan admin non-demo menggunakan tautan masuk email individu yang terdaftar di server.
               </p>
               <label htmlFor="staff-code" className="mt-4 block text-sm font-semibold text-navy">
-                Kode akses petugas
+                Kode akses petugas (berbeda untuk perangkat desa dan admin)
               </label>
               <input
                 id="staff-code"
@@ -341,7 +417,7 @@ export function LoginClient({
                 autoComplete="off"
                 value={accessCode}
                 onChange={(e) => setAccessCode(e.target.value)}
-                className="mt-2 min-h-11 w-full rounded-xl border border-[#DCE3DF] bg-white px-3.5 text-sm text-navy"
+                className="mt-2 min-h-11 w-full rounded-xl border border-line bg-canvas px-3.5 text-sm text-navy"
               />
 
               <div className="mt-5 grid gap-3">
@@ -357,13 +433,13 @@ export function LoginClient({
                     return (
                       <div
                         key={card.id}
-                        className="flex w-full flex-col rounded-[20px] border border-field-green bg-[#EBF3EA] p-4 text-left"
+                        className="flex w-full flex-col rounded-[20px] border border-field-green bg-sage p-4 text-left"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-sm font-bold text-navy">
                             {card.name}
                           </span>
-                          <span className="rounded-full bg-field-green-dark px-2.5 py-0.5 text-[11px] font-semibold text-white tabular">
+                          <span className="rounded-full bg-field-green-dark px-2.5 py-0.5 text-xs font-semibold text-white tabular">
                             Sedang aktif
                           </span>
                         </div>
@@ -391,13 +467,13 @@ export function LoginClient({
                       type="button"
                       disabled={loadingTarget !== null}
                       onClick={() => handleSwitchRole(card.role)}
-                      className="group flex min-h-11 w-full flex-col rounded-[20px] border border-[#E4EAE6] bg-white p-4 text-left transition-colors hover:border-navy disabled:opacity-60"
+                      className="group flex min-h-11 w-full flex-col rounded-[20px] border border-line bg-canvas p-4 text-left transition-colors hover:border-navy disabled:opacity-60"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-sm font-bold text-navy">
                           {card.name}
                         </span>
-                        <span className="rounded-full border border-[#E2E8E4] bg-[#F4F7F5] px-2.5 py-0.5 text-[11px] font-semibold text-muted tabular">
+                        <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-semibold text-muted tabular">
                           Usia akun {card.accountAgeDays} hari
                         </span>
                       </div>
@@ -424,6 +500,7 @@ export function LoginClient({
                 })}
               </div>
             </details>
+            ) : null}
           </div>
         </div>
       </div>

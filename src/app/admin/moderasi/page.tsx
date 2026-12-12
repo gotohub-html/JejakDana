@@ -1,18 +1,20 @@
 import { BrandHeader } from "@/components/BrandHeader";
 import { Footer } from "@/components/Footer";
 import { ModerationClient } from "@/components/ModerationClient";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionCheckResult } from "@/lib/auth";
 import { getVillageSnapshot } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Moderasi Laporan | JejakDana" };
 
 export default async function ModerationPage() {
-  const user = await getSessionUser();
-  // Laporan tersembunyi dan user_id hanya diambil untuk admin; tamu menerima daftar kosong.
+  const session = await getSessionCheckResult();
+  const user = session.status === "authenticated" ? session.user : null;
+  // Laporan tersembunyi dan user_id hanya diambil untuk admin terverifikasi;
+  // bila sesi gagal diperiksa atau bukan admin, tampilkan daftar kosong yang aman.
   const projects =
     user?.role === "admin"
-      ? (await getVillageSnapshot({ includeHidden: true })).projects
+      ? (await getVillageSnapshot({ includeHidden: true, actor: user })).projects
       : [];
 
   return (

@@ -199,12 +199,34 @@ export async function applyClientFacePrivacyBlur(
   return { facesBlurred: regions.length, method: "privacy_filter" };
 }
 
+export function formatFieldWatermarkText(params: {
+  readonly projectCode: string;
+  readonly distanceLabel: string;
+  readonly coordinates?: { readonly lat: number; readonly lng: number };
+  readonly timestampLabel?: string;
+}): string {
+  const ts = params.timestampLabel ?? new Date().toLocaleString("id-ID");
+  if (params.coordinates) {
+    const latStr = params.coordinates.lat.toFixed(5);
+    const lngStr = params.coordinates.lng.toFixed(5);
+    return `JejakDana | ${params.projectCode} | ${latStr}, ${lngStr} (${params.distanceLabel}) | ${ts}`;
+  }
+  return `JejakDana | ${params.projectCode} | ${params.distanceLabel} | ${ts}`;
+}
+
 export async function processFieldPhotoFromSource(params: {
   readonly source: HTMLVideoElement | HTMLImageElement;
   readonly projectCode: string;
   readonly distanceLabel: string;
   readonly faceBlurEnabled: boolean;
   readonly overrideHash?: string;
+  readonly coordinates?: { readonly lat: number; readonly lng: number };
+  readonly cropRegion?: {
+    readonly sx: number;
+    readonly sy: number;
+    readonly sw: number;
+    readonly sh: number;
+  };
 }): Promise<CapturedFieldPhoto> {
   const srcW =
     params.source instanceof HTMLVideoElement
@@ -215,10 +237,20 @@ export async function processFieldPhotoFromSource(params: {
       ? params.source.videoHeight || 720
       : params.source.naturalHeight || 720;
 
+  const crop = params.cropRegion;
+  const cropX = crop ? Math.max(0, Math.round(crop.sx * srcW)) : 0;
+  const cropY = crop ? Math.max(0, Math.round(crop.sy * srcH)) : 0;
+  const cropW = crop
+    ? Math.max(1, Math.min(srcW - cropX, Math.round(crop.sw * srcW)))
+    : srcW;
+  const cropH = crop
+    ? Math.max(1, Math.min(srcH - cropY, Math.round(crop.sh * srcH)))
+    : srcH;
+
   const maxSide = 1280;
-  const ratio = Math.min(1, maxSide / Math.max(srcW, srcH));
-  const width = Math.max(320, Math.round(srcW * ratio));
-  const height = Math.max(240, Math.round(srcH * ratio));
+  const ratio = Math.min(1, maxSide / Math.max(cropW, cropH));
+  const width = Math.max(320, Math.round(cropW * ratio));
+  const height = Math.max(240, Math.round(cropH * ratio));
 
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -228,7 +260,7 @@ export async function processFieldPhotoFromSource(params: {
     throw new Error("Kanvas kamera tidak tersedia di perangkat ini.");
   }
 
-  ctx.drawImage(params.source, 0, 0, width, height);
+  ctx.drawImage(params.source, cropX, cropY, cropW, cropH, 0, 0, width, height);
 
   // dHash dihitung sebelum cap waktu ditambahkan agar perbandingan dengan arsip tetap andal.
   const photoHash = params.overrideHash ?? computeCanvasDHash(canvas);
@@ -242,9 +274,22 @@ export async function processFieldPhotoFromSource(params: {
   ctx.fillStyle = "rgba(11, 31, 59, 0.78)";
   ctx.fillRect(0, height - stampHeight, width, stampHeight);
   ctx.fillStyle = "#F9F9F5";
-  ctx.font = `600 ${Math.max(13, Math.round(stampHeight * 0.38))}px "Plus Jakarta Sans", sans-serif`;
-  const stampText = `JejakDana  ${params.projectCode}  ${params.distanceLabel}  ${new Date().toLocaleString("id-ID")}`;
-  ctx.fillText(stampText, 16, height - Math.round(stampHeight * 0.34));
+
+  const stampText = formatFieldWatermarkText({
+    projectCode: params.projectCode,
+    distanceLabel: params.distanceLabel,
+    coordinates: params.coordinates,
+  });
+  const padX = 16;
+  const maxTextWidth = Math.max(100, width - padX * 2);
+  let fontSize = Math.max(13, Math.round(stampHeight * 0.38));
+  ctx.font = `600 ${fontSize}px "Plus Jakarta Sans", sans-serif`;
+  while (fontSize > 11 && ctx.measureText(stampText).width > maxTextWidth) {
+    fontSize -= 1;
+    ctx.font = `600 ${fontSize}px "Plus Jakarta Sans", sans-serif`;
+  }
+  ctx.textBaseline = "middle";
+  ctx.fillText(stampText, padX, height - Math.round(stampHeight / 2), maxTextWidth);
 
   let quality = 0.84;
   let dataUrl = canvas.toDataURL("image/jpeg", quality);
@@ -260,5 +305,78 @@ export async function processFieldPhotoFromSource(params: {
     height,
     sizeKb: Math.round((dataUrl.length * 0.75) / 1024),
     faceBlur,
+  };
+}
+
+function loadImageFromFile(file: File): Promise<HTMLImageElement> {
+  const objectUrl = URL.createObjectURL(file);
+  return new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(img);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(
+        new Error(
+          "Berkas gambar tidak dapat dibaca. Pilih foto JPG, PNG, atau WebP yang valid.",
+        ),
+      );
+    };
+    img.src = objectUrl;
+  });
+}
+
+export async function compressOfficialResponsePhoto(
+  source: HTMLVideoElement | HTMLImageElement | File,
+): Promise<{
+  readonly dataUrl: string;
+  readonly width: number;
+  readonly height: number;
+  readonly sizeKb: number;
+}> {
+  const resolvedSource =
+    source instanceof File ? await loadImageFromFile(source) : source;
+
+  const srcW =
+    resolvedSource instanceof HTMLVideoElement
+      ? resolvedSource.videoWidth || 1280
+      : resolvedSource.naturalWidth || 1280;
+  const srcH =
+    resolvedSource instanceof HTMLVideoElement
+      ? resolvedSource.videoHeight || 720
+      : resolvedSource.naturalHeight || 720;
+
+  const maxSide = 1280;
+  const ratio = Math.min(1, maxSide / Math.max(srcW, srcH));
+  const width = Math.max(1, Math.round(srcW * ratio));
+  const height = Math.max(1, Math.round(srcH * ratio));
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    throw new Error("Kanvas kamera tidak tersedia di perangkat ini.");
+  }
+
+  ctx.drawImage(resolvedSource, 0, 0, width, height);
+
+  let quality = 0.84;
+  let dataUrl = canvas.toDataURL("image/jpeg", quality);
+  while (dataUrl.length * 0.75 > 480_000 && quality > 0.25) {
+    quality = Math.max(0.25, quality - 0.1);
+    dataUrl = canvas.toDataURL("image/jpeg", quality);
+    if (quality === 0.25) {
+      break;
+    }
+  }
+
+  return {
+    dataUrl,
+    width,
+    height,
+    sizeKb: Math.round((dataUrl.length * 0.75) / 1024),
   };
 }

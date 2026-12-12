@@ -50,29 +50,32 @@ export function LangkahLokasi({
 }: LangkahLokasiProps) {
   return (
     <section className="mt-5 rounded-[28px] border border-[#E4EAE6] bg-white p-5 shadow-[0_14px_40px_rgba(11,31,59,0.05)] sm:p-8">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E6ECE8] pb-4">
-        <div>
-          <h2 className="text-lg font-bold tracking-tight text-navy md:text-xl">
-            Cek radius lokasi proyek
-          </h2>
-          <p className="mt-1 text-xs text-muted sm:text-sm">
-            Sistem mengecek jarak posisi Anda ke titik rencana proyek (syarat kuorum radius {GEOFENCE_RADIUS_M} m). Riwayat perjalanan Anda tidak disimpan.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="border-b border-[#E6ECE8] pb-4">
+        <h2 className="text-lg font-bold tracking-tight text-navy md:text-xl">
+          Cek radius lokasi proyek
+        </h2>
+        <p className="mt-1 text-xs text-muted sm:text-sm">
+          Sistem mengecek jarak posisi Anda ke titik rencana proyek (syarat kuorum radius {GEOFENCE_RADIUS_M} m). Riwayat perjalanan Anda tidak disimpan.
+        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             disabled={geoLoading}
             onClick={onRequestGps}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#DCE3DF] bg-[#F4F7F5] px-4 text-sm font-semibold text-navy transition-colors hover:bg-[#EBF3EA] disabled:opacity-60"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-navy px-5 text-sm font-semibold text-white transition-colors hover:bg-navy-soft disabled:opacity-60"
           >
-            <LocateFixed size={13} aria-hidden="true" />
-            <span>{geoLoading ? "Mengunci GPS..." : "Baca GPS Asli"}</span>
+            <LocateFixed size={16} aria-hidden="true" />
+            <span>{geoLoading ? "Mengunci GPS..." : "Gunakan lokasi saya"}</span>
           </button>
           <span className="inline-flex min-h-11 items-center rounded-full border border-[#E6ECE8] bg-[#F4F7F5] px-4 text-xs font-semibold text-navy tabular">
             Batas kuorum {GEOFENCE_RADIUS_M} m
           </span>
         </div>
+        {isGeoPending && geoMessage ? (
+          <p role="status" className="mt-2.5 text-sm font-medium text-status-red">
+            {geoMessage}
+          </p>
+        ) : null}
       </div>
 
       <div className="mt-4 overflow-hidden rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5]">
@@ -247,25 +250,13 @@ export function LangkahLokasi({
       ) : null}
 
       {isGeoPending ? (
-        <div className="mt-4 rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5] p-5">
-          <h3 className="text-base font-bold text-navy">Baca lokasi HP kamu dulu</h3>
-          <p className="mt-1 text-sm leading-relaxed text-navy">
-            Berdirilah di dekat lokasi proyek, lalu izinkan peramban membaca lokasi sekali. Jarak ke titik proyek dihitung dari sini.
+        <div className="mt-4 rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5] p-4 sm:p-5">
+          <h3 className="text-sm font-bold text-navy sm:text-base">
+            Menunggu pembacaan lokasi perangkat
+          </h3>
+          <p className="mt-1 text-xs leading-relaxed text-muted sm:text-sm">
+            Berdirilah di dekat lokasi proyek, lalu ketuk tombol <strong className="font-semibold text-navy">Gunakan lokasi saya</strong> di atas untuk menghitung jarak Anda ke titik proyek.
           </p>
-          {geoMessage ? (
-            <p role="status" className="mt-2 text-sm font-medium text-status-red">
-              {geoMessage}
-            </p>
-          ) : null}
-          <button
-            type="button"
-            disabled={geoLoading}
-            onClick={onRequestGps}
-            className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full bg-navy px-5 text-sm font-semibold text-white hover:bg-navy-soft disabled:opacity-60"
-          >
-            <LocateFixed size={16} aria-hidden="true" />
-            <span>{geoLoading ? "Membaca lokasi..." : "Baca lokasi saya"}</span>
-          </button>
         </div>
       ) : null}
 

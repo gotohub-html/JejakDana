@@ -1,7 +1,7 @@
 "use client";
 
 import "maplibre-gl/dist/maplibre-gl.css";
-import { LocateFixed, Minus, Plus, RotateCcw } from "lucide-react";
+import { Minus, Plus, RotateCcw } from "lucide-react";
 import type { GeoJSONSource, Map as MapLibreMap, Marker } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -215,6 +215,7 @@ export function LiveVillageMapCanvas({
   const [isNearViewport, setIsNearViewport] = useState<boolean>(eagerMap);
   const [mapLoaded, setMapLoaded] = useState<boolean>(false);
   const [isMoved, setIsMoved] = useState<boolean>(false);
+  const [tileError, setTileError] = useState<boolean>(false);
 
   const shouldInitialize = eagerMap || isNearViewport;
 
@@ -374,6 +375,23 @@ export function LiveVillageMapCanvas({
         }
       });
 
+      createdMap.on("error", () => {
+        if (!cancelled) {
+          setTileError(true);
+        }
+      });
+
+      createdMap.on("sourcedata", (event) => {
+        if (
+          !cancelled &&
+          event.isSourceLoaded &&
+          (event.sourceId === "osm-standard" ||
+            event.sourceId === "esri-imagery")
+        ) {
+          setTileError(false);
+        }
+      });
+
       if (typeof ResizeObserver !== "undefined" && mapContainerRef.current) {
         resizeObserver = new ResizeObserver(() => {
           createdMap.resize();
@@ -524,6 +542,7 @@ export function LiveVillageMapCanvas({
     >
       <div
         ref={mapContainerRef}
+        role="region"
         aria-label="Peta interaktif wilayah Desa Contoh Makmur"
         className="absolute inset-0 h-full w-full"
       />
@@ -594,36 +613,36 @@ export function LiveVillageMapCanvas({
             <RotateCcw size={12} aria-hidden="true" />
             <span>Reset</span>
           </button>
-        ) : (
-          <button
-            type="button"
-            aria-label="Atur ulang posisi peta"
-            onClick={handleResetView}
-            className="flex h-11 w-11 items-center justify-center rounded-full text-navy transition-colors jejak-glass-dock hover:bg-white"
-          >
-            <LocateFixed size={15} aria-hidden="true" />
-          </button>
-        )}
+        ) : null}
       </div>
 
-      <div className="jejak-glass-dock absolute bottom-3 left-3 z-20 flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-medium text-navy/80">
+      {tileError ? (
+        <div
+          role="status"
+          className="bottom-16 left-4 right-4 sm:right-auto sm:max-w-sm z-20 absolute rounded-xl border border-[#EAD39C] bg-status-amber-bg px-3.5 py-2 text-xs font-semibold text-status-amber shadow-sm"
+        >
+          Peta dasar gagal dimuat. Pin dan daftar proyek tetap bisa dipakai.
+        </div>
+      ) : null}
+
+      <div className="jejak-glass-dock absolute bottom-3 left-3 z-20 flex items-center gap-1 rounded-full px-3 py-0 text-xs font-medium text-navy/80">
         {basemap === "peta" ? (
           <a
             href="https://www.openstreetmap.org/copyright"
             target="_blank"
             rel="noopener noreferrer"
-            className="underline-offset-2 hover:text-navy hover:underline"
+            className="inline-flex min-h-11 items-center px-1 underline-offset-2 hover:text-navy hover:underline"
           >
-            © OpenStreetMap
+            © OpenStreetMap contributors
           </a>
         ) : (
           <a
             href="https://www.esri.com/en-us/legal/overview"
             target="_blank"
             rel="noopener noreferrer"
-            className="underline-offset-2 hover:text-navy hover:underline"
+            className="inline-flex min-h-11 items-center px-1 underline-offset-2 hover:text-navy hover:underline"
           >
-            © Esri
+            Citra © Esri, Earthstar Geographics
           </a>
         )}
       </div>

@@ -24,7 +24,7 @@ import { DEMO_TOOLS_ENABLED } from "@/lib/demo-tools";
 import { readDeviceLocation } from "@/lib/device-location";
 import { isWithinGeofence, offsetCoordinatesMeters } from "@/lib/geo";
 import { ARCHIVE_ROAD_CM02_DHASH } from "@/lib/seed-data";
-import { emitSessionChanged, useSyncedSession } from "@/lib/session-events";
+import { performClientLogout, useSyncedSession } from "@/lib/session-events";
 import {
   GEOFENCE_RADIUS_M,
   type BadgeKind,
@@ -123,6 +123,10 @@ export function OfficialPanelClient({
     useState<readonly ComputedProject[]>(initialProjects);
   const { user, setUser } = useSyncedSession(initialUser);
   const [authLoading, setAuthLoading] = useState(false);
+  const [logoutWarning, setLogoutWarning] = useState<{
+    readonly message: string;
+    readonly pendingSync: boolean;
+  } | null>(null);
 
   const urgencyProjects = useMemo(
     () => sortProjectsByUrgency(projects),
@@ -291,10 +295,47 @@ export function OfficialPanelClient({
   async function handleLogout() {
     setAuthLoading(true);
     try {
-      await fetch("/api/auth/session", { method: "DELETE" });
-      setUser(null);
-      emitSessionChanged(null);
-      router.refresh();
+      const result = await performClientLogout();
+      if (result.cookieCleared) {
+        setUser(null);
+      }
+      if (result.ok) {
+        setLogoutWarning(null);
+        router.refresh();
+      } else if (result.cookieCleared && !result.revokedPersisted) {
+        setLogoutWarning({
+          message:
+            result.error ??
+            "Sesi di perangkat ini sudah dihapus, tetapi pencabutan sesi di server belum tersimpan. Klik Sinkronkan pencabutan saat koneksi pulih.",
+          pendingSync: true,
+        });
+        router.refresh();
+      } else {
+        setLogoutWarning({
+          message: result.error ?? "Gagal keluar dari sesi di server.",
+          pendingSync: false,
+        });
+      }
+    } finally {
+      setAuthLoading(false);
+    }
+  }
+
+  async function handleSyncRevocation() {
+    setAuthLoading(true);
+    try {
+      const result = await performClientLogout();
+      if (result.ok) {
+        setLogoutWarning(null);
+        router.refresh();
+      } else {
+        setLogoutWarning({
+          message:
+            result.error ??
+            "Pencabutan sesi di server belum tersimpan. Coba klik Sinkronkan pencabutan saat koneksi pulih.",
+          pendingSync: true,
+        });
+      }
     } finally {
       setAuthLoading(false);
     }
@@ -356,6 +397,7 @@ export function OfficialPanelClient({
         source: videoRef.current,
         projectCode: selectedProject.code,
         distanceLabel: coords ? `${coords.distanceM} m` : "lokasi belum terbaca",
+        coordinates: coords ? { lat: coords.lat, lng: coords.lng } : undefined,
         faceBlurEnabled,
       });
       setCapturedPhoto(result);
@@ -395,6 +437,7 @@ export function OfficialPanelClient({
         source: img,
         projectCode: selectedProject.code,
         distanceLabel: coords ? `${coords.distanceM} m` : "lokasi belum terbaca",
+        coordinates: coords ? { lat: coords.lat, lng: coords.lng } : undefined,
         faceBlurEnabled,
         overrideHash,
       });
@@ -542,6 +585,28 @@ export function OfficialPanelClient({
         </p>
       </div>
 
+      {logoutWarning ? (
+        <div
+          role="alert"
+          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#F1C1C1] bg-status-red-bg px-4 py-3 text-xs font-medium text-status-red"
+        >
+          <p>{logoutWarning.message}</p>
+          {logoutWarning.pendingSync ? (
+            <button
+              type="button"
+              disabled={authLoading}
+              onClick={handleSyncRevocation}
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-[#F1C1C1] bg-white px-4 text-xs font-semibold text-status-red transition-colors hover:bg-surface disabled:opacity-60"
+            >
+              <RefreshCw size={13} aria-hidden="true" />
+              <span>
+                {authLoading ? "Menyinkronkan..." : "Sinkronkan pencabutan"}
+              </span>
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
       {!isOfficialRole ? (
         <div
           role="region"
@@ -581,7 +646,7 @@ export function OfficialPanelClient({
             <span>
               Sesi aktif: {user.name} ({user.roleLabel})
             </span>
-            <span className="rounded-full border border-[#DCE8DA] bg-white px-3 py-0.5 text-[11px] text-navy tabular">
+            <span className="rounded-full border border-[#DCE8DA] bg-white px-3 py-0.5 text-xs text-navy tabular">
               Desa Contoh Makmur TA 2026
             </span>
           </div>
@@ -604,17 +669,17 @@ export function OfficialPanelClient({
               <span className="rounded-full bg-navy px-3 py-1 text-xs font-bold text-white tabular">
                 {selectedProject.code}
               </span>
-              <span className="rounded-full border border-[#DCE3DF] bg-white px-3 py-1 text-[11px] font-semibold text-muted tabular">
+              <span className="rounded-full border border-[#DCE3DF] bg-white px-3 py-1 text-xs font-semibold text-muted tabular">
                 TA {selectedProject.fiscalYear}
               </span>
               <StatusBadge badge={selectedProject.badge} compact />
               {selectedProject.validMismatchCount > 0 ? (
-                <span className="rounded-full border border-[#F1C1C1] bg-status-red-bg px-3 py-1 text-[11px] font-semibold text-status-red tabular">
+                <span className="rounded-full border border-[#F1C1C1] bg-status-red-bg px-3 py-1 text-xs font-semibold text-status-red tabular">
                   {selectedProject.validMismatchCount} laporan tidak sesuai
                 </span>
               ) : null}
               {selectedProject.responses.length === 0 ? (
-                <span className="rounded-full border border-[#EAD39C] bg-status-amber-bg px-3 py-1 text-[11px] font-semibold text-status-amber">
+                <span className="rounded-full border border-[#EAD39C] bg-status-amber-bg px-3 py-1 text-xs font-semibold text-status-amber">
                   Belum ada hak jawab
                 </span>
               ) : null}
@@ -722,8 +787,8 @@ export function OfficialPanelClient({
                 </span>
               </div>
               <p className="mt-1.5 text-xs text-[#DCE9F7]">
-                Menyimpan foto bertanda waktu, koordinat GPS, dan sidik gambar
-                dHash untuk proyek {selectedProject.code}.
+                Menyimpan foto bertanda koordinat, waktu, dan sidik gambar
+                untuk proyek {selectedProject.code}.
               </p>
               <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-[#173052]">
                 <div
@@ -901,7 +966,7 @@ export function OfficialPanelClient({
                     </p>
                   </div>
                   <span
-                    className={`rounded-full px-3 py-1 text-[11px] font-semibold tabular ${
+                    className={`rounded-full px-3 py-1 text-xs font-semibold tabular ${
                       coords?.withinGeofence
                         ? "bg-[#EBF3EA] text-field-green-dark"
                         : "bg-status-amber-bg text-status-amber"
@@ -952,7 +1017,29 @@ export function OfficialPanelClient({
                   ) : null}
                 </div>
 
-                {!isOfficialRole ? (
+                {logoutWarning ? (
+        <div
+          role="alert"
+          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#F1C1C1] bg-status-red-bg px-4 py-3 text-xs font-medium text-status-red"
+        >
+          <p>{logoutWarning.message}</p>
+          {logoutWarning.pendingSync ? (
+            <button
+              type="button"
+              disabled={authLoading}
+              onClick={handleSyncRevocation}
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-[#F1C1C1] bg-white px-4 text-xs font-semibold text-status-red transition-colors hover:bg-surface disabled:opacity-60"
+            >
+              <RefreshCw size={13} aria-hidden="true" />
+              <span>
+                {authLoading ? "Menyinkronkan..." : "Sinkronkan pencabutan"}
+              </span>
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {!isOfficialRole ? (
                   <p className="mt-3 rounded-[20px] border border-[#EAD39C] bg-status-amber-bg px-4 py-2.5 text-xs text-status-amber">
                     Aktifkan sesi Perangkat Desa di atas untuk mengambil dan
                     mengunggah foto progres.
@@ -1005,7 +1092,7 @@ export function OfficialPanelClient({
                       <SlidersHorizontal size={14} className="text-muted" />
                       <span>Opsi simulasi uji (Demo)</span>
                     </span>
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted tabular">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted tabular">
                       <span>
                         {gpsMode === "within"
                           ? "GPS dalam radius (14 m)"
@@ -1055,7 +1142,7 @@ export function OfficialPanelClient({
                         <p className="text-xs font-bold text-navy">
                           Uji deteksi foto arsip lama (dHash)
                         </p>
-                        <p className="mt-0.5 text-[11px] text-muted">
+                        <p className="mt-0.5 text-xs text-muted">
                           Mengambil foto berkas arsip CM-02 TA 2025 untuk
                           menguji peringatan deteksi foto daur ulang.
                         </p>
@@ -1223,7 +1310,7 @@ export function OfficialPanelClient({
                         placeholder="Contoh: Pengukuran ulang volume cor segmen pertama dikoreksi dari 180 m menjadi 150 m."
                         className="mt-1.5 w-full rounded-xl border border-[#EAD39C] bg-white px-3.5 py-2.5 text-xs text-navy disabled:opacity-60"
                       />
-                      <p className="mt-1 text-[11px] text-status-amber tabular">
+                      <p className="mt-1 text-xs text-status-amber tabular">
                         {decreaseReason.trim().length} / minimal 8 karakter
                       </p>
                     </div>
@@ -1246,7 +1333,7 @@ export function OfficialPanelClient({
                       placeholder="Jelaskan volume pekerjaan yang selesai, material di lokasi, atau kendala lapangan."
                       className="mt-1.5 w-full rounded-xl border border-[#DCE3DF] bg-[#F4F7F5] px-3.5 py-2.5 text-sm text-navy disabled:opacity-60"
                     />
-                    <p className="mt-1 text-[11px] text-muted tabular">
+                    <p className="mt-1 text-xs text-muted tabular">
                       {caption.trim().length} / 320 karakter
                     </p>
                   </div>

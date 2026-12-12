@@ -4,7 +4,7 @@ import {
   OfficialPanelClient,
   type OfficialPanelTab,
 } from "@/components/OfficialPanelClient";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionCheckResult } from "@/lib/auth";
 import { getVillageSnapshot } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -29,11 +29,15 @@ function parseInitialTab(raw: string | string[] | undefined): OfficialPanelTab {
 }
 
 export default async function KelolaPage({ searchParams }: KelolaPageProps) {
-  const [snapshot, user, resolvedSearchParams] = await Promise.all([
-    getVillageSnapshot(),
-    getSessionUser(),
+  const [session, resolvedSearchParams] = await Promise.all([
+    getSessionCheckResult(),
     searchParams,
   ]);
+  const user = session.status === "authenticated" ? session.user : null;
+  const snapshot =
+    user?.role === "perangkat_desa" && user.villageId
+      ? await getVillageSnapshot({ villageId: user.villageId })
+      : await getVillageSnapshot();
 
   const rawProyek = resolvedSearchParams.proyek;
   const initialProjectCode = Array.isArray(rawProyek)

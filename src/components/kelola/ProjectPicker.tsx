@@ -100,7 +100,7 @@ export function ProjectPicker({ projects, selectedCode, onSelect }: ProjectPicke
               value={pickerQuery}
               onChange={(e) => setPickerQuery(e.target.value)}
               placeholder="Cari kode, nama proyek, atau lokasi..."
-              className="min-h-11 w-full rounded-full border border-[#DCE3DF] bg-[#F4F7F5] py-2 pl-9 pr-9 text-xs text-navy placeholder:text-subtle focus:border-field-green focus:bg-white focus:outline-none"
+              className="min-h-11 w-full rounded-full border border-[#DCE3DF] bg-[#F4F7F5] py-2 pl-9 pr-11 text-xs text-navy placeholder:text-subtle focus:border-field-green focus:bg-white"
             />
             {pickerQuery.length > 0 ? (
               <button
@@ -110,14 +110,14 @@ export function ProjectPicker({ projects, selectedCode, onSelect }: ProjectPicke
                   setPickerQuery("");
                   pickerSearchRef.current?.focus();
                 }}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-muted hover:bg-white hover:text-navy"
+                className="absolute right-0.5 top-1/2 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:bg-white hover:text-navy"
               >
                 <X size={14} aria-hidden="true" />
               </button>
             ) : null}
           </div>
 
-          <p className="mt-2 px-1 text-[11px] text-muted">
+          <p className="mt-2 px-1 text-xs text-muted">
             Diurutkan dari proyek prioritas (merah, belum ada bukti, perlu dicek, hingga terverifikasi).
           </p>
 
@@ -152,7 +152,7 @@ export function ProjectPicker({ projects, selectedCode, onSelect }: ProjectPicke
                           <span className="text-xs font-bold text-navy tabular">
                             {project.code}
                           </span>
-                          <span className="text-[11px] text-muted tabular">
+                          <span className="text-xs text-muted tabular">
                             TA {project.fiscalYear}
                           </span>
                         </div>
@@ -161,7 +161,7 @@ export function ProjectPicker({ projects, selectedCode, onSelect }: ProjectPicke
                       <p className="mt-1 text-xs font-bold text-navy">
                         {project.title}
                       </p>
-                      <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted tabular">
+                      <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-muted tabular">
                         <span>
                           Cair {project.disbursedPct}% | Fisik{" "}
                           {project.latestProgressPct !== null

@@ -249,7 +249,7 @@ export function createProjectPinElement(options: {
   button.setAttribute("aria-pressed", String(isSelected));
   button.style.zIndex = isSelected ? "30" : "20";
   button.className =
-    "group relative flex min-h-11 min-w-11 cursor-pointer items-end justify-center bg-transparent p-0 focus-visible:outline-none";
+    "group relative flex min-h-11 min-w-11 cursor-pointer items-end justify-center bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-[#4E9A47] focus-visible:outline-offset-2";
 
   const wrapper = document.createElement("span");
   wrapper.className = "relative flex flex-col items-center";
@@ -373,7 +373,7 @@ export function createSinglePointPinElement(options: {
   if (options.badgeText) {
     const badgeSpan = document.createElement("span");
     badgeSpan.className =
-      "rounded bg-white/15 px-1 py-0.5 text-[10px] font-semibold leading-none text-white";
+      "rounded bg-white/15 px-1 py-0.5 text-xs font-semibold leading-none text-white";
     badgeSpan.textContent = options.badgeText;
     pill.appendChild(badgeSpan);
 

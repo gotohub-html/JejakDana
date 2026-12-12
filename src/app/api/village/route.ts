@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth";
-import { getVillageSnapshot, resetDemoDatabase } from "@/lib/store";
+import { isDemoLoginEnabled, requireVerifiedSession } from "@/lib/auth";
+import {
+  NonDemoResetForbiddenError,
+  getVillageSnapshot,
+  resetDemoDatabase,
+} from "@/lib/store";
 
 export async function GET() {
   try {
@@ -17,12 +21,31 @@ export async function POST(request: Request) {
     readonly action?: string;
   };
   if (body.action === "reset") {
-    if (process.env.ALLOW_DEMO_RESET !== "true") {
-      return NextResponse.json({ error: "Reset data demo dimatikan di server ini." }, { status: 403 });
+    if (
+      process.env.ALLOW_DEMO_RESET !== "true" ||
+      !isDemoLoginEnabled() ||
+      process.env.VERCEL_ENV === "production"
+    ) {
+      return NextResponse.json(
+        {
+          error: "Reset data demo dimatikan di server ini.",
+          code: "DEMO_RESET_DISABLED",
+        },
+        { status: 403 },
+      );
     }
-    const user = await getSessionUser();
-    if (user?.role !== "admin") {
-      return NextResponse.json({ error: "Reset hanya untuk admin." }, { status: 403 });
+    const session = await requireVerifiedSession();
+    if (!session.ok) {
+      return NextResponse.json(
+        { error: session.error, code: session.code },
+        { status: session.status },
+      );
+    }
+    if (session.user.role !== "admin") {
+      return NextResponse.json(
+        { error: "Reset hanya untuk admin.", code: "ROLE_FORBIDDEN" },
+        { status: 403 },
+      );
     }
     try {
       const snapshot = await resetDemoDatabase();
@@ -31,6 +54,12 @@ export async function POST(request: Request) {
         snapshot,
       });
     } catch (err) {
+      if (err instanceof NonDemoResetForbiddenError) {
+        return NextResponse.json(
+          { error: err.message, code: err.code },
+          { status: 403 },
+        );
+      }
       console.error("POST /api/village reset", err);
       return NextResponse.json({ error: "Gagal mereset data demo." }, { status: 500 });
     }

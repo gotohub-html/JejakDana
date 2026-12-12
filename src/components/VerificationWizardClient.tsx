@@ -60,7 +60,7 @@ export function VerificationWizardClient({
   project,
   initialUser,
 }: VerificationWizardClientProps) {
-  const { user, setUser } = useSyncedSession(initialUser);
+  const { user, setUser, demoLoginEnabled } = useSyncedSession(initialUser);
   const [quickLoginLoading, setQuickLoginLoading] = useState<boolean>(false);
   const [quickLoginError, setQuickLoginError] = useState<string | null>(null);
 
@@ -98,6 +98,7 @@ export function VerificationWizardClient({
 
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [staleClaimError, setStaleClaimError] = useState<string | null>(null);
   const [rateLimitState, setRateLimitState] = useState<{
     readonly active: boolean;
     readonly message: string;
@@ -105,6 +106,7 @@ export function VerificationWizardClient({
   }>({ active: false, message: "", retrySeconds: 0 });
   const [submittedResult, setSubmittedResult] =
     useState<SubmittedResult | null>(null);
+  const targetProgressUpdateId = project.latestPhoto?.id ?? null;
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -186,11 +188,17 @@ export function VerificationWizardClient({
     return null;
   }, [mismatchReason, physicalState, verdict]);
 
+  const trimmedNoteLength = note.trim().length;
+  const isNoteValid =
+    trimmedNoteLength <= 280 &&
+    (verdict !== "tidak_sesuai" || trimmedNoteLength >= 10);
+
   const isStep3SelectionComplete =
     signPresent !== null &&
     physicalState !== null &&
     verdict !== null &&
-    (verdict === "sesuai" || mismatchReason !== null);
+    (verdict === "sesuai" || mismatchReason !== null) &&
+    isNoteValid;
 
   const currentProjectBadge = submittedResult
     ? submittedResult.project.badge
@@ -378,11 +386,15 @@ export function VerificationWizardClient({
         img.src = project.heroImage;
       });
 
+      const isSecondPhoto = capturedPhoto !== null;
       const processed = await processFieldPhotoFromSource({
         source: img,
         projectCode: project.code,
         distanceLabel: `${activeGeo.distanceM} m`,
         faceBlurEnabled,
+        cropRegion: isSecondPhoto
+          ? { sx: 0.22, sy: 0.22, sw: 0.56, sh: 0.56 }
+          : undefined,
       });
       if (capturedPhoto) {
         setDetailPhoto(processed);
@@ -403,6 +415,7 @@ export function VerificationWizardClient({
   ) {
     event.preventDefault();
     setSubmitError(null);
+    setStaleClaimError(null);
     setRateLimitState({ active: false, message: "", retrySeconds: 0 });
 
     if (!capturedPhoto || !detailPhoto) {
@@ -425,6 +438,19 @@ export function VerificationWizardClient({
       return;
     }
 
+    const trimmedNote = note.trim();
+    if (trimmedNote.length > 280) {
+      setSubmitError("Catatan lapangan maksimal 280 karakter.");
+      return;
+    }
+
+    if (verdict === "tidak_sesuai" && trimmedNote.length < 10) {
+      setSubmitError(
+        "Tulis catatan faktual minimal 10 karakter untuk penilaian tidak sesuai.",
+      );
+      return;
+    }
+
     if (contradictionMessage) {
       setSubmitError(contradictionMessage);
       return;
@@ -442,9 +468,11 @@ export function VerificationWizardClient({
             verdict,
             mismatchReason:
               verdict === "tidak_sesuai" ? mismatchReason : undefined,
-            note: note.trim(),
+            note: trimmedNote,
             photoDataUrl: capturedPhoto.dataUrl,
             detailPhotoDataUrl: detailPhoto.dataUrl,
+            detailPhotoHash: detailPhoto.photoHash,
+            progressUpdateId: targetProgressUpdateId,
             signPresent,
             observedVolume:
               observedVolume.trim() === ""
@@ -467,7 +495,11 @@ export function VerificationWizardClient({
         readonly project?: ComputedProject;
       };
 
-      if (response.status === 429 || payload.code === "RATE_LIMIT") {
+      if (
+        response.status === 429 ||
+        payload.code === "RATE_LIMIT" ||
+        payload.code === "DEVICE_RATE_LIMIT"
+      ) {
         setRateLimitState({
           active: true,
           message:
@@ -475,6 +507,17 @@ export function VerificationWizardClient({
             `Batas ${MAX_VERIFICATIONS_PER_HOUR} laporan per jam tercapai.`,
           retrySeconds: 300,
         });
+        return;
+      }
+
+      if (
+        response.status === 409 ||
+        payload.code === "STALE_PROGRESS_CLAIM"
+      ) {
+        setStaleClaimError(
+          payload.error ??
+            "Klaim progres terbaru proyek berubah saat Anda mengambil foto. Muat ulang agar penilaian terikat pada klaim terbaru.",
+        );
         return;
       }
 
@@ -538,7 +581,7 @@ export function VerificationWizardClient({
           </div>
         </header>
 
-        {step < 4 && (
+        {user !== null && step < 4 && (
           <nav aria-label="Tahapan verifikasi lapangan" className="mt-4 rounded-[24px] border border-[#DCE8DA] bg-[#EBF3EA]/75 px-4 py-4 sm:px-6">
             <p className="mb-2.5 text-xs font-bold text-navy">Langkah {step} dari {stepItems.length}</p>
             <ol className="grid grid-cols-3 gap-2.5">
@@ -642,23 +685,25 @@ export function VerificationWizardClient({
                   {user ? `${user.name} (${user.roleLabel})` : "Belum masuk"}
                 </strong>
               </span>
-              <Link
-                href={`/masuk?next=/proyek/${project.code}/cek`}
-                className="inline-flex min-h-11 items-center px-1.5 font-semibold text-field-green-dark underline underline-offset-4 hover:text-navy"
-              >
-                {user ? "Ganti akun" : "Masuk"}
-              </Link>
+              {user ? (
+                <Link
+                  href={`/masuk?next=${encodeURIComponent(`/proyek/${project.code}/cek`)}`}
+                  className="inline-flex min-h-11 items-center px-1.5 font-semibold text-field-green-dark underline underline-offset-4 hover:text-navy"
+                >
+                  Ganti akun
+                </Link>
+              ) : null}
 
-              {DEMO_TOOLS_ENABLED && step < 4 ? (
+              {user !== null && DEMO_TOOLS_ENABLED && step < 4 ? (
                 <button
                   type="button"
                   aria-expanded={demoBarOpen}
                   onClick={() => setDemoBarOpen((prev) => !prev)}
-                  className="ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#DCE8DA] bg-[#EBF3EA] px-3.5 text-[11px] font-semibold text-[#256B28] transition-colors hover:bg-[#DCE8DA]"
+                  className="ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#DCE8DA] bg-[#EBF3EA] px-3.5 text-xs font-semibold text-[#256B28] transition-colors hover:bg-[#DCE8DA]"
                 >
                   <SlidersHorizontal size={12} aria-hidden="true" />
                   <span>Mode Uji Demo</span>
-                  <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-navy tabular">
+                  <span className="rounded-full bg-white px-2 py-0.5 text-xs font-bold text-navy tabular">
                     {scenarioTagLabel}
                   </span>
                   {demoBarOpen ? (
@@ -697,7 +742,7 @@ export function VerificationWizardClient({
             </div>
           ) : null}
 
-          {demoBarOpen && step < 4 ? (
+          {user !== null && DEMO_TOOLS_ENABLED && demoBarOpen && step < 4 ? (
             <div className="mt-3 rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs font-bold text-navy">
@@ -707,7 +752,7 @@ export function VerificationWizardClient({
                   type="button"
                   disabled={geoLoading}
                   onClick={handleRequestRealGps}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#DCE3DF] bg-white px-3.5 text-[11px] font-semibold text-navy hover:bg-[#EBF3EA] disabled:opacity-60"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#DCE3DF] bg-white px-3.5 text-xs font-semibold text-navy hover:bg-[#EBF3EA] disabled:opacity-60"
                 >
                   <LocateFixed size={12} aria-hidden="true" />
                   <span>
@@ -746,47 +791,76 @@ export function VerificationWizardClient({
 
         </div>
 
-        {user === null && step < 4 ? (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#EAD39C] bg-[#FDF3D7] px-4 py-3.5 text-xs text-navy">
-            <div className="flex items-start gap-2.5">
-              <LogIn
-                size={16}
-                aria-hidden="true"
-                className="mt-0.5 shrink-0 text-[#92540C]"
-              />
-              <div>
-                <p className="font-semibold text-navy">
-                  Masuk sebelum mengirim verifikasi.
-                </p>
-                {quickLoginError ? (
-                  <p className="mt-1 font-medium text-[#B82323]">
-                    {quickLoginError}
-                  </p>
-                ) : null}
+        {user === null ? (
+          <section
+            aria-labelledby="gate-login-heading"
+            className="mt-5 rounded-[28px] border border-[#E4EAE6] bg-white p-6 shadow-[0_14px_40px_rgba(11,31,59,0.05)] sm:p-8"
+          >
+            <div className="max-w-2xl">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#DCE8DA] bg-[#EBF3EA] px-3.5 py-1.5 text-xs font-bold text-field-green-dark">
+                <LogIn size={14} aria-hidden="true" />
+                <span>Masuk diperlukan sebelum mulai</span>
               </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled={quickLoginLoading}
-                onClick={handleQuickLoginWarga}
-                className="inline-flex min-h-11 items-center rounded-full bg-navy px-4 text-xs font-semibold text-white transition-colors hover:bg-navy-soft disabled:opacity-60"
+              <h2
+                id="gate-login-heading"
+                className="mt-4 text-xl font-bold tracking-tight text-navy sm:text-2xl"
               >
-                {quickLoginLoading
-                  ? "Memproses..."
-                  : "Masuk Cepat Warga #701"}
-              </button>
-              <Link
-                href={`/masuk?next=/proyek/${project.code}/cek`}
-                className="inline-flex min-h-11 items-center rounded-full border border-[#DCE3DF] bg-white px-4 text-xs font-semibold text-navy hover:bg-[#F4F7F5]"
-              >
-                Halaman Masuk
-              </Link>
+                Masuk dulu sebelum mengambil bukti lapangan
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-muted">
+                Verifikasi lokasi GPS dan dua foto kamera hanya dapat dikirim dengan akun warga yang aktif. Masuk di awal agar foto yang Anda ambil tidak hilang saat berpindah halaman.
+              </p>
+
+              <div className="mt-5 flex flex-wrap items-center gap-3">
+                <Link
+                  href={`/masuk?next=${encodeURIComponent(`/proyek/${project.code}/cek`)}`}
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-navy px-6 text-sm font-semibold text-white transition-colors hover:bg-navy-soft"
+                >
+                  <LogIn size={16} aria-hidden="true" />
+                  <span>Masuk untuk tambah bukti</span>
+                </Link>
+                <Link
+                  href={`/proyek/${project.code}/lapor`}
+                  className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#DCE8DA] bg-[#EBF3EA] px-5 text-sm font-semibold text-[#256B28] transition-colors hover:bg-[#DCE8DA]"
+                >
+                  Buka draf LAPOR! tanpa masuk
+                </Link>
+                <Link
+                  href={`/proyek/${project.code}`}
+                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[#DCE3DF] bg-white px-5 text-sm font-semibold text-navy transition-colors hover:bg-[#F4F7F5]"
+                >
+                  <ArrowLeft size={15} aria-hidden="true" />
+                  <span>Kembali ke detail {project.code}</span>
+                </Link>
+              </div>
+
+              {DEMO_TOOLS_ENABLED && demoLoginEnabled ? (
+                <div className="mt-6 border-t border-[#E6ECE8] pt-4">
+                  <p className="text-xs font-medium text-muted">
+                    Alat demo lokal aktif: Anda dapat memakai akun contoh untuk uji coba cepat.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={quickLoginLoading}
+                    onClick={handleQuickLoginWarga}
+                    className="mt-2.5 inline-flex min-h-11 items-center rounded-full border border-[#DCE3DF] bg-[#F4F7F5] px-4 text-xs font-semibold text-navy transition-colors hover:bg-[#EBF3EA] disabled:opacity-60"
+                  >
+                    {quickLoginLoading
+                      ? "Memproses..."
+                      : "Masuk Cepat Warga #701"}
+                  </button>
+                  {quickLoginError ? (
+                    <p className="mt-2 text-xs font-medium text-[#B82323]">
+                      {quickLoginError}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
-          </div>
+          </section>
         ) : null}
 
-        {step === 1 ? (
+        {user !== null && step === 1 ? (
           <LangkahLokasi
             project={project}
             user={user}
@@ -804,7 +878,7 @@ export function VerificationWizardClient({
           />
         ) : null}
 
-        {step === 2 ? (
+        {user !== null && step === 2 ? (
           <section className="mt-5 rounded-[28px] border border-[#E4EAE6] bg-white p-5 shadow-[0_14px_40px_rgba(11,31,59,0.05)] sm:p-8">
             <div className="flex flex-col gap-3 border-b border-[#E6ECE8] pb-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
@@ -1104,7 +1178,7 @@ export function VerificationWizardClient({
           </section>
         ) : null}
 
-        {step === 3 ? (
+        {user !== null && step === 3 ? (
           <form
             onSubmit={handleSubmitVerification}
             className="mt-5 rounded-[28px] border border-[#E4EAE6] bg-white p-5 shadow-[0_14px_40px_rgba(11,31,59,0.05)] sm:p-8"
@@ -1319,22 +1393,60 @@ export function VerificationWizardClient({
                   htmlFor="verification-note"
                   className="text-sm font-bold text-navy"
                 >
-                  Catatan singkat lapangan (opsional)
+                  {verdict === "tidak_sesuai"
+                    ? "Catatan faktual lapangan (wajib)"
+                    : "Catatan singkat lapangan (opsional)"}
                 </label>
                 <span className="text-xs text-muted tabular">
-                  {note.length}/400
+                  {note.length}/280
                 </span>
               </div>
+              {verdict === "tidak_sesuai" ? (
+                <p id="verification-note-help" className="mt-1 text-xs text-muted">
+                  Tulis fakta yang kamu lihat, tanpa nama orang. Minimal 10 karakter, maksimal 280 karakter.
+                </p>
+              ) : null}
               <textarea
                 id="verification-note"
                 rows={3}
-                maxLength={400}
+                maxLength={280}
+                aria-describedby={
+                  verdict === "tidak_sesuai" ? "verification-note-help" : undefined
+                }
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Contoh: Panjang jalan yang baru dicor sekitar 180 m, bagian ujung timur masih tanah."
-                className="mt-2 w-full rounded-[20px] border border-[#DCE3DF] bg-[#F4F7F5] px-4 py-3 text-sm text-navy placeholder:text-subtle focus:border-field-green focus:outline-none"
+                placeholder={
+                  verdict === "tidak_sesuai"
+                    ? "Tulis fakta yang kamu lihat, tanpa nama orang. Contoh: Panjang jalan dicor sekitar 180 m, ujung timur masih tanah."
+                    : "Tulis fakta yang kamu lihat, tanpa nama orang."
+                }
+                className="mt-2 w-full rounded-[20px] border border-[#DCE3DF] bg-[#F4F7F5] px-4 py-3 text-sm text-navy placeholder:text-subtle focus:border-field-green"
               />
             </div>
+
+            {staleClaimError ? (
+              <div
+                role="alert"
+                className="mt-6 rounded-[20px] border border-[#EAD39C] bg-status-amber-bg p-5"
+              >
+                <h3 className="text-base font-bold text-status-amber">
+                  Klaim progres proyek telah berubah
+                </h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-navy">
+                  {staleClaimError}
+                </p>
+                <div className="mt-4 flex flex-wrap gap-3">
+                  <button
+                    type="button"
+                    onClick={() => window.location.reload()}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-full bg-navy px-5 text-xs font-semibold text-white hover:bg-navy-soft"
+                  >
+                    <RefreshCw size={14} aria-hidden="true" />
+                    <span>Muat ulang klaim terbaru</span>
+                  </button>
+                </div>
+              </div>
+            ) : null}
 
             {rateLimitState.active ? (
               <div
@@ -1395,7 +1507,11 @@ export function VerificationWizardClient({
               <div className="flex flex-wrap items-center gap-3">
                 {!isStep3SelectionComplete ? (
                   <span className="text-xs font-medium text-muted">
-                    Pilih kondisi fisik dan penilaian Anda terlebih dahulu
+                    {verdict === "tidak_sesuai" &&
+                    mismatchReason !== null &&
+                    trimmedNoteLength < 10
+                      ? "Tulis catatan faktual minimal 10 karakter sebelum mengirim"
+                      : "Pilih kondisi fisik dan penilaian Anda terlebih dahulu"}
                   </span>
                 ) : null}
                 <button
@@ -1416,7 +1532,7 @@ export function VerificationWizardClient({
           </form>
         ) : null}
 
-        {step === 4 && submittedResult ? (
+        {user !== null && step === 4 && submittedResult ? (
           <HasilTerkirim
             project={project}
             result={submittedResult}

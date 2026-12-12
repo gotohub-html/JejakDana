@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { requireVerifiedSession } from "@/lib/auth";
 import { moderationPatchSchema } from "@/lib/schemas";
 import { moderateCitizenVerification } from "@/lib/store";
 
@@ -8,16 +8,20 @@ export async function PATCH(
   context: { readonly params: Promise<{ readonly id: string }> },
 ) {
   const { id } = await context.params;
-  const user = await getSessionUser();
-  if (!user) {
+  const session = await requireVerifiedSession();
+  if (!session.ok) {
     return NextResponse.json(
-      { error: "Silakan masuk sebagai admin moderasi terlebih dahulu." },
-      { status: 401 },
+      { error: session.error, code: session.code },
+      { status: session.status },
     );
   }
+  const user = session.user;
   if (user.role !== "admin") {
     return NextResponse.json(
-      { error: "Moderasi laporan warga hanya tersedia untuk akun admin" },
+      {
+        error: "Moderasi laporan warga hanya tersedia untuk akun admin",
+        code: "ROLE_FORBIDDEN",
+      },
       { status: 403 },
     );
   }
@@ -34,12 +38,16 @@ export async function PATCH(
   try {
     const result = await moderateCitizenVerification({
       verificationId: id,
+      actedBy: user,
       moderation: parsed.data.moderation,
       moderationReason: parsed.data.moderationReason,
     });
 
     if (!result.ok) {
-      return NextResponse.json({ error: result.error }, { status: result.status });
+      return NextResponse.json(
+        { error: result.error, code: result.code },
+        { status: result.status },
+      );
     }
 
     return NextResponse.json(result.data);

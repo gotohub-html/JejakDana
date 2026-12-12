@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowUpRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { IllustrationTag } from "@/components/IllustrationTag";
+import { isIllustrationPhoto } from "@/lib/illustration";
 import {
   formatCompactMillion,
   type ComputedProject,
@@ -29,19 +29,11 @@ function formatTreemapAmount(million: number): string {
 }
 
 const FIELD_DOT: Record<VillageFieldKey, string> = {
-  pembangunan: "bg-[#0B1F3B]",
-  pemerintahan: "bg-[#256B28]",
-  pemberdayaan: "bg-[#4E9A47]",
+  pembangunan: "bg-navy",
+  pemerintahan: "bg-field-green-dark",
+  pemberdayaan: "bg-field-green",
   bencana: "bg-[#7CAF77]",
   pembinaan: "bg-[#A9CCA4]",
-};
-
-const FIELD_SHORT_LABEL: Record<VillageFieldKey, string> = {
-  pembangunan: "Bangun",
-  pemerintahan: "Pem",
-  pemberdayaan: "Daya",
-  bencana: "Bnc",
-  pembinaan: "Bina",
 };
 
 export function VillageTreemap({
@@ -59,8 +51,8 @@ export function VillageTreemap({
     spotlightProject?.latestPhoto?.photoUrl ??
     spotlightProject?.heroImage ??
     "/images/road-concrete.webp";
-  const spotlightCode = spotlightProject?.code ?? "CM-01";
-  const spotlightTitle = spotlightProject?.title ?? "Jalan Rabat Beton RT 03";
+  const spotlightCode = spotlightProject?.code ?? null;
+  const spotlightTitle = spotlightProject?.title ?? "Sorotan Proyek Desa";
 
   const highlightedField =
     (activeField !== "semua"
@@ -70,7 +62,7 @@ export function VillageTreemap({
   const maxShare = Math.max(...fields.map((f) => f.sharePct), 1);
 
   return (
-    <section id="alokasi-apbdes" className="bg-white jejak-ambient-surface py-12 lg:py-16">
+    <section id="alokasi-apbdes" className="bg-canvas py-12 lg:py-16">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 xl:px-12">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <h2 className="max-w-[560px] text-3xl font-bold leading-[1.1] tracking-[-0.025em] text-navy sm:text-4xl lg:text-[42px]">
@@ -79,7 +71,7 @@ export function VillageTreemap({
           </h2>
 
           <div className="max-w-[420px]">
-            <p className="text-[15px] leading-relaxed text-[#556270]">
+            <p className="text-[15px] leading-relaxed text-muted">
               Ketuk satu bidang untuk menyaring peta dan daftar proyek di bawah.
             </p>
             {activeField !== "semua" ? (
@@ -93,7 +85,7 @@ export function VillageTreemap({
                 <button
                   type="button"
                   onClick={() => onSelectField("semua")}
-                  className="inline-flex min-h-11 items-center rounded-full border border-[#DCE4DF] bg-[#F4F7F5] px-4 text-sm font-semibold text-navy transition-colors hover:bg-[#EBF3EA]"
+                  className="inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-4 text-sm font-semibold text-navy transition-colors hover:bg-sage"
                 >
                   Tampilkan semua bidang
                 </button>
@@ -102,11 +94,8 @@ export function VillageTreemap({
           </div>
         </div>
 
-        <div
-          data-motion="bento"
-          className="mt-8 grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12"
-        >
-          <div className="flex flex-col justify-between rounded-[24px] p-6 lg:col-span-4 jejak-glass-card">
+        <div className="mt-8 grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
+          <div className="flex flex-col justify-between rounded-[24px] border border-line bg-canvas p-6 shadow-sm lg:col-span-4">
             <div>
               <p className="text-sm font-bold text-navy">
                 Rincian Alokasi Bidang
@@ -128,8 +117,8 @@ export function VillageTreemap({
                       onClick={() => handleSelect(field.key)}
                       className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-left transition-colors ${
                         selected
-                          ? "bg-[#0B1F3B] text-white"
-                          : "bg-white/80 text-navy backdrop-blur-sm hover:bg-white"
+                          ? "bg-navy text-white"
+                          : "bg-surface text-navy hover:bg-sage"
                       }`}
                     >
                       <div className="min-w-0 flex-1">
@@ -144,7 +133,7 @@ export function VillageTreemap({
                         </p>
                         <p
                           className={`mt-0.5 pl-4 text-xs tabular ${
-                            selected ? "text-[#CBD6E4]" : "text-[#556270]"
+                            selected ? "text-[#CBD6E4]" : "text-muted"
                           }`}
                         >
                           {subLabel}, {formatCompactMillion(field.budgetMillion)}
@@ -160,20 +149,24 @@ export function VillageTreemap({
               </div>
             </div>
 
-            <div className="mt-6 border-t border-[#DCE4DF] pt-5">
+            <div className="mt-6 border-t border-line pt-5">
               <p className="font-kpi text-3xl font-bold text-navy tabular">
                 {formatTreemapAmount(totalBudgetMillion)}
               </p>
-              <p className="mt-1 text-xs font-medium text-[#556270]">
+              <p className="mt-1 text-xs font-medium text-muted">
                 Ketuk bidang untuk menyaring proyek
               </p>
             </div>
           </div>
 
-          <div className="relative flex min-h-[360px] flex-col justify-between overflow-hidden rounded-[24px] bg-[#0B1F3B] p-6 text-white lg:col-span-4">
+          <div className="relative flex min-h-[360px] flex-col justify-between overflow-hidden rounded-[24px] bg-navy p-6 text-white lg:col-span-4">
             <Image
               src={spotlightImg}
-              alt={`Foto lapangan ${spotlightTitle}`}
+              alt={
+                isIllustrationPhoto(spotlightImg)
+                  ? "Foto ilustrasi, bukan foto proyek ini"
+                  : `Foto lapangan ${spotlightTitle}`
+              }
               fill
               sizes="(min-width: 1024px) 33vw, 100vw"
               className="object-cover"
@@ -190,13 +183,13 @@ export function VillageTreemap({
                 Sorotan proyek lapangan
               </p>
               <h3 className="mt-1.5 text-xl font-bold leading-snug text-white">
-                {spotlightCode} {spotlightTitle}
+                {spotlightCode ? `${spotlightCode} ${spotlightTitle}` : spotlightTitle}
               </h3>
 
               <div className="mt-4">
                 <Meteran
-                  disbursedPct={spotlightProject?.disbursedPct ?? 70}
-                  progressPct={spotlightProject?.latestProgressPct ?? 30}
+                  disbursedPct={spotlightProject?.disbursedPct ?? 0}
+                  progressPct={spotlightProject?.latestProgressPct ?? 0}
                   tone="dark"
                 />
               </div>
@@ -204,20 +197,21 @@ export function VillageTreemap({
 
             <div className="relative z-20 mt-6">
               <Link
-                href={`/proyek/${spotlightCode}`}
-                className="inline-flex min-h-11 items-center gap-3 rounded-full bg-white/92 py-1.5 pl-4 pr-1.5 text-sm font-semibold text-[#0B1F3B] shadow-md backdrop-blur-md transition hover:bg-white"
+                href={
+                  spotlightProject
+                    ? `/proyek/${spotlightProject.code}`
+                    : "/lapor"
+                }
+                className="inline-flex min-h-11 items-center rounded-full bg-canvas px-5 text-sm font-semibold text-navy shadow-md transition hover:bg-sage"
               >
-                <span>Lihat bukti proyek</span>
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0B1F3B] text-white">
-                  <ArrowUpRight size={15} aria-hidden="true" />
-                </span>
+                {spotlightProject ? "Lihat bukti proyek" : "Pilih proyek"}
               </Link>
             </div>
           </div>
 
-          <div className="flex flex-col justify-between rounded-[24px] border border-white/15 bg-[#0B1F3B] p-6 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_20px_48px_rgba(11,31,59,0.18)] lg:col-span-4">
+          <div className="flex flex-col justify-between rounded-[24px] border border-white/15 bg-navy p-6 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_20px_48px_rgba(11,31,59,0.18)] lg:col-span-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-white/70">
+              <p className="text-xs font-semibold text-white/75">
                 {activeField !== "semua" ? "Bidang dipilih" : "Porsi terbesar"}
               </p>
               <p className="font-kpi mt-2 text-5xl font-bold leading-none tracking-tight text-white tabular">
@@ -235,58 +229,71 @@ export function VillageTreemap({
               </p>
             </div>
 
-            <div
-              data-motion="bars"
-              className="mt-6 grid grid-cols-5 items-end gap-2.5 pt-4"
-            >
-              {fields.map((field) => {
-                const isBarActive =
-                  activeField === "semua"
-                    ? field.key === highlightedField?.key
-                    : activeField === field.key;
-                const barHeightPx = Math.max(
-                  24,
-                  Math.round(Math.sqrt(field.sharePct / maxShare) * 136),
-                );
-                const pctLabel = field.sharePct.toFixed(1).replace(".", ",");
+            <div>
+              <div
+                data-motion="bars"
+                className="mt-6 grid grid-cols-5 items-end gap-2.5 pt-4"
+              >
+                {fields.map((field, index) => {
+                  const isBarActive =
+                    activeField === "semua"
+                      ? field.key === highlightedField?.key
+                      : activeField === field.key;
+                  const barHeightPx = Math.max(
+                    24,
+                    Math.round(Math.sqrt(field.sharePct / maxShare) * 136),
+                  );
+                  const pctLabel = field.sharePct.toFixed(1).replace(".", ",");
 
-                return (
-                  <button
-                    key={field.key}
-                    type="button"
-                    aria-pressed={activeField === field.key}
-                    aria-label={`${field.label} ${pctLabel}%`}
-                    onClick={() => handleSelect(field.key)}
-                    className="group flex min-h-11 flex-col items-center justify-end gap-1.5 text-center"
-                  >
-                    <div className="relative flex h-36 w-full items-end">
+                  return (
+                    <button
+                      key={field.key}
+                      type="button"
+                      aria-pressed={activeField === field.key}
+                      aria-label={`${field.label} ${pctLabel}%`}
+                      onClick={() => handleSelect(field.key)}
+                      className="group flex min-h-11 flex-col items-center justify-end gap-1.5 text-center"
+                    >
+                      <div className="relative flex h-36 w-full items-end">
+                        <span
+                          data-bar
+                          className={`block w-full rounded-2xl transition-all duration-300 ${
+                            isBarActive
+                              ? "bg-white"
+                              : "bg-white/25 group-hover:bg-white/45"
+                          }`}
+                          style={{ height: `${barHeightPx}px` }}
+                        />
+                      </div>
                       <span
-                        data-bar
-                        className={`block w-full rounded-2xl transition-all duration-300 ${
-                          isBarActive
-                            ? "bg-white"
-                            : "bg-white/25 group-hover:bg-white/45"
+                        className={`block text-xs font-bold tabular ${
+                          isBarActive ? "text-white" : "text-white/90"
                         }`}
-                        style={{ height: `${barHeightPx}px` }}
-                      />
-                    </div>
-                    <span
-                      className={`block w-full truncate text-[11px] font-semibold ${
-                        isBarActive ? "text-white" : "text-white/90"
-                      }`}
-                    >
-                      {FIELD_SHORT_LABEL[field.key]}
+                      >
+                        {index + 1}
+                      </span>
+                      <span
+                        className={`font-kpi block text-xs font-semibold tabular ${
+                          isBarActive ? "text-[#A7E39F]" : "text-[#BFD0E4]"
+                        }`}
+                      >
+                        {Math.round(field.sharePct)}%
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <ol className="mt-4 flex flex-wrap gap-x-3 gap-y-1.5 border-t border-white/15 pt-3 text-xs text-white/85">
+                {fields.map((field, index) => (
+                  <li key={field.key} className="inline-flex items-center gap-1">
+                    <span className="font-bold text-[#A7E39F] tabular">
+                      {index + 1}
                     </span>
-                    <span
-                      className={`font-kpi block text-[11px] font-semibold tabular ${
-                        isBarActive ? "text-[#A7E39F]" : "text-[#BFD0E4]"
-                      }`}
-                    >
-                      {Math.round(field.sharePct)}%
-                    </span>
-                  </button>
-                );
-              })}
+                    <span>{field.label}</span>
+                  </li>
+                ))}
+              </ol>
             </div>
           </div>
         </div>

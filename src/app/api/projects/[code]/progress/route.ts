@@ -1,23 +1,35 @@
 import { NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { requireVerifiedSession } from "@/lib/auth";
+import {
+  attachDeviceCookie,
+  consumeDeviceUploadQuota,
+} from "@/lib/rate-limit";
 import { progressSubmitSchema } from "@/lib/schemas";
 import { submitOfficialProgress } from "@/lib/store";
+import {
+  EvidenceImageInvalidError,
+  EvidenceProcessingUnavailableError,
+} from "@/lib/supabase/storage";
 
 export async function POST(
   request: Request,
   context: { readonly params: Promise<{ readonly code: string }> },
 ) {
   const { code } = await context.params;
-  const user = await getSessionUser();
-  if (!user) {
+  const session = await requireVerifiedSession();
+  if (!session.ok) {
     return NextResponse.json(
-      { error: "Silakan masuk sebagai perangkat desa terlebih dahulu." },
-      { status: 401 },
+      { error: session.error, code: session.code },
+      { status: session.status },
     );
   }
-  if (user.role !== "perangkat_desa" && user.role !== "admin") {
+  const user = session.user;
+  if (user.role !== "perangkat_desa") {
     return NextResponse.json(
-      { error: "Unggah progres resmi hanya untuk akun perangkat desa" },
+      {
+        error: "Unggah progres resmi hanya untuk akun perangkat desa",
+        code: "ROLE_FORBIDDEN",
+      },
       { status: 403 },
     );
   }
@@ -34,6 +46,38 @@ export async function POST(
     );
   }
 
+  const quota = await consumeDeviceUploadQuota({
+    request,
+    endpoint: "progress",
+  });
+  const withDeviceCookie = <T extends NextResponse>(response: T): T =>
+    attachDeviceCookie(response, request, quota.newCookieId);
+
+  if (quota.unavailable) {
+    return withDeviceCookie(
+      NextResponse.json(
+        {
+          error: "Layanan pembatas unggahan sedang tidak tersedia. Coba lagi beberapa saat.",
+          code: "RATE_LIMIT_UNAVAILABLE",
+        },
+        { status: 503 },
+      ),
+    );
+  }
+
+  if (!quota.allowed) {
+    return withDeviceCookie(
+      NextResponse.json(
+        {
+          error:
+            "Batas unggahan progres dari perangkat ini tercapai. Tunggu beberapa saat sebelum mencoba lagi.",
+          code: "DEVICE_RATE_LIMIT",
+        },
+        { status: 429 },
+      ),
+    );
+  }
+
   try {
     const result = await submitOfficialProgress({
       projectCode: code,
@@ -42,21 +86,41 @@ export async function POST(
     });
 
     if (!result.ok) {
-      return NextResponse.json(
-        { error: result.error, code: result.code },
-        { status: result.status },
+      return withDeviceCookie(
+        NextResponse.json(
+          { error: result.error, code: result.code },
+          { status: result.status },
+        ),
       );
     }
 
-    return NextResponse.json(result.data, { status: 201 });
+    return withDeviceCookie(NextResponse.json(result.data, { status: 201 }));
   } catch (err) {
+    if (err instanceof EvidenceImageInvalidError) {
+      return withDeviceCookie(
+        NextResponse.json(
+          { error: err.message, code: err.code },
+          { status: err.status },
+        ),
+      );
+    }
+    if (err instanceof EvidenceProcessingUnavailableError) {
+      return withDeviceCookie(
+        NextResponse.json(
+          { error: err.message, code: err.code },
+          { status: err.status },
+        ),
+      );
+    }
     console.error(err);
-    return NextResponse.json(
-      {
-        error:
-          "Gagal menyimpan progres proyek.",
-      },
-      { status: 500 },
+    return withDeviceCookie(
+      NextResponse.json(
+        {
+          error:
+            "Gagal menyimpan progres proyek.",
+        },
+        { status: 500 },
+      ),
     );
   }
 }

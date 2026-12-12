@@ -11,13 +11,14 @@ import {
   X,
   ZoomIn,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { isIllustrationPhoto } from "@/lib/illustration";
 import { PillSelect } from "./PillSelect";
 import { useSyncedSession } from "@/lib/session-events";
 import {
   formatPhysicalState,
   type DemoUser,
+  type OfficialResponse,
   type PublicCitizenVerification,
 } from "@/lib/types";
 
@@ -51,8 +52,8 @@ export interface LightboxPhotoItem {
   readonly title: string;
   readonly caption: string;
   readonly timestampLabel: string;
-  readonly distanceM: number;
-  readonly withinGeofence: boolean;
+  readonly distanceM?: number;
+  readonly withinGeofence?: boolean;
 }
 
 type VerificationFilter = "semua" | "tidak_sesuai" | "sesuai";
@@ -77,14 +78,16 @@ export function ProjectQuickSwitcher({
   return (
     <div className="flex flex-wrap items-center gap-2">
       <label
+        id="project-quick-switcher-label"
         htmlFor="project-quick-switcher"
-        className="shrink-0 text-xs font-medium text-[#576271]"
+        className="shrink-0 text-xs font-medium text-muted"
       >
         Pindah proyek
       </label>
       <PillSelect
         id="project-quick-switcher"
         ariaLabel="Pindah proyek"
+        ariaLabelledBy="project-quick-switcher-label"
         value={currentCode}
         options={projects.map((item) => ({
           value: item.code,
@@ -119,20 +122,20 @@ export function ProjectActionBar({
     <div className="mt-3 flex flex-wrap items-center gap-2.5 lg:justify-end">
       <Link
         href={`/proyek/${projectCode}/cek`}
-        className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#0B1F3B] px-5 py-2.5 text-center text-sm font-semibold text-white transition-colors hover:bg-[#173052]"
+        className="inline-flex min-h-11 items-center justify-center rounded-full bg-navy px-5 py-2.5 text-center text-sm font-semibold text-white transition-colors hover:bg-navy-soft"
       >
         Mulai Verifikasi Lapangan
       </Link>
       <Link
         href={`/proyek/${projectCode}/lapor`}
-        className="hidden min-h-11 items-center justify-center rounded-full border border-[#DCE3DF] bg-white px-5 py-2.5 text-center text-sm font-semibold text-[#0B1F3B] transition-colors hover:bg-[#F4F7F5] lg:inline-flex"
+        className="hidden min-h-11 items-center justify-center rounded-full border border-line bg-canvas px-5 py-2.5 text-center text-sm font-semibold text-navy transition-colors hover:bg-surface lg:inline-flex"
       >
         Buat draf LAPOR!
       </Link>
       {isOfficial ? (
         <Link
           href={`/kelola?proyek=${projectCode}`}
-          className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#DCE8DA] bg-[#EBF3EA] px-5 py-2.5 text-center text-sm font-semibold text-[#256B28] transition-colors hover:bg-[#DCE8DA]"
+          className="inline-flex min-h-11 items-center justify-center rounded-full border border-sage-border bg-sage px-5 py-2.5 text-center text-sm font-semibold text-field-green-dark transition-colors hover:bg-sage-border"
         >
           Kelola proyek
         </Link>
@@ -233,10 +236,10 @@ export function ProjectSectionJumpBar() {
                 setActiveId(item.id);
               }}
               aria-current={isActive ? "location" : undefined}
-              className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-xs font-semibold transition-colors ${
+              className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xl px-4 text-xs font-semibold transition-colors ${
                 isActive
-                  ? "bg-[#0B1F3B] text-white"
-                  : "border border-[#E2E8E4] bg-[#F4F7F5] text-[#0B1F3B] hover:border-[#0B1F3B] hover:bg-[#EBF3EA]"
+                  ? "bg-navy text-white"
+                  : "border border-line bg-surface text-navy hover:border-navy hover:bg-sage"
               }`}
             >
               {item.label}
@@ -259,56 +262,74 @@ export function PhotoLightboxModal({
   readonly onClose: () => void;
   readonly onChangeIndex: (nextIndex: number) => void;
 }) {
-  const [mounted, setMounted] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
   const isOpen = activeIndex !== null && items[activeIndex] !== undefined;
   const currentItem =
     activeIndex !== null ? (items[activeIndex] ?? null) : null;
   const hasMultiple = items.length > 1;
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (!isOpen || activeIndex === null) {
+    const dialog = dialogRef.current;
+    if (!isOpen || !dialog) {
       return;
     }
 
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        onClose();
-        return;
-      }
-      if (!hasMultiple || activeIndex === null) {
-        return;
-      }
-      if (event.key === "ArrowLeft") {
-        onChangeIndex((activeIndex - 1 + items.length) % items.length);
-      } else if (event.key === "ArrowRight") {
-        onChangeIndex((activeIndex + 1) % items.length);
-      }
+    triggerRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    if (!dialog.open) {
+      dialog.showModal();
     }
 
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [activeIndex, hasMultiple, isOpen, items.length, onChangeIndex, onClose]);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      if (dialog.open) {
+        dialog.close();
+      }
+      triggerRef.current?.focus();
+      triggerRef.current = null;
+    };
+  }, [isOpen]);
 
-  if (!mounted || !isOpen || !currentItem || activeIndex === null) {
+  if (!isOpen || !currentItem || activeIndex === null) {
     return null;
   }
 
-  return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
+  const isIllustration = isIllustrationPhoto(currentItem.photoUrl);
+
+  function handleDialogKeyDown(event: ReactKeyboardEvent<HTMLDialogElement>) {
+    if (!hasMultiple || activeIndex === null) {
+      return;
+    }
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      onChangeIndex((activeIndex - 1 + items.length) % items.length);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      onChangeIndex((activeIndex + 1) % items.length);
+    }
+  }
+
+  return (
+    <dialog
+      ref={dialogRef}
       aria-label={currentItem.title}
-      onClick={onClose}
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0B1F3B]/85 p-4 backdrop-blur-xs sm:p-6"
+      onClose={onClose}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          dialogRef.current?.close();
+        }
+      }}
+      onKeyDown={handleDialogKeyDown}
+      className="fixed inset-0 m-auto max-h-none max-w-none overflow-visible bg-transparent p-4 backdrop:bg-navy/80"
     >
-      <div
-        onClick={(event) => event.stopPropagation()}
-        className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-[28px] border border-[#2D4566] bg-[#0B1F3B] text-white shadow-2xl"
-      >
+      <div className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-[28px] border border-[#2D4566] bg-navy text-white shadow-2xl">
         <div className="flex items-center justify-between gap-3 border-b border-[#2D4566] px-4 py-3 sm:px-5">
           <div className="min-w-0">
             <p className="truncate text-sm font-bold text-white">
@@ -321,7 +342,7 @@ export function PhotoLightboxModal({
 
           <div className="flex shrink-0 items-center gap-2">
             {hasMultiple ? (
-              <span className="rounded-full border border-[#2D4566] bg-[#173052] px-3 py-1 text-xs font-semibold text-[#DCE9F7] tabular">
+              <span className="rounded-xl border border-[#2D4566] bg-navy-soft px-3 py-1 text-xs font-semibold text-[#DCE9F7] tabular">
                 {activeIndex + 1} / {items.length}
               </span>
             ) : null}
@@ -329,7 +350,7 @@ export function PhotoLightboxModal({
               type="button"
               onClick={onClose}
               aria-label="Tutup perbesaran foto"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#2D4566] bg-[#173052] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#23436E]"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#2D4566] bg-navy-soft px-4 text-xs font-semibold text-white transition-colors hover:bg-[#23436E]"
             >
               <X size={14} aria-hidden="true" />
               <span>Tutup</span>
@@ -340,10 +361,14 @@ export function PhotoLightboxModal({
         <div className="relative flex min-h-[260px] flex-1 items-center justify-center bg-[#08172D] p-2 sm:p-4">
           <img
             src={currentItem.photoUrl}
-            alt={currentItem.title}
+            alt={
+              isIllustration
+                ? "Foto ilustrasi, bukan foto proyek ini"
+                : currentItem.title
+            }
             className="max-h-[62vh] w-auto max-w-full rounded-lg object-contain"
           />
-          <IllustrationTag src={currentItem.photoUrl} />
+          <IllustrationTag src={currentItem.photoUrl} position="bottom-left" />
 
           {hasMultiple ? (
             <>
@@ -353,7 +378,7 @@ export function PhotoLightboxModal({
                 onClick={() =>
                   onChangeIndex((activeIndex - 1 + items.length) % items.length)
                 }
-                className="absolute left-3 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-[#0B1F3B]/80 text-white transition-colors hover:bg-[#0B1F3B]"
+                className="absolute left-3 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-navy/80 text-white transition-colors hover:bg-navy"
               >
                 <ChevronLeft size={20} aria-hidden="true" />
               </button>
@@ -363,7 +388,7 @@ export function PhotoLightboxModal({
                 onClick={() =>
                   onChangeIndex((activeIndex + 1) % items.length)
                 }
-                className="absolute right-3 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-[#0B1F3B]/80 text-white transition-colors hover:bg-[#0B1F3B]"
+                className="absolute right-3 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-navy/80 text-white transition-colors hover:bg-navy"
               >
                 <ChevronRight size={20} aria-hidden="true" />
               </button>
@@ -371,23 +396,29 @@ export function PhotoLightboxModal({
           ) : null}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#2D4566] bg-[#0B1F3B] px-4 py-3 text-xs sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#2D4566] bg-navy px-4 py-3 text-xs sm:px-5">
           <p className="text-[#DCE9F7]">{currentItem.caption}</p>
-          <span
-            className={`shrink-0 rounded-full px-3 py-1 font-semibold tabular ${
-              currentItem.withinGeofence
-                ? "bg-[#2F6E38] text-white"
-                : "bg-[#92540C] text-white"
-            }`}
-          >
-            {currentItem.withinGeofence
-              ? `Dalam radius ${currentItem.distanceM} m`
-              : `Luar radius ${currentItem.distanceM} m`}
-          </span>
+          {currentItem.withinGeofence !== undefined &&
+          currentItem.distanceM !== undefined ? (
+            <span
+              className={`shrink-0 rounded-full px-3 py-1 font-semibold tabular ${
+                currentItem.withinGeofence
+                  ? "bg-[#2F6E38] text-white"
+                  : "bg-status-amber text-white"
+              }`}
+            >
+              {currentItem.withinGeofence
+                ? `Dalam radius ${currentItem.distanceM} m`
+                : `Luar radius ${currentItem.distanceM} m`}
+            </span>
+          ) : (
+            <span className="shrink-0 rounded-full bg-navy-soft px-3 py-1 font-semibold text-[#DCE9F7]">
+              Lampiran hak jawab resmi
+            </span>
+          )}
         </div>
       </div>
-    </div>,
-    document.body,
+    </dialog>
   );
 }
 
@@ -438,23 +469,23 @@ export function ProjectPhotoGallery({
   if (frames.length === 0) {
     return (
       <div className="mx-auto max-w-[1440px] px-4 pb-5 sm:px-6 lg:px-10 xl:px-12">
-        <div className="overflow-hidden rounded-[28px] bg-[#0B1F3B]">
+        <div className="overflow-hidden rounded-[28px] bg-navy">
           <div className={evidenceLayout}>
-            <div className="flex min-h-[220px] flex-col items-center justify-center rounded-[20px] border border-[#E4EAE6] bg-white p-8 text-center sm:min-h-[420px]">
-              <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#EBF3EA] text-[#256B28]">
+            <div className="flex min-h-[220px] flex-col items-center justify-center rounded-[20px] border border-line bg-canvas p-8 text-center sm:min-h-[420px]">
+              <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-sage text-field-green-dark">
                 <Camera size={22} aria-hidden="true" />
               </span>
-              <p className="mt-4 text-base font-bold text-[#0B1F3B]">
+              <p className="mt-4 text-base font-bold text-navy">
                 Belum ada foto progres lapangan dari perangkat desa
               </p>
-              <p className="mt-2 max-w-md text-sm leading-relaxed text-[#576271]">
+              <p className="mt-2 max-w-md text-sm leading-relaxed text-muted">
                 Proyek {projectCode} belum memiliki dokumentasi lapangan resmi. Warga di sekitar lokasi tetap dapat mengirim foto kondisi lapangan pertama langsung lewat kamera.
               </p>
 
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                 <Link
                   href={`/proyek/${projectCode}/cek`}
-                  className="inline-flex min-h-11 items-center rounded-full bg-[#0B1F3B] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#173052]"
+                  className="inline-flex min-h-11 items-center rounded-full bg-navy px-5 text-sm font-semibold text-white transition-colors hover:bg-navy-soft"
                 >
                   Kirim verifikasi warga pertama
                 </Link>
@@ -462,7 +493,7 @@ export function ProjectPhotoGallery({
                 {isOfficial ? (
                   <Link
                     href={`/kelola?proyek=${projectCode}`}
-                    className="inline-flex min-h-11 items-center rounded-full border border-[#DCE8DA] bg-[#EBF3EA] px-5 text-sm font-semibold text-[#256B28] transition-colors hover:bg-[#DCE8DA]"
+                    className="inline-flex min-h-11 items-center rounded-full border border-sage-border bg-sage px-5 text-sm font-semibold text-field-green-dark transition-colors hover:bg-sage-border"
                   >
                     Unggah foto progres resmi
                   </Link>
@@ -472,7 +503,7 @@ export function ProjectPhotoGallery({
               {!isOfficial ? (
                 <Link
                   href={`/kelola?proyek=${projectCode}`}
-                  className="mt-4 inline-flex min-h-11 items-center text-xs font-semibold text-[#576271] underline decoration-[#DCE3DF] underline-offset-4 hover:text-[#0B1F3B]"
+                  className="mt-4 inline-flex min-h-11 items-center text-xs font-semibold text-muted underline decoration-line underline-offset-4 hover:text-navy"
                 >
                   Perangkat desa? Unggah dokumentasi melalui Panel Perangkat
                 </Link>
@@ -494,10 +525,10 @@ export function ProjectPhotoGallery({
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 pb-5 sm:px-6 lg:px-10 xl:px-12">
-      <div className="overflow-hidden rounded-[28px] bg-[#0B1F3B]">
+      <div className="overflow-hidden rounded-[28px] bg-navy">
         <div className={evidenceLayout}>
           <div className="min-w-0">
-            <div className="group relative h-[clamp(10rem,49vw,21.25rem)] overflow-hidden rounded-[20px] border border-white/15 bg-white sm:h-[420px]">
+            <div className="group relative h-[clamp(10rem,49vw,21.25rem)] overflow-hidden rounded-[20px] border border-white/15 bg-canvas sm:h-[420px]">
               <button
                 type="button"
                 onClick={() => setLightboxIndex(safeIndex)}
@@ -507,7 +538,11 @@ export function ProjectPhotoGallery({
                 <IllustrationTag src={activeFrame.photoUrl} />
                 <img
                   src={activeFrame.photoUrl}
-                  alt={`Foto progres ${projectTitle} ${activeFrame.progressPct}%`}
+                  alt={
+                    isIllustrationPhoto(activeFrame.photoUrl)
+                      ? "Foto ilustrasi, bukan foto proyek ini"
+                      : `Foto progres ${projectTitle} ${activeFrame.progressPct}%`
+                  }
                   className="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.01]"
                 />
               </button>
@@ -515,7 +550,7 @@ export function ProjectPhotoGallery({
               <button
                 type="button"
                 onClick={() => setLightboxIndex(safeIndex)}
-                className="absolute right-4 top-4 inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-semibold text-white transition-colors jejak-glass-dark hover:bg-[#0B1F3B]/80"
+                className="absolute right-4 top-4 inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-semibold text-white transition-colors jejak-glass-dark hover:bg-navy/80"
               >
                 <Maximize2 size={13} aria-hidden="true" />
                 <span>Perbesar foto</span>
@@ -525,7 +560,7 @@ export function ProjectPhotoGallery({
                 <span
                   aria-hidden="true"
                   className={`h-2 w-2 shrink-0 rounded-full ${
-                    activeFrame.withinGeofence ? "bg-[#4E9A47]" : "bg-[#D97706]"
+                    activeFrame.withinGeofence ? "bg-field-green" : "bg-[#D97706]"
                   }`}
                 />
                 <span>
@@ -537,7 +572,9 @@ export function ProjectPhotoGallery({
               </div>
             </div>
             <p className="mt-2.5 text-xs leading-relaxed text-white/85">
-              Foto kamera di lokasi. Waktu dan jarak dicatat otomatis oleh server.
+              {isIllustrationPhoto(activeFrame.photoUrl)
+                ? "Ilustrasi proyek demo. Foto lapangan sungguhan ditampilkan setelah diunggah dari lokasi."
+                : "Foto kamera di lokasi. Waktu dan jarak dicatat otomatis oleh server."}
             </p>
           </div>
           {summary}
@@ -555,6 +592,7 @@ export function ProjectPhotoGallery({
       >
         {frames.map((frame, index) => {
           const isSelected = index === safeIndex;
+          const isIllustration = isIllustrationPhoto(frame.photoUrl);
           return (
             <button
               key={frame.id}
@@ -563,32 +601,37 @@ export function ProjectPhotoGallery({
               onClick={() => setSelectedIndex(index)}
               className={`flex flex-col rounded-[18px] border p-2.5 text-left transition-colors focus-visible:outline-2 ${
                 isSelected
-                  ? "border-[#4E9A47] bg-[#EBF3EA]/55 ring-2 ring-[#4E9A47]/25"
-                  : "border-[#E4EAE6] bg-[#F4F7F5] hover:border-[#0B1F3B]/40 hover:bg-white"
+                  ? "border-field-green bg-sage/55 ring-2 ring-field-green/25"
+                  : "border-line bg-surface hover:border-navy/40 hover:bg-canvas"
               }`}
             >
-              <div className="h-20 w-full overflow-hidden rounded-[12px] bg-white sm:h-[108px]">
+              <div className="relative h-20 w-full overflow-hidden rounded-xl bg-canvas sm:h-[108px]">
+                <IllustrationTag src={frame.photoUrl} position="bottom-left" />
                 <img
                   src={frame.photoUrl}
-                  alt={`Klaim progres ${frame.progressPct}% ${projectCode}`}
+                  alt={
+                    isIllustration
+                      ? "Foto ilustrasi, bukan foto proyek ini"
+                      : `Klaim progres ${frame.progressPct}% ${projectCode}`
+                  }
                   className="h-full w-full object-cover"
                 />
               </div>
-              <p className="mt-2 flex items-center gap-1.5 text-xs font-bold text-[#0B1F3B] tabular">
+              <p className="mt-2 flex items-center gap-1.5 text-xs font-bold text-navy tabular">
                 <span>Klaim progres {frame.progressPct}%</span>
                 {frame.isLatest ? (
-                  <span className="rounded-full bg-[#EBF3EA] px-2 py-0.5 text-[10px] font-semibold text-[#256B28]">
+                  <span className="rounded-full bg-sage px-2 py-0.5 text-xs font-semibold text-field-green-dark">
                     Terbaru
                   </span>
                 ) : null}
               </p>
-              <p className="mt-0.5 text-[11.5px] text-[#576271] tabular">
+              <p className="mt-0.5 text-xs text-muted tabular">
                 <span>{frame.dateShort}</span>{" "}
                 <span
                   className={
                     frame.withinGeofence
-                      ? "font-semibold text-[#256B28]"
-                      : "font-semibold text-[#92540C]"
+                      ? "font-semibold text-field-green-dark"
+                      : "font-semibold text-status-amber"
                   }
                 >
                   {frame.withinGeofence
@@ -597,7 +640,7 @@ export function ProjectPhotoGallery({
                 </span>
               </p>
               {frame.decreaseReason ? (
-                <p className="mt-1.5 rounded-[10px] bg-[#FDF3D7] px-2.5 py-1 text-[11px] leading-snug text-[#92540C]">
+                <p className="mt-1.5 rounded-xl bg-status-amber-bg px-2.5 py-1 text-xs leading-snug text-status-amber">
                   Koreksi: {frame.decreaseReason}
                 </p>
               ) : null}
@@ -661,15 +704,15 @@ export function CitizenVerificationList({
   if (items.length === 0) {
     return (
       <div className="mt-4 rounded-[24px] p-6 text-center jejak-glass-card">
-        <p className="text-sm font-bold text-[#0B1F3B]">
+        <p className="text-sm font-bold text-navy">
           Belum ada penilaian warga untuk proyek ini
         </p>
-        <p className="mt-1 text-xs text-[#576271]">
+        <p className="mt-1 text-xs text-muted">
           Jika berada di sekitar lokasi proyek, kirimkan foto kondisi lapangan langsung lewat kamera.
         </p>
         <Link
           href={`/proyek/${projectCode}/cek`}
-          className="mt-4 inline-flex min-h-11 items-center rounded-full bg-[#0B1F3B] px-5 text-xs font-semibold text-white hover:bg-[#173052]"
+          className="mt-4 inline-flex min-h-11 items-center rounded-full bg-navy px-5 text-xs font-semibold text-white hover:bg-navy-soft"
         >
           Kirim penilaian pertama
         </Link>
@@ -705,10 +748,10 @@ export function CitizenVerificationList({
                 setFilter(btn.id);
                 setLightboxIndex(null);
               }}
-              className={`min-h-11 rounded-full px-4 text-xs font-semibold transition-colors tabular ${
+              className={`min-h-11 rounded-xl px-4 text-xs font-semibold transition-colors tabular ${
                 isActive
-                  ? "bg-[#0B1F3B] text-white"
-                  : "border border-[#E2E8E4] bg-[#F4F7F5] text-[#0B1F3B] hover:border-[#0B1F3B] hover:bg-white"
+                  ? "bg-navy text-white"
+                  : "border border-line bg-surface text-navy hover:border-navy hover:bg-canvas"
               }`}
             >
               {btn.label} ({btn.count})
@@ -719,19 +762,19 @@ export function CitizenVerificationList({
 
       {filteredItems.length === 0 ? (
         <div className="mt-4 rounded-[24px] p-5 text-center jejak-glass-card">
-          <p className="text-xs font-semibold text-[#0B1F3B]">
+          <p className="text-xs font-semibold text-navy">
             Tidak ada penilaian warga pada kategori ini.
           </p>
           <button
             type="button"
             onClick={() => setFilter("semua")}
-            className="mt-3 inline-flex min-h-11 items-center rounded-full border border-[#DCE3DF] bg-white px-4 text-xs font-semibold text-[#0B1F3B] hover:bg-[#EBF3EA]"
+            className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-line bg-canvas px-4 text-xs font-semibold text-navy hover:bg-sage"
           >
             Tampilkan semua ({items.length})
           </button>
         </div>
       ) : (
-        <div className="mt-4 divide-y divide-[#E6ECE8] rounded-[24px] px-5 jejak-glass-card">
+        <div className="mt-4 divide-y divide-line rounded-[24px] px-5 jejak-glass-card">
           {filteredItems.map(({ verification: v, countLabel }, index) => (
             <article
               key={v.id}
@@ -742,34 +785,39 @@ export function CitizenVerificationList({
                   type="button"
                   onClick={() => setLightboxIndex(index)}
                   aria-label={`Perbesar foto penilaian ${v.userLabel}`}
-                  className="group relative h-16 w-20 shrink-0 cursor-zoom-in overflow-hidden rounded-[14px] border border-[#E4EAE6] bg-[#F4F7F5] transition-colors hover:border-[#4E9A47]"
+                  className="group relative h-16 w-20 shrink-0 cursor-zoom-in overflow-hidden rounded-xl border border-line bg-surface transition-colors hover:border-field-green"
                 >
+                  <IllustrationTag src={v.photoUrl} position="bottom-left" />
                   <img
                     src={v.photoUrl}
-                    alt={`Foto penilaian ${v.userLabel} untuk ${projectCode}`}
+                    alt={
+                      isIllustrationPhoto(v.photoUrl)
+                        ? "Foto ilustrasi, bukan foto proyek ini"
+                        : `Foto penilaian ${v.userLabel} untuk ${projectCode}`
+                    }
                     className="h-full w-full object-cover"
                   />
                   <span
                     aria-hidden="true"
-                    className="absolute bottom-1 right-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#0B1F3B]/75 text-white opacity-90 transition-opacity group-hover:opacity-100"
+                    className="absolute bottom-1 right-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-navy/75 text-white opacity-90 transition-opacity group-hover:opacity-100"
                   >
                     <ZoomIn size={11} />
                   </span>
                 </button>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-bold text-[#0B1F3B]">
+                    <span className="text-sm font-bold text-navy">
                       {v.userLabel}
                     </span>
-                    <span className="text-xs text-[#576271]">
+                    <span className="text-xs text-muted">
                       {formatPhysicalState(v.physicalState)}
                     </span>
                   </div>
-                  <p className="mt-1 text-sm leading-relaxed text-[#0B1F3B]/90">
+                  <p className="mt-1 text-sm leading-relaxed text-navy/90">
                     {v.note}
                   </p>
                   {v.signPresent !== undefined || v.observedVolume !== undefined ? (
-                    <p className="mt-1 text-xs text-[#0B1F3B] tabular">
+                    <p className="mt-1 text-xs text-navy tabular">
                       {v.signPresent !== undefined
                         ? `Papan proyek: ${v.signPresent ? "ada" : "tidak ada"}`
                         : null}
@@ -784,14 +832,14 @@ export function CitizenVerificationList({
                       href={v.detailPhotoUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="mt-1 inline-flex min-h-11 items-center text-xs font-semibold text-[#256B28] underline underline-offset-4"
+                      className="mt-1 inline-flex min-h-11 items-center text-xs font-semibold text-field-green-dark underline underline-offset-4"
                     >
                       Lihat foto detail pekerjaan
                     </a>
                   ) : null}
-                  <p className="mt-1.5 text-xs text-[#576271] tabular">
+                  <p className="mt-1.5 text-xs text-muted tabular">
                     {v.createdAtLabel}, bukti {v.distanceM} m dari titik
-                    {!v.countedForRedBadge ? ` (${countLabel})` : ""}
+                    {!v.countedForRedBadge ? `, ${countLabel}` : ""}
                   </p>
                 </div>
               </div>
@@ -799,8 +847,8 @@ export function CitizenVerificationList({
               <span
                 className={`shrink-0 self-start rounded-full px-3 py-1 text-xs font-semibold ${
                   v.verdict === "tidak_sesuai"
-                    ? "bg-[#FDE8E8] text-[#B82323]"
-                    : "bg-[#EBF3EA] text-[#256B28]"
+                    ? "bg-status-red-bg text-status-red"
+                    : "bg-sage text-field-green-dark"
                 }`}
               >
                 {v.verdict === "tidak_sesuai" ? "Tidak sesuai" : "Sesuai"}
@@ -812,6 +860,109 @@ export function CitizenVerificationList({
 
       <PhotoLightboxModal
         items={lightboxItems}
+        activeIndex={lightboxIndex}
+        onClose={() => setLightboxIndex(null)}
+        onChangeIndex={setLightboxIndex}
+      />
+    </div>
+  );
+}
+
+export function OfficialResponseList({
+  projectCode,
+  responses,
+}: {
+  readonly projectCode: string;
+  readonly responses: readonly OfficialResponse[];
+}) {
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+
+  const photoItems = useMemo(() => {
+    const items: LightboxPhotoItem[] = [];
+    const indexById = new Map<string, number>();
+    for (const resp of responses) {
+      if (!resp.photoUrl) {
+        continue;
+      }
+      indexById.set(resp.id, items.length);
+      items.push({
+        id: resp.id,
+        photoUrl: resp.photoUrl,
+        title: `Hak jawab ${resp.authorRole} (${projectCode})`,
+        caption: resp.message,
+        timestampLabel: resp.createdAtLabel,
+      });
+    }
+    return { items, indexById };
+  }, [projectCode, responses]);
+
+  if (responses.length === 0) {
+    return (
+      <div className="mt-4 rounded-[24px] p-5 text-sm text-muted jejak-glass-card">
+        Belum ada tanggapan resmi perangkat desa untuk proyek ini.
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-4 space-y-3">
+      {responses.map((resp) => {
+        const photoIdx = resp.photoUrl
+          ? (photoItems.indexById.get(resp.id) ?? null)
+          : null;
+        const isIllustration = isIllustrationPhoto(resp.photoUrl);
+
+        return (
+          <article
+            key={resp.id}
+            className="rounded-[24px] p-5 jejak-glass-card"
+          >
+            <p className="text-sm leading-relaxed text-navy">
+              &ldquo;{resp.message}&rdquo;
+            </p>
+
+            {resp.photoUrl && photoIdx !== null ? (
+              <div className="mt-3.5 flex flex-col gap-2.5 sm:flex-row sm:items-end sm:gap-3.5">
+                <button
+                  type="button"
+                  onClick={() => setLightboxIndex(photoIdx)}
+                  aria-label={`Perbesar foto lampiran hak jawab ${projectCode}`}
+                  className="group relative h-32 w-full max-w-[220px] shrink-0 cursor-zoom-in overflow-hidden rounded-xl border border-line bg-surface transition-colors hover:border-field-green"
+                >
+                  <IllustrationTag src={resp.photoUrl} position="bottom-left" />
+                  <img
+                    src={resp.photoUrl}
+                    alt={
+                      isIllustration
+                        ? "Foto ilustrasi, bukan foto proyek ini"
+                        : `Foto lampiran hak jawab ${resp.authorRole} untuk ${projectCode}`
+                    }
+                    className="h-full w-full object-cover"
+                  />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLightboxIndex(photoIdx)}
+                  className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-xl border border-line bg-surface px-4 text-xs font-semibold text-navy transition-colors hover:border-navy hover:bg-sage"
+                >
+                  <Maximize2 size={13} aria-hidden="true" />
+                  <span>Perbesar foto lampiran</span>
+                </button>
+              </div>
+            ) : null}
+
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+              <span className="font-medium text-navy/80">
+                {resp.authorRole}
+              </span>
+              <span className="tabular">{resp.createdAtLabel}</span>
+            </div>
+          </article>
+        );
+      })}
+
+      <PhotoLightboxModal
+        items={photoItems.items}
         activeIndex={lightboxIndex}
         onClose={() => setLightboxIndex(null)}
         onChangeIndex={setLightboxIndex}

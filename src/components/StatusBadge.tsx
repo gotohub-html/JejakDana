@@ -15,11 +15,11 @@ export function StatusBadge({ badge, compact = false }: StatusBadgeProps) {
   const config = getBadgeStyle(badge);
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full font-semibold tracking-tight ${
-        compact ? "px-2.5 py-0.5 text-[11px]" : "px-3 py-1 text-xs"
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full font-semibold tracking-tight text-xs ${
+        compact ? "px-2.5 py-0.5" : "px-3 py-1"
       } ${config.bg} ${config.text}`}
     >
-      <span aria-hidden="true" className="text-[10px] leading-none">
+      <span aria-hidden="true" className="text-xs leading-none">
         {config.glyph}
       </span>
       <span>{formatBadgeLabel(badge)}</span>
@@ -76,10 +76,10 @@ export function StampChip({
 }) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-wide ${
+      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold tracking-wide ${
         tone === "dark"
           ? "border-[#2D4566] bg-[#162C4B] text-[#DCE9F7]"
-          : "border-[#DCE3DF] bg-white text-muted"
+          : "border-[#DCE3DF] bg-canvas text-muted"
       }`}
     >
       {label}
@@ -95,13 +95,13 @@ export function SignalChip({
   const isRed = signal.severity === "merah";
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
         isRed
           ? "border-[#F1C1C1] bg-status-red-bg text-status-red"
           : "border-[#EAD39C] bg-status-amber-bg text-status-amber"
       }`}
     >
-      <span aria-hidden="true" className="text-[9px] leading-none">
+      <span aria-hidden="true" className="text-xs leading-none">
         {isRed ? "▲" : "◆"}
       </span>
       <span>{signal.label}</span>
@@ -122,7 +122,7 @@ export function AnomalyScreeningPanel({
 }) {
   return (
     <section className="jejak-glass-card rounded-[24px] p-6">
-      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#E6ECE8] pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line pb-4">
         <div>
           <h2 className="text-base font-bold tracking-tight text-navy">
             Skrining Penanda Otomatis
@@ -131,7 +131,7 @@ export function AnomalyScreeningPanel({
             Pemeriksaan aturan terbuka pada arsip foto, titik ganda, harga satuan, selisih cair, dan pola suara.
           </p>
         </div>
-        <span className="shrink-0 whitespace-nowrap rounded-full border border-[#D1E2CF] bg-[#EBF3EA] px-3 py-1 text-[11px] font-semibold text-field-green-dark tabular">
+        <span className="shrink-0 whitespace-nowrap rounded-full border border-sage-border bg-sage px-3 py-1 text-xs font-semibold text-field-green-dark tabular">
           {anomalies.length === 0
             ? "Tidak ada penanda aktif"
             : `${anomalies.length} penanda aktif`}
@@ -139,7 +139,7 @@ export function AnomalyScreeningPanel({
       </div>
 
       {unitPriceMillion !== null && targetVolume !== null && targetUnit ? (
-        <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-[16px] border border-[#E6ECE8] bg-white/75 backdrop-blur-sm px-4 py-3 text-xs">
+        <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-[16px] border border-line bg-surface px-4 py-3 text-xs">
           <span className="text-muted">Target & biaya satuan</span>
           <span className="font-semibold text-navy tabular">
             {targetVolume.toLocaleString("id-ID")} {targetUnit} (Rp
@@ -153,7 +153,7 @@ export function AnomalyScreeningPanel({
           Tidak ditemukan foto mirip arsip lama, titik ganda lintas tahun, selisih dana di atas 20 poin, ataupun lonjakan harga satuan pada proyek ini.
         </p>
       ) : (
-        <ul className="mt-4 divide-y divide-[#E6ECE8]">
+        <ul className="mt-4 divide-y divide-line">
           {anomalies.map((signal) => (
             <li
               key={`${signal.kind}-${signal.relatedCode ?? ""}`}
@@ -164,7 +164,7 @@ export function AnomalyScreeningPanel({
                 {signal.relatedCode ? (
                   <Link
                     href={`/proyek/${signal.relatedCode}`}
-                    className="shrink-0 whitespace-nowrap text-[11px] font-semibold text-field-green-dark underline decoration-[#D1E2CF] underline-offset-4 hover:text-navy"
+                    className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap py-2 text-xs font-semibold text-field-green-dark underline decoration-sage-border underline-offset-4 hover:text-navy"
                   >
                     Bandingkan {signal.relatedCode}
                   </Link>

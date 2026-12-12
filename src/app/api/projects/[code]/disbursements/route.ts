@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { requireVerifiedSession } from "@/lib/auth";
 import { disbursementUpdateSchema } from "@/lib/schemas";
 import { markDisbursementPaid } from "@/lib/store";
 
@@ -8,16 +8,20 @@ export async function POST(
   context: { readonly params: Promise<{ readonly code: string }> },
 ) {
   const { code } = await context.params;
-  const user = await getSessionUser();
-  if (!user) {
+  const session = await requireVerifiedSession();
+  if (!session.ok) {
     return NextResponse.json(
-      { error: "Silakan masuk sebagai perangkat desa terlebih dahulu." },
-      { status: 401 },
+      { error: session.error, code: session.code },
+      { status: session.status },
     );
   }
-  if (user.role !== "perangkat_desa" && user.role !== "admin") {
+  const user = session.user;
+  if (user.role !== "perangkat_desa") {
     return NextResponse.json(
-      { error: "Pencairan termin hanya dapat dicatat oleh akun perangkat desa" },
+      {
+        error: "Pencairan termin hanya dapat dicatat oleh akun perangkat desa",
+        code: "ROLE_FORBIDDEN",
+      },
       { status: 403 },
     );
   }
@@ -35,10 +39,14 @@ export async function POST(
     const result = await markDisbursementPaid({
       projectCode: code,
       stageId: parsed.data.stageId,
+      actedBy: user,
     });
 
     if (!result.ok) {
-      return NextResponse.json({ error: result.error }, { status: result.status });
+      return NextResponse.json(
+        { error: result.error, code: result.code },
+        { status: result.status },
+      );
     }
 
     return NextResponse.json({ project: result.data });

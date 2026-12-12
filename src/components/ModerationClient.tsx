@@ -9,13 +9,14 @@ import {
   Eye,
   EyeOff,
   LogOut,
+  RefreshCw,
   Search,
   ShieldCheck,
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { emitSessionChanged, useSyncedSession } from "@/lib/session-events";
+import { performClientLogout, useSyncedSession } from "@/lib/session-events";
 import {
   formatBadgeLabel,
   formatMismatchReason,
@@ -74,6 +75,10 @@ export function ModerationClient({
     useState<readonly ComputedProject[]>(initialProjects);
   const { user, setUser } = useSyncedSession(initialUser);
   const [authLoading, setAuthLoading] = useState<boolean>(false);
+  const [logoutWarning, setLogoutWarning] = useState<{
+    readonly message: string;
+    readonly pendingSync: boolean;
+  } | null>(null);
 
   const [statusFilter, setStatusFilter] = useState<ModerationFilter>("semua");
   const [verdictFilter, setVerdictFilter] = useState<VerdictFilter>("semua");
@@ -186,11 +191,48 @@ export function ModerationClient({
   async function handleLogout() {
     setAuthLoading(true);
     try {
-      await fetch("/api/auth/session", { method: "DELETE" });
-      setUser(null);
-      emitSessionChanged(null);
-      setConfirmHideId(null);
-      router.refresh();
+      const result = await performClientLogout();
+      if (result.cookieCleared) {
+        setUser(null);
+        setConfirmHideId(null);
+      }
+      if (result.ok) {
+        setLogoutWarning(null);
+        router.refresh();
+      } else if (result.cookieCleared && !result.revokedPersisted) {
+        setLogoutWarning({
+          message:
+            result.error ??
+            "Sesi di perangkat ini sudah dihapus, tetapi pencabutan sesi di server belum tersimpan. Klik Sinkronkan pencabutan saat koneksi pulih.",
+          pendingSync: true,
+        });
+        router.refresh();
+      } else {
+        setLogoutWarning({
+          message: result.error ?? "Gagal keluar dari sesi di server.",
+          pendingSync: false,
+        });
+      }
+    } finally {
+      setAuthLoading(false);
+    }
+  }
+
+  async function handleSyncRevocation() {
+    setAuthLoading(true);
+    try {
+      const result = await performClientLogout();
+      if (result.ok) {
+        setLogoutWarning(null);
+        router.refresh();
+      } else {
+        setLogoutWarning({
+          message:
+            result.error ??
+            "Pencabutan sesi di server belum tersimpan. Coba klik Sinkronkan pencabutan saat koneksi pulih.",
+          pendingSync: true,
+        });
+      }
     } finally {
       setAuthLoading(false);
     }
@@ -308,7 +350,10 @@ export function ModerationClient({
           aria-label="Breadcrumb"
           className="flex flex-wrap items-center gap-y-1 text-xs text-muted"
         >
-          <Link href="/" className="hover:text-navy hover:underline">
+          <Link
+            href="/"
+            className="inline-flex min-h-11 items-center py-2 hover:text-navy hover:underline"
+          >
             Beranda
           </Link>
           <span aria-hidden="true" className="mx-1.5 text-[#9AA3AE]">
@@ -339,6 +384,28 @@ export function ModerationClient({
           </p>
         </details>
       </header>
+
+      {logoutWarning ? (
+        <div
+          role="alert"
+          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#F1C1C1] bg-status-red-bg px-4 py-3 text-xs font-medium text-status-red"
+        >
+          <p>{logoutWarning.message}</p>
+          {logoutWarning.pendingSync ? (
+            <button
+              type="button"
+              disabled={authLoading}
+              onClick={handleSyncRevocation}
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-[#F1C1C1] bg-white px-4 text-xs font-semibold text-status-red transition-colors hover:bg-surface disabled:opacity-60"
+            >
+              <RefreshCw size={13} aria-hidden="true" />
+              <span>
+                {authLoading ? "Menyinkronkan..." : "Sinkronkan pencabutan"}
+              </span>
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       {!isAdmin ? (
         <div
@@ -379,7 +446,7 @@ export function ModerationClient({
             <span>
               Sesi aktif: {user.name} ({user.roleLabel})
             </span>
-            <span className="rounded-full border border-[#DCE8DA] bg-white px-3 py-0.5 text-[11px] text-navy tabular">
+            <span className="rounded-full border border-[#DCE8DA] bg-white px-3 py-0.5 text-xs text-navy tabular">
               Desa Contoh Makmur TA 2026
             </span>
           </div>
@@ -396,7 +463,7 @@ export function ModerationClient({
       )}
 
       <div className="mt-4 space-y-3 rounded-[24px] border border-[#E4EAE6] bg-[#F4F7F5] p-4 sm:p-5">
-        <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
+        <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-end">
           <div className="flex flex-wrap gap-2">
             {(
               [
@@ -415,7 +482,7 @@ export function ModerationClient({
                   type="button"
                   aria-pressed={isActive}
                   onClick={() => setStatusFilter(pill.value)}
-                  className={`min-h-11 rounded-full border px-4 text-xs font-semibold tabular transition-colors ${
+                  className={`min-h-11 rounded-xl border px-4 text-xs font-semibold tabular transition-colors ${
                     isActive
                       ? "border-[#0B1F3B] bg-[#0B1F3B] text-white"
                       : "border-[#DCE3DF] bg-white text-[#0B1F3B] hover:bg-[#EBF3EA]"
@@ -427,35 +494,43 @@ export function ModerationClient({
             })}
           </div>
 
-          <div className="relative w-full lg:w-80">
-            <Search
-              size={14}
-              aria-hidden="true"
-              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
-            />
-            <input
-              ref={searchInputRef}
-              type="text"
-              role="searchbox"
-              aria-label="Cari catatan warga, kode proyek, atau pelapor"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari catatan warga, kode proyek, atau pelapor..."
-              className="min-h-11 w-full rounded-full border border-[#DCE3DF] bg-white py-2 pl-9 pr-9 text-xs text-navy placeholder:text-subtle focus:border-field-green focus:outline-none"
-            />
-            {searchQuery.length > 0 ? (
-              <button
-                type="button"
-                aria-label="Hapus kata kunci pencarian"
-                onClick={() => {
-                  setSearchQuery("");
-                  searchInputRef.current?.focus();
-                }}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-muted hover:bg-[#F4F7F5] hover:text-navy"
-              >
-                <X size={14} aria-hidden="true" />
-              </button>
-            ) : null}
+          <div className="w-full lg:w-80">
+            <label
+              htmlFor="moderation-search"
+              className="mb-1 block text-xs font-semibold text-muted"
+            >
+              Cari laporan
+            </label>
+            <div className="relative">
+              <Search
+                size={14}
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
+              />
+              <input
+                ref={searchInputRef}
+                id="moderation-search"
+                type="text"
+                role="searchbox"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Cari catatan warga, kode proyek, atau pelapor..."
+                className="min-h-11 w-full rounded-xl border border-[#DCE3DF] bg-white py-2 pl-9 pr-11 text-xs text-navy placeholder:text-subtle focus:border-field-green"
+              />
+              {searchQuery.length > 0 ? (
+                <button
+                  type="button"
+                  aria-label="Hapus kata kunci pencarian"
+                  onClick={() => {
+                    setSearchQuery("");
+                    searchInputRef.current?.focus();
+                  }}
+                  className="absolute right-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-muted hover:bg-[#F4F7F5] hover:text-navy"
+                >
+                  <X size={14} aria-hidden="true" />
+                </button>
+              ) : null}
+            </div>
           </div>
         </div>
 
@@ -463,6 +538,7 @@ export function ModerationClient({
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-2">
               <label
+                id="moderation-verdict-label"
                 htmlFor="moderation-verdict-filter"
                 className="shrink-0 text-xs font-semibold text-muted"
               >
@@ -471,6 +547,7 @@ export function ModerationClient({
               <PillSelect<VerdictFilter>
                 id="moderation-verdict-filter"
                 ariaLabel="Penilaian"
+                ariaLabelledBy="moderation-verdict-label"
                 value={verdictFilter}
                 options={[
                   { value: "semua", label: "Semua penilaian" },
@@ -486,6 +563,7 @@ export function ModerationClient({
 
             <div className="flex min-w-0 max-w-full items-center gap-2">
               <label
+                id="moderation-project-label"
                 htmlFor="moderation-project-filter"
                 className="shrink-0 text-xs font-semibold text-muted"
               >
@@ -494,6 +572,7 @@ export function ModerationClient({
               <PillSelect
                 id="moderation-project-filter"
                 ariaLabel="Proyek"
+                ariaLabelledBy="moderation-project-label"
                 value={projectFilter}
                 options={[
                   {
@@ -665,7 +744,7 @@ export function ModerationClient({
                                   return next;
                                 });
                               }}
-                              className={`min-h-11 rounded-full border px-3.5 text-[11px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                              className={`min-h-11 rounded-xl border px-3.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                                 reasonValue === preset
                                   ? "border-navy bg-navy text-white"
                                   : "border-[#DCE3DF] bg-white text-navy hover:bg-[#EBF3EA]"
@@ -789,8 +868,30 @@ export function ModerationClient({
                       </div>
                     )}
 
-                    {!isAdmin ? (
-                      <p className="text-[11px] text-muted">
+                    {logoutWarning ? (
+        <div
+          role="alert"
+          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#F1C1C1] bg-status-red-bg px-4 py-3 text-xs font-medium text-status-red"
+        >
+          <p>{logoutWarning.message}</p>
+          {logoutWarning.pendingSync ? (
+            <button
+              type="button"
+              disabled={authLoading}
+              onClick={handleSyncRevocation}
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-[#F1C1C1] bg-white px-4 text-xs font-semibold text-status-red transition-colors hover:bg-surface disabled:opacity-60"
+            >
+              <RefreshCw size={13} aria-hidden="true" />
+              <span>
+                {authLoading ? "Menyinkronkan..." : "Sinkronkan pencabutan"}
+              </span>
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {!isAdmin ? (
+                      <p className="text-xs text-muted">
                         Aktifkan sesi Admin Moderasi di atas untuk mengambil
                         tindakan.
                       </p>

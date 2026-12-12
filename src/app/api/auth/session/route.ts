@@ -2,8 +2,12 @@ import { NextResponse } from "next/server";
 import {
   clearSessionCookie,
   findDemoUserByRole,
+  flushPendingSessionRevocations,
+  getPendingRevocationCountForTests,
   getSessionUser,
+  isDemoLoginEnabled,
   isStaffRole,
+  resolveCookieSecure,
   setSessionUser,
   verifyStaffAccessCode,
 } from "@/lib/auth";
@@ -13,15 +17,19 @@ import { DEMO_USERS } from "@/lib/seed-data";
 
 export async function GET() {
   const user = await getSessionUser();
+  const demoLoginEnabled = isDemoLoginEnabled();
   return NextResponse.json({
     user,
-    availableUsers: DEMO_USERS.map(({ id, name, role, roleLabel, accountAgeDays }) => ({
-      id,
-      name,
-      role,
-      roleLabel,
-      accountAgeDays,
-    })),
+    demoLoginEnabled,
+    availableUsers: demoLoginEnabled
+      ? DEMO_USERS.map(({ id, name, role, roleLabel, accountAgeDays }) => ({
+          id,
+          name,
+          role,
+          roleLabel,
+          accountAgeDays,
+        }))
+      : [],
   });
 }
 
@@ -36,7 +44,16 @@ export async function POST(request: Request) {
   }
 
   const role = parsed.data.role ?? "warga";
-  if (isStaffRole(role) && !verifyStaffAccessCode(parsed.data.accessCode)) {
+  if (!isDemoLoginEnabled()) {
+    return NextResponse.json(
+      {
+        error:
+          "Mode login demo tidak aktif di server ini. Gunakan tautan masuk email individu.",
+      },
+      { status: 403 },
+    );
+  }
+  if (isStaffRole(role) && !verifyStaffAccessCode(parsed.data.accessCode, role)) {
     return NextResponse.json(
       { error: "Kode akses petugas salah atau belum diatur di server." },
       { status: 403 },
@@ -50,29 +67,46 @@ export async function POST(request: Request) {
     : targetUser;
 
   try {
-    await setSessionUser(resolved);
+    await setSessionUser(resolved, { secure: resolveCookieSecure(request) });
   } catch (error) {
     console.error(error);
     return NextResponse.json(
-      {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Gagal menyiapkan cookie sesi di server.",
-      },
+      { error: "Gagal menyiapkan sesi masuk. Coba lagi nanti." },
       { status: 500 },
     );
   }
   return NextResponse.json({ user: resolved });
 }
 
-export async function DELETE() {
-  await clearSessionCookie();
+export async function DELETE(request: Request) {
+  const preFlush = await flushPendingSessionRevocations();
+  const clearResult = await clearSessionCookie({
+    secure: resolveCookieSecure(request),
+  });
+  const flushAfterRemaining = getPendingRevocationCountForTests();
   try {
     const supabase = await createSupabaseServerClient();
     await supabase.auth.signOut();
   } catch (err) {
-    console.error(err);
+    console.warn(err);
   }
-  return NextResponse.json({ ok: true });
+  if (!clearResult.revokedPersisted || flushAfterRemaining > 0) {
+    return NextResponse.json(
+      {
+        ok: false,
+        cookieCleared: true,
+        revokedPersisted: false,
+        code: "LOGOUT_PERSISTENCE_FAILED",
+        error:
+          "Sesi di perangkat ini sudah dihapus, tetapi pencabutan sesi di server belum tersimpan. Klik Sinkronkan pencabutan saat koneksi pulih.",
+      },
+      { status: 503 },
+    );
+  }
+  return NextResponse.json({
+    ok: true,
+    cookieCleared: true,
+    revokedPersisted: true,
+    recovered: preFlush.flushed,
+  });
 }

@@ -120,6 +120,7 @@ export default function ProjectLocationMapInner({
 
   const [basemap, setBasemap] = useState<MapBasemapMode>("peta");
   const [fallbackStatic, setFallbackStatic] = useState<boolean>(false);
+  const [tileError, setTileError] = useState<boolean>(false);
 
   const basemapRef = useRef<MapBasemapMode>(basemap);
   basemapRef.current = basemap;
@@ -301,6 +302,23 @@ export default function ProjectLocationMapInner({
           }
         };
         map.getCanvas().addEventListener("webglcontextlost", handleContextLost);
+
+        map.on("error", () => {
+          if (!cancelled) {
+            setTileError(true);
+          }
+        });
+
+        map.on("sourcedata", (event) => {
+          if (
+            !cancelled &&
+            event.isSourceLoaded &&
+            (event.sourceId === "osm-standard" ||
+              event.sourceId === "esri-imagery")
+          ) {
+            setTileError(false);
+          }
+        });
 
         map.on("load", () => {
           if (cancelled) {
@@ -526,6 +544,7 @@ export default function ProjectLocationMapInner({
 
   return (
     <div
+      role="region"
       className="relative h-full w-full overflow-hidden bg-[#EEF2EF]"
       aria-label={`Peta interaktif lokasi proyek ${projectTitle}`}
     >
@@ -541,7 +560,7 @@ export default function ProjectLocationMapInner({
             type="button"
             aria-pressed={basemap === "peta"}
             onClick={() => setBasemap("peta")}
-            className={`min-h-10 rounded-full px-3 text-xs font-semibold transition-colors ${
+            className={`min-h-11 rounded-full px-3 text-xs font-semibold transition-colors ${
               basemap === "peta"
                 ? "bg-[#0B1F3B] text-white"
                 : "text-navy hover:bg-white/70"
@@ -553,7 +572,7 @@ export default function ProjectLocationMapInner({
             type="button"
             aria-pressed={basemap === "satelit"}
             onClick={() => setBasemap("satelit")}
-            className={`min-h-10 rounded-full px-3 text-xs font-semibold transition-colors ${
+            className={`min-h-11 rounded-full px-3 text-xs font-semibold transition-colors ${
               basemap === "satelit"
                 ? "bg-[#0B1F3B] text-white"
                 : "text-navy hover:bg-white/70"
@@ -585,8 +604,35 @@ export default function ProjectLocationMapInner({
         </div>
       ) : null}
 
-      <div className="pointer-events-none absolute bottom-3 left-3 z-10 rounded-full bg-white/85 px-2.5 py-1 text-[10px] font-medium text-[#556270] backdrop-blur-sm">
-        {basemap === "satelit" ? "© Esri" : "© OpenStreetMap"}
+      {tileError ? (
+        <div
+          role="status"
+          className="absolute bottom-16 left-3 right-3 z-10 rounded-xl border border-[#EAD39C] bg-status-amber-bg px-3.5 py-2 text-xs font-semibold text-status-amber shadow-sm sm:right-auto sm:max-w-sm"
+        >
+          Peta dasar gagal dimuat. Pin dan daftar proyek tetap bisa dipakai.
+        </div>
+      ) : null}
+
+      <div className="jejak-glass-dock absolute bottom-3 left-3 z-10 flex items-center rounded-full px-3 py-0 text-xs font-medium text-navy/85">
+        {basemap === "satelit" ? (
+          <a
+            href="https://www.esri.com/en-us/legal/overview"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center px-1 underline-offset-2 hover:text-navy hover:underline"
+          >
+            Citra © Esri, Earthstar Geographics
+          </a>
+        ) : (
+          <a
+            href="https://www.openstreetmap.org/copyright"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center px-1 underline-offset-2 hover:text-navy hover:underline"
+          >
+            © OpenStreetMap contributors
+          </a>
+        )}
       </div>
     </div>
   );

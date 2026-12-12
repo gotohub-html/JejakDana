@@ -52,54 +52,7 @@ export function useHomeMotion() {
 
       gsap.ticker.lagSmoothing(0);
 
-      const animations = gsap.context(() => {
-        const heroBg = page.querySelectorAll("[data-hero-bg]");
-        if (heroBg.length > 0) {
-          gsap.from(heroBg, {
-            scale: 1.07,
-            duration: 0.8,
-            ease: "power3.out",
-            clearProps: "transform",
-          });
-        }
-
-        const heroItems = page.querySelectorAll("[data-hero-item]");
-        if (heroItems.length > 0) {
-          gsap.from(heroItems, {
-            y: 24,
-            opacity: 0,
-            duration: 0.6,
-            stagger: 0.06,
-            ease: "power3.out",
-            clearProps: "transform,opacity",
-          });
-        }
-
-        const heroCard = page.querySelectorAll("[data-hero-card]");
-        if (heroCard.length > 0) {
-          gsap.from(heroCard, {
-            y: 20,
-            scale: 0.96,
-            opacity: 0,
-            duration: 0.6,
-            delay: 0.16,
-            ease: "power3.out",
-            clearProps: "transform,opacity,scale",
-          });
-        }
-
-        const heroBar = page.querySelectorAll("[data-hero-bar]");
-        if (heroBar.length > 0) {
-          gsap.from(heroBar, {
-            y: 22,
-            opacity: 0,
-            duration: 0.6,
-            delay: 0.22,
-            ease: "power3.out",
-            clearProps: "transform,opacity",
-          });
-        }
-      }, page);
+      const animations = gsap.context(() => {}, page);
 
       const animated = new WeakSet<Element>();
       let observer: IntersectionObserver;
@@ -107,51 +60,12 @@ export function useHomeMotion() {
       function triggerMotion(target: Element) {
         if (animated.has(target)) return;
         const motionType = target.getAttribute("data-motion");
-        if (!motionType && target.hasAttribute("data-hero-item")) {
-          return;
-        }
 
         animated.add(target);
         observer.unobserve(target);
 
         animations.add(() => {
           switch (motionType) {
-            case "editorial":
-              gsap.from(target, {
-                y: 24,
-                scale: 0.975,
-                opacity: 0.15,
-                duration: 0.6,
-                ease: "power3.out",
-                clearProps: "transform,opacity,scale",
-              });
-              break;
-            case "kpis":
-              if (target.children.length > 0) {
-                gsap.from(target.children, {
-                  y: 22,
-                  scale: 0.975,
-                  opacity: 0.15,
-                  duration: 0.55,
-                  stagger: 0.06,
-                  ease: "power3.out",
-                  clearProps: "transform,opacity,scale",
-                });
-              }
-              break;
-            case "bento":
-              if (target.children.length > 0) {
-                gsap.from(target.children, {
-                  y: 26,
-                  scale: 0.975,
-                  opacity: 0.15,
-                  duration: 0.6,
-                  stagger: 0.08,
-                  ease: "power3.out",
-                  clearProps: "transform,opacity,scale",
-                });
-              }
-              break;
             case "bars": {
               const bars = target.querySelectorAll("[data-bar]");
               if (bars.length > 0) {
@@ -167,65 +81,6 @@ export function useHomeMotion() {
               }
               break;
             }
-            case "map-shell": {
-              gsap.from(target, {
-                y: 24,
-                scale: 0.975,
-                opacity: 0.15,
-                duration: 0.6,
-                ease: "power3.out",
-                clearProps: "transform,opacity,scale",
-              });
-              const rows = target.querySelectorAll("[data-map-row]");
-              if (rows.length > 0) {
-                gsap.from(rows, {
-                  x: -12,
-                  opacity: 0.15,
-                  duration: 0.45,
-                  stagger: 0.05,
-                  delay: 0.12,
-                  ease: "power2.out",
-                  clearProps: "transform,opacity",
-                });
-              }
-              break;
-            }
-            case "cards":
-              if (target.children.length > 0) {
-                gsap.from(target.children, {
-                  y: 24,
-                  scale: 0.975,
-                  opacity: 0.15,
-                  duration: 0.58,
-                  stagger: 0.05,
-                  ease: "power3.out",
-                  clearProps: "transform,opacity,scale",
-                });
-              }
-              break;
-            case "steps":
-              if (target.children.length > 0) {
-                gsap.from(target.children, {
-                  y: 24,
-                  scale: 0.975,
-                  opacity: 0.15,
-                  duration: 0.6,
-                  stagger: 0.07,
-                  ease: "power3.out",
-                  clearProps: "transform,opacity,scale",
-                });
-              }
-              break;
-            case "banner":
-              gsap.from(target, {
-                y: 24,
-                scale: 0.975,
-                opacity: 0.15,
-                duration: 0.65,
-                ease: "power3.out",
-                clearProps: "transform,opacity,scale",
-              });
-              break;
             case "compare": {
               const fills = target.querySelectorAll("[data-fill]");
               if (fills.length > 0) {
@@ -251,16 +106,7 @@ export function useHomeMotion() {
               break;
             }
             default:
-              if (target.matches("h2")) {
-                gsap.from(target, {
-                  y: 22,
-                  scale: 0.975,
-                  opacity: 0.15,
-                  duration: 0.55,
-                  ease: "power3.out",
-                  clearProps: "transform,opacity,scale",
-                });
-              }
+              break;
           }
         });
       }
@@ -273,13 +119,15 @@ export function useHomeMotion() {
           targetRect.top + window.scrollY + window.innerHeight;
         const cutoff = Math.max(targetBottom, targetViewportBottom);
 
-        page.querySelectorAll("h2, [data-motion]").forEach((el) => {
-          if (animated.has(el)) return;
-          const elTop = el.getBoundingClientRect().top + window.scrollY;
-          if (target.contains(el) || el === target || elTop <= cutoff) {
-            triggerMotion(el);
-          }
-        });
+        page
+          .querySelectorAll('[data-motion="bars"], [data-motion="compare"]')
+          .forEach((el) => {
+            if (animated.has(el)) return;
+            const elTop = el.getBoundingClientRect().top + window.scrollY;
+            if (target.contains(el) || el === target || elTop <= cutoff) {
+              triggerMotion(el);
+            }
+          });
       }
 
       observer = new IntersectionObserver(
@@ -306,7 +154,7 @@ export function useHomeMotion() {
       };
 
       page
-        .querySelectorAll("h1, h2, [data-motion]")
+        .querySelectorAll('[data-motion="bars"], [data-motion="compare"]')
         .forEach((el) => observer.observe(el));
 
       cleanup = () => {

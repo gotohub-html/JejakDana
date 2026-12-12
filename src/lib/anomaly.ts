@@ -9,6 +9,7 @@ import {
   UNIT_PRICE_OUTLIER_RATIO,
   formatBadgeLabel,
   formatCompactMillion,
+  isValidPerceptualDHash,
   type AnomalySignal,
   type BadgeKind,
   type CitizenVerification,
@@ -45,28 +46,55 @@ export function dhashSimilarityPct(hashA: string, hashB: string): number {
   return Math.max(0, Math.round(((bits - diff) / bits) * 100));
 }
 
-export function detectDuplicatePhoto(
-  candidateHash: string,
-  currentCode: string,
-  allProjects: readonly ProjectRecord[],
-): {
+export interface DuplicatePhotoMatch {
   readonly matchedCode: string;
   readonly matchedTitle: string;
   readonly matchedYear: number;
   readonly similarityPct: number;
-} | null {
-  let bestMatch: {
-    readonly matchedCode: string;
-    readonly matchedTitle: string;
-    readonly matchedYear: number;
-    readonly similarityPct: number;
-  } | null = null;
+  readonly matchKind: "exact_file" | "visual_dhash";
+}
+
+export function detectDuplicatePhoto(
+  candidateHash: string,
+  currentCode: string,
+  allProjects: readonly ProjectRecord[],
+  candidateContentHash?: string,
+): DuplicatePhotoMatch | null {
+  const normalizedContentHash = candidateContentHash?.trim().toLowerCase() || "";
+  if (normalizedContentHash) {
+    for (const project of allProjects) {
+      if (project.code === currentCode) {
+        continue;
+      }
+      for (const update of project.progressUpdates) {
+        const updateContentHash = update.contentHash?.trim().toLowerCase() || "";
+        if (updateContentHash && updateContentHash === normalizedContentHash) {
+          return {
+            matchedCode: project.code,
+            matchedTitle: project.title,
+            matchedYear: project.fiscalYear,
+            similarityPct: 100,
+            matchKind: "exact_file",
+          };
+        }
+      }
+    }
+  }
+
+  if (!isValidPerceptualDHash(candidateHash)) {
+    return null;
+  }
+
+  let bestMatch: DuplicatePhotoMatch | null = null;
 
   for (const project of allProjects) {
     if (project.code === currentCode) {
       continue;
     }
     for (const update of project.progressUpdates) {
+      if (!isValidPerceptualDHash(update.photoHash)) {
+        continue;
+      }
       const similarityPct = dhashSimilarityPct(candidateHash, update.photoHash);
       if (
         similarityPct >= DUPLICATE_PHOTO_THRESHOLD_PCT &&
@@ -77,6 +105,7 @@ export function detectDuplicatePhoto(
           matchedTitle: project.title,
           matchedYear: project.fiscalYear,
           similarityPct,
+          matchKind: "visual_dhash",
         };
       }
     }
@@ -183,6 +212,16 @@ export function detectUnitPriceOutlier(
   return { unitPriceMillion: unitPrice, signal: null };
 }
 
+export function isVerificationForLatestClaim(
+  v: Pick<CitizenVerification, "progressUpdateId">,
+  latestProgressId: string | null,
+): boolean {
+  if (v.progressUpdateId === undefined) {
+    return true;
+  }
+  return (v.progressUpdateId ?? null) === latestProgressId;
+}
+
 export function isValidRedVote(v: CitizenVerification): boolean {
   return (
     v.verdict === "tidak_sesuai" &&
@@ -227,19 +266,24 @@ export function computeProjectSummary(
     b.capturedAtIso.localeCompare(a.capturedAtIso),
   );
   const latestPhoto = sortedProgress[0] ?? null;
+  const latestProgressId = latestPhoto ? latestPhoto.id : null;
   const latestProgressPct = latestPhoto ? latestPhoto.progressPct : null;
   const gapPoints =
     latestProgressPct !== null ? disbursedPct - latestProgressPct : null;
 
+  const latestClaimVerifications = project.verifications.filter((v) =>
+    isVerificationForLatestClaim(v, latestProgressId),
+  );
+
   const validRedAccounts = new Set<string>();
-  for (const v of project.verifications) {
+  for (const v of latestClaimVerifications) {
     if (isValidRedVote(v)) {
       validRedAccounts.add(v.userId);
     }
   }
   const validMismatchCount = validRedAccounts.size;
 
-  const publishedVerifications = project.verifications.filter(
+  const publishedVerifications = latestClaimVerifications.filter(
     (v) => v.moderation === "terbit",
   );
   const sesuaiCount = publishedVerifications.filter(
@@ -253,14 +297,22 @@ export function computeProjectSummary(
       latestPhoto.photoHash,
       project.code,
       allProjects,
+      latestPhoto.contentHash,
     );
     if (dupPhoto) {
+      const isExactFile = dupPhoto.matchKind === "exact_file";
       anomalies.push({
         kind: "foto_duplikat",
-        label: "Foto mirip arsip lain",
+        label: isExactFile
+          ? "Berkas foto identik dengan arsip lain"
+          : "Foto mirip arsip lain",
         severity: "merah",
-        summary: `Kemiripan ${dupPhoto.similarityPct}% dengan foto ${dupPhoto.matchedCode} (TA ${dupPhoto.matchedYear})`,
-        detail: `Sidik gambar 64-bit (dHash) mendeteksi kemiripan tinggi dengan foto arsip "${dupPhoto.matchedTitle}" (${dupPhoto.matchedCode}). Perlu konfirmasi foto lapangan terbaru.`,
+        summary: isExactFile
+          ? `Berkas foto identik (100%) dengan foto ${dupPhoto.matchedCode} (TA ${dupPhoto.matchedYear})`
+          : `Kemiripan ${dupPhoto.similarityPct}% dengan foto ${dupPhoto.matchedCode} (TA ${dupPhoto.matchedYear})`,
+        detail: isExactFile
+          ? `Hash SHA-256 berkas foto sama persis dengan foto arsip "${dupPhoto.matchedTitle}" (${dupPhoto.matchedCode}). Perlu konfirmasi foto lapangan terbaru.`
+          : `Sidik gambar 64-bit (dHash) mendeteksi kemiripan tinggi dengan foto arsip "${dupPhoto.matchedTitle}" (${dupPhoto.matchedCode}). Perlu konfirmasi foto lapangan terbaru.`,
         relatedCode: dupPhoto.matchedCode,
       });
     }
@@ -289,7 +341,7 @@ export function computeProjectSummary(
     });
   }
 
-  const voteSignal = detectVotingAnomalies(project.verifications);
+  const voteSignal = detectVotingAnomalies(latestClaimVerifications);
   if (voteSignal) {
     anomalies.push(voteSignal);
   }
@@ -319,6 +371,7 @@ export function computeProjectSummary(
     (v) => ({
       id: v.id,
       projectCode: v.projectCode,
+      progressUpdateId: v.progressUpdateId,
       userLabel: v.userLabel,
       accountAgeDays: v.accountAgeDays,
       physicalState: v.physicalState,
@@ -337,7 +390,8 @@ export function computeProjectSummary(
       createdAtLabel: v.createdAtLabel,
       moderation: v.moderation,
       moderationReason: v.moderationReason,
-      countedForRedBadge: isValidRedVote(v),
+      countedForRedBadge:
+        isVerificationForLatestClaim(v, latestProgressId) && isValidRedVote(v),
     }),
   );
 
@@ -375,7 +429,7 @@ export function buildLaporDraft(project: ComputedProject, originUrl: string): st
 
   return [
     hasMismatch ? "LAPORAN DUGAAN KETIDAKSESUAIAN PROYEK DANA DESA" : "DRAF PERMINTAAN KLARIFIKASI PROYEK DANA DESA",
-    "Data demo JejakDana",
+    "Desa Contoh Makmur, Kec. Contoh, Kab. Contoh (Data demo JejakDana)",
     ``,
     `Kode Proyek: ${project.code}`,
     `Nama Proyek: ${project.title}`,

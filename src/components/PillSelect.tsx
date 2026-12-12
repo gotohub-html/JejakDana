@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ChevronDown } from "lucide-react";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
 export interface PillSelectOption<T extends string = string> {
   readonly value: T;
@@ -11,6 +11,7 @@ export interface PillSelectOption<T extends string = string> {
 export interface PillSelectProps<T extends string = string> {
   readonly id?: string;
   readonly ariaLabel: string;
+  readonly ariaLabelledBy?: string;
   readonly value: T;
   readonly options: readonly PillSelectOption<T>[];
   readonly onChange: (value: T) => void;
@@ -24,6 +25,7 @@ export interface PillSelectProps<T extends string = string> {
 export function PillSelect<T extends string = string>({
   id,
   ariaLabel,
+  ariaLabelledBy,
   value,
   options,
   onChange,
@@ -33,6 +35,11 @@ export function PillSelect<T extends string = string>({
   menuWidthClass,
   align = "left",
 }: PillSelectProps<T>) {
+  const fallbackLabelId = useId();
+  const valueId = useId();
+  const listboxId = useId();
+  const labelId = ariaLabelledBy ?? fallbackLabelId;
+
   const selectedIndex = Math.max(
     0,
     options.findIndex((option) => option.value === value),
@@ -48,7 +55,7 @@ export function PillSelect<T extends string = string>({
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
-  const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const optionRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   function computeDirection() {
     const rect = buttonRef.current?.getBoundingClientRect();
@@ -192,37 +199,50 @@ export function PillSelect<T extends string = string>({
   const triggerVariantClass =
     variant === "soft"
       ? open
-        ? "border border-[#D1E2CF] bg-white/95 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] ring-2 ring-[#EBF3EA]"
-        : "border border-transparent bg-[#F4F7F5]/85 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] hover:bg-[#EBF3EA]/90"
+        ? "border border-sage-border bg-canvas ring-2 ring-sage"
+        : "border border-transparent bg-surface hover:bg-sage"
       : open
-        ? "border border-[#0B1F3B] bg-[#F4F7F5]/95 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]"
-        : "border border-[#DCE3DF] bg-white/85 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] hover:border-[#0B1F3B]/35 hover:bg-[#F4F7F5]/90";
+        ? "border border-navy bg-surface"
+        : "border border-[#DCE3DF] bg-canvas hover:border-navy/35 hover:bg-surface";
+
+  const activeDescendantId =
+    open && options[highlightedIndex]
+      ? `${listboxId}-opt-${highlightedIndex}`
+      : undefined;
 
   return (
     <div
       ref={rootRef}
       className={className ? `relative ${className}` : "relative"}
     >
+      {!ariaLabelledBy ? (
+        <span id={fallbackLabelId} className="sr-only">
+          {ariaLabel}
+        </span>
+      ) : null}
       <button
         ref={buttonRef}
         type="button"
         id={id}
-        aria-label={ariaLabel}
+        role="combobox"
+        aria-labelledby={`${labelId} ${valueId}`}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-controls={open ? listboxId : undefined}
+        aria-activedescendant={activeDescendantId}
         onClick={toggleOpen}
         onKeyDown={handleKeyDown}
-        className={`inline-flex h-11 w-full items-center justify-between gap-2.5 rounded-full px-4 text-left font-semibold text-navy transition-all duration-200 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[#4E9A47] focus-visible:outline-offset-2 ${
+        className={`inline-flex h-11 w-full items-center justify-between gap-2.5 rounded-xl px-4 text-left font-semibold text-navy transition-all duration-200 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-field-green focus-visible:outline-offset-2 ${
           size === "sm" ? "text-xs" : "text-sm"
         } ${triggerVariantClass}`}
       >
-        <span className="min-w-0 flex-1 truncate leading-normal">
+        <span id={valueId} className="min-w-0 flex-1 truncate leading-normal">
           {selectedLabel}
         </span>
         <ChevronDown
           size={14}
           aria-hidden="true"
-          className={`shrink-0 text-[#576271] transition-transform duration-200 ${
+          className={`shrink-0 text-muted transition-transform duration-200 ${
             open ? "rotate-180" : ""
           }`}
         />
@@ -230,10 +250,9 @@ export function PillSelect<T extends string = string>({
 
       {open ? (
         <div
+          id={listboxId}
           role="listbox"
-          aria-label={ariaLabel}
-          tabIndex={-1}
-          data-lenis-prevent
+          aria-labelledby={labelId}
           onKeyDown={handleKeyDown}
           className={`absolute z-50 min-w-full max-h-72 overflow-y-auto rounded-[20px] p-1.5 jejak-glass-panel jejak-popover-in ${
             openUpward ? "bottom-full mb-2" : "top-full mt-2"
@@ -244,24 +263,25 @@ export function PillSelect<T extends string = string>({
           {options.map((option, idx) => {
             const isSelected = option.value === value;
             return (
-              <button
+              <div
                 key={option.value}
                 ref={(el) => {
                   optionRefs.current[idx] = el;
                 }}
-                type="button"
+                id={`${listboxId}-opt-${idx}`}
                 role="option"
                 aria-selected={isSelected}
+                onMouseDown={(e) => e.preventDefault()}
                 onMouseEnter={() => setHighlightedIndex(idx)}
                 onClick={() => selectOption(option.value)}
-                className={`flex min-h-10 w-full items-center justify-between gap-2.5 rounded-[14px] px-3.5 py-2 text-left transition-colors ${
+                className={`flex min-h-11 w-full cursor-pointer select-none items-center justify-between gap-2.5 rounded-xl px-3.5 py-2 text-left transition-colors ${
                   size === "sm" ? "text-xs" : "text-sm"
                 } ${
                   isSelected
-                    ? "bg-[#EBF3EA] font-semibold text-[#256B28]"
+                    ? "bg-sage font-semibold text-field-green-dark"
                     : highlightedIndex === idx
-                      ? "bg-[#F4F7F5] font-medium text-navy"
-                      : "font-medium text-navy hover:bg-[#F4F7F5]"
+                      ? "bg-surface font-medium text-navy"
+                      : "font-medium text-navy hover:bg-surface"
                 }`}
               >
                 <span className="min-w-0 flex-1 leading-snug">
@@ -271,10 +291,10 @@ export function PillSelect<T extends string = string>({
                   <Check
                     size={14}
                     aria-hidden="true"
-                    className="shrink-0 text-[#256B28]"
+                    className="shrink-0 text-field-green-dark"
                   />
                 ) : null}
-              </button>
+              </div>
             );
           })}
         </div>
