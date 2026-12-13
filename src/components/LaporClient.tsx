@@ -1,5 +1,7 @@
 "use client";
 
+import { WritingHelp } from "./WritingHelp";
+
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -20,11 +22,12 @@ import {
 import { SignalChip, StatusBadge } from "./StatusBadge";
 
 interface LaporClientProps {
+  readonly aiEnabled?: boolean;
   readonly project: ComputedProject;
   readonly origin: string;
 }
 
-export function LaporClient({ project, origin }: LaporClientProps) {
+export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
   const storageKey = `jejakdana_lapor_draft_${project.code}`;
   const initialDraft = buildLaporDraft(project, origin);
   const [stale, setStale] = useState(false);
@@ -71,6 +74,8 @@ export function LaporClient({ project, origin }: LaporClientProps) {
   }
 
   function handleDraftChange(nextValue: string) {
+    setCopied(false);
+    setDownloaded(false);
     setDraft(nextValue);
     setUndoDraft(null);
     persistDraft(nextValue);
@@ -309,6 +314,8 @@ export function LaporClient({ project, origin }: LaporClientProps) {
             rows={16}
             className="mt-4 w-full resize-y rounded-[20px] border border-[#E2E8E4] bg-[#F4F7F5] p-4 text-base leading-relaxed text-navy tabular focus-visible:outline-field-green-dark sm:p-5"
           />
+
+          {aiEnabled && !stale && !checking && <WritingHelp kind="draft" project={project} value={draft} original={initialDraft} change={handleDraftChange} />}
 
           {copyError ? (
             <p className="mt-2 text-xs font-medium text-status-red">

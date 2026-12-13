@@ -1,3 +1,4 @@
+import { enabledAI } from "@/lib/aisubs";
 import { notFound } from "next/navigation";
 import { BrandHeader } from "@/components/BrandHeader";
 import { Footer } from "@/components/Footer";
@@ -44,6 +45,7 @@ export default async function ProjectCheckPage({
       <main className="relative flex-1 overflow-x-clip">
         <div className="relative z-20">
           <VerificationWizardClient
+            aiEnabled={enabledAI("note")}
             key={JSON.stringify([claim, temuan, perbaikan])}
             project={project}
             peerId={report?.id}

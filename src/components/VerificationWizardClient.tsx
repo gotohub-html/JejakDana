@@ -1,5 +1,7 @@
 "use client";
 
+import { WritingHelp } from "./WritingHelp";
+
 import { VolumeInput } from "./VolumeInput";
 import { readDeviceLocation } from "@/lib/device-location";
 import { parseVolume, peerLabels, volumePct, claimTarget } from "@/lib/work-progress";
@@ -61,6 +63,7 @@ import {
 } from "./cek/wizard-options";
 
 interface VerificationWizardClientProps {
+  readonly aiEnabled?: boolean;
   readonly peerId?: string;
   readonly resolutionId?: string;
   readonly blockedReason?: string;
@@ -69,6 +72,7 @@ interface VerificationWizardClientProps {
 }
 
 export function VerificationWizardClient({
+  aiEnabled,
   project,
   initialUser,
   peerId,
@@ -1571,6 +1575,8 @@ export function VerificationWizardClient({
                 className="mt-2 w-full rounded-[20px] border border-[#DCE3DF] bg-[#F4F7F5] px-4 py-3 text-sm text-navy placeholder:text-subtle focus:border-field-green"
               />
             </div>
+
+            {aiEnabled && <WritingHelp kind="note" project={project} value={note} volume={observed} change={setNote} />}
 
             {staleClaimError ? (
               <div

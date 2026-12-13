@@ -1,3 +1,4 @@
+import { enabledAI } from "@/lib/aisubs";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { BrandHeader } from "@/components/BrandHeader";
@@ -42,7 +43,7 @@ export default async function ProjectLaporPage({
       <BrandHeader initialUser={user} />
       <main className="relative overflow-x-clip bg-canvas py-8 md:py-12">
         <div className="relative z-20">
-          <LaporClient project={project} origin={origin} />
+          <LaporClient aiEnabled={enabledAI("draft")} project={project} origin={origin} />
         </div>
       </main>
       <Footer />

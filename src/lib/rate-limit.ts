@@ -237,14 +237,19 @@ async function consumeSingleKey(params: {
 
 export async function consumeDeviceUploadQuota(params: {
   readonly request: Request;
-  readonly endpoint: "verifications" | "progress" | "responses";
+  readonly endpoint: "verifications" | "progress" | "responses" | "ai";
   readonly maxPerHour?: number;
   readonly nowMs?: number;
   readonly dbConsume?: DbQuotaConsumer;
 }): Promise<DeviceQuotaResult> {
   const limit = params.maxPerHour ?? MAX_DEVICE_UPLOADS_PER_HOUR;
   const nowMs = params.nowMs ?? Date.now();
-  const { deviceKey, fallbackKey, newCookieId } = resolveDeviceKey(params.request);
+  const device = resolveDeviceKey(params.request);
+  const { newCookieId } = device;
+  // The database counts by key across endpoints. Keep AI separate from evidence uploads.
+  const scope = params.endpoint === "ai" ? "ai:" : "";
+  const deviceKey = scope + device.deviceKey;
+  const fallbackKey = device.fallbackKey && scope + device.fallbackKey;
   const sharedConsumer =
     params.dbConsume ?? (hasSupabaseAdminEnv() ? defaultDbConsume : null);
 

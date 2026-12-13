@@ -1,3 +1,5 @@
+import { enabledAI } from "@/lib/aisubs";
+import { WritingHelp } from "@/components/WritingHelp";
 import { FindingHistory } from "@/components/FindingHistory";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -374,6 +376,7 @@ export default async function ProjectDetailPage({
                   {project.gapPoints !== null && (
                     <p className="mt-3 border-t border-white/20 pt-2 text-sm font-semibold">Selisih {project.gapPoints} poin</p>
                   )}
+                  {enabledAI("explain") && <WritingHelp project={project} kind="explain" />}
                 </div>
             )}
           />
