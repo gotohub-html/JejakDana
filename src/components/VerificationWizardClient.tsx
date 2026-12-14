@@ -9,19 +9,17 @@ import type { PeerVerdict } from "@/lib/types";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { DEMO_TOOLS_ENABLED } from "@/lib/demo-tools";
+import { DEMO_TOOLS_ENABLED as demoConfigured } from "@/lib/demo-tools";
 import {
   AlertTriangle,
   ArrowLeft,
   Camera,
-  Check,
   ChevronDown,
   ChevronUp,
   EyeOff,
   FileWarning,
   LocateFixed,
   LogIn,
-  MapPin,
   RefreshCw,
   SlidersHorizontal,
 } from "lucide-react";
@@ -63,6 +61,7 @@ import {
 } from "./cek/wizard-options";
 
 interface VerificationWizardClientProps {
+  readonly nextProject?: { code: string; title: string };
   readonly aiEnabled?: boolean;
   readonly peerId?: string;
   readonly resolutionId?: string;
@@ -72,6 +71,7 @@ interface VerificationWizardClientProps {
 }
 
 export function VerificationWizardClient({
+  nextProject,
   aiEnabled,
   project,
   initialUser,
@@ -80,11 +80,24 @@ export function VerificationWizardClient({
   blockedReason,
 }: VerificationWizardClientProps) {
   const router = useRouter();
+  const DEMO_TOOLS_ENABLED = demoConfigured && project.villageInfo?.isDemo === true;
   const { user, setUser, demoLoginEnabled } = useSyncedSession(initialUser);
   const [quickLoginLoading, setQuickLoginLoading] = useState<boolean>(false);
   const [quickLoginError, setQuickLoginError] = useState<string | null>(null);
 
   const [step, setStep] = useState<WizardStep>(1);
+  const currentStep = useRef<HTMLDivElement>(null);
+  const previousStep = useRef(step);
+  const [examples, setExamples] = useState({ wide: false, detail: false });
+  useEffect(() => {
+    if (previousStep.current === step) return;
+    previousStep.current = step;
+    const heading = currentStep.current?.querySelector<HTMLElement>("h2, h3");
+    if (!heading) return;
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [step]);
   const [scenario, setScenario] = useState<DemoScenario>(
     DEMO_TOOLS_ENABLED ? "normal" : "live_gps",
   );
@@ -288,6 +301,8 @@ export function VerificationWizardClient({
     if (next === "s6_no_camera") {
       stopWebcamStream();
       setCapturedPhoto(null);
+      setDetailPhoto(null);
+      setExamples({ wide: false, detail: false });
       setCameraUnavailableMsg(
         "Simulasi S6 aktif: perangkat tidak mengizinkan akses kamera langsung.",
       );
@@ -421,6 +436,7 @@ export function VerificationWizardClient({
   }
 
   async function handleCaptureDemoPhoto() {
+    if (!DEMO_TOOLS_ENABLED) return;
     setCapturing(true);
     setCaptureError(null);
     setCameraUnavailableMsg(null);
@@ -444,6 +460,7 @@ export function VerificationWizardClient({
           ? { sx: 0.22, sy: 0.22, sw: 0.56, sh: 0.56 }
           : undefined,
       });
+      setExamples(previous => isSecondPhoto ? { ...previous, detail: true } : { ...previous, wide: true });
       if (capturedPhoto) {
         setDetailPhoto(processed);
       } else {
@@ -627,6 +644,11 @@ export function VerificationWizardClient({
       <section className="mx-auto max-w-xl px-5 py-16">
         <h1 className="text-2xl font-bold">Penilaian {project.code}</h1>
         <p className="my-4 text-sm">{blocked}</p>
+        {nextProject && <Link className="jd-primary mb-3" href={"/proyek/" + nextProject.code + "/cek"}>
+          Cek {nextProject.code} · {nextProject.title}
+        </Link>}
+        <div><Link className="jd-link" href="/lapor">Pilih proyek lain</Link></div>
+        {user && <div><Link className="jd-link" href={"/masuk?next=" + encodeURIComponent(checkPath)}>Ganti akun</Link></div>}
         <Link className="inline-flex min-h-11 items-center font-semibold text-field-green-dark underline" href={"/proyek/" + project.code + "#verifikasi-warga"}>
           Kembali ke penilaian warga
         </Link>
@@ -635,151 +657,51 @@ export function VerificationWizardClient({
   }
 
   return (
-    <div className="w-full bg-white py-5 sm:py-8">
-      <div className="mx-auto w-full max-w-[1040px] px-4 sm:px-8">
-        <header className="relative rounded-[28px] bg-[#0B1F3B] px-5 py-6 text-white sm:px-8 sm:py-7">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="rounded-full border border-white/25 px-3 py-1 text-xs font-bold text-white tabular">
-                  {project.code}
-                </span>
-                <h1 className="text-2xl font-bold leading-tight tracking-tight md:text-4xl">
-                  {resolution ? "Cek perbaikan temuan" : peer ? "Cek ulang temuan warga" : "Verifikasi Lapangan"}
-                </h1>
-              </div>
-              <p className="mt-2 inline-flex items-center gap-1.5 text-sm text-[#DCE8DA]">
-                <MapPin size={14} className="shrink-0" aria-hidden="true" />
-                <span>{project.title}, {project.locationLabel}</span>
-              </p>
-            </div>
-            <StatusBadge badge={currentProjectBadge} />
+    <div className="jd-task bg-white pb-8">
+      <div className="mx-auto max-w-[880px] px-4 sm:px-8">
+        <header className="border-b border-line py-3 sm:py-5">
+          <div className="flex flex-wrap items-center justify-between gap-x-3">
+            {hasUnsavedWork ? (
+              <button type="button" onClick={() => setConfirmExitOpen(true)} className="jd-link">
+                <ArrowLeft aria-hidden size={16}/> {project.code} · Detail proyek
+              </button>
+            ) : (
+              <Link href={"/proyek/" + project.code} className="jd-link">
+                <ArrowLeft aria-hidden size={16}/> {project.code} · Detail proyek
+              </Link>
+            )}
+            <StatusBadge badge={currentProjectBadge} compact />
           </div>
-          {resolution && step < 4 && (
-            <p className="mt-3 border-t border-white/20 pt-3 text-sm text-white">
-              Temuan {resolution.claimLabel}. Ambil dua foto baru di bagian yang dilaporkan, maksimal 50 m dari bukti asal.
-              Cek ini sekaligus menjadi penilaian Anda pada progres terbaru.
-            </p>
-          )}
-          {peer && step < 4 && (
-            <p className="mt-3 border-t border-white/20 pt-3 text-sm text-white">
-              Temuan {peer.userLabel} · {peer.createdAtLabel}. Ambil dua foto baru di lokasi, lalu bandingkan hasilnya.
-            </p>
-          )}
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-navy sm:text-3xl">{project.title}</h1>
+          <p className="mt-1 text-sm text-muted">{project.locationLabel} · {resolution ? "Cek perbaikan" : peer ? "Cek ulang temuan" : "Verifikasi lapangan"}</p>
+          {resolution && step < 4 && <p className="mt-3 text-sm">
+            Temuan {resolution.claimLabel}. Ambil dua foto baru maksimal 50 m dari bukti asal. Cek ini juga menjadi penilaian Anda untuk progres terbaru.
+          </p>}
+          {peer && step < 4 && <p className="mt-3 text-sm">
+            Temuan {peer.userLabel} · {peer.createdAtLabel}. Ambil dua foto di lokasi, lalu bandingkan hasilnya.
+          </p>}
         </header>
-
-        {user !== null && step < 4 && (
-          <nav aria-label="Tahapan verifikasi lapangan" className="mt-4 rounded-[24px] border border-[#DCE8DA] bg-[#EBF3EA]/75 px-4 py-4 sm:px-6">
-            <p className="mb-2.5 text-xs font-bold text-navy">Langkah {step} dari {stepItems.length}</p>
-            <ol className="grid grid-cols-3 gap-2.5">
-              {stepItems.map((item) => {
-                const isCurrent = step === item.num;
-                const isCompleted = step > item.num;
-
-                if (isCompleted) {
-                  return (
-                    <li key={item.num}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (item.num !== 2) {
-                            stopWebcamStream();
-                          }
-                          setStep(item.num);
-                        }}
-                        className="flex min-h-11 w-full items-center justify-between rounded-full border border-[#DCE8DA] bg-white px-3 text-left text-xs font-semibold text-field-green-dark transition-colors hover:border-[#2F6E38] hover:bg-[#EBF3EA] sm:px-4"
-                      >
-                        <span className="tabular">{item.label}</span>
-                        <Check size={13} aria-hidden="true" />
-                      </button>
-                    </li>
-                  );
-                }
-
-                return (
-                  <li
-                    key={item.num}
-                    aria-current={isCurrent ? "step" : undefined}
-                    className={`flex min-h-11 items-center rounded-full border px-3 text-xs font-semibold sm:px-4 ${
-                      isCurrent
-                        ? "border-[#0B1F3B] bg-[#0B1F3B] text-white"
-                        : "border-[#E2E8E4] bg-white text-muted"
-                    }`}
-                  >
-                    <span className="tabular">{item.label}</span>
-                  </li>
-                );
-              })}
+        {user && step < 4 && (
+          <nav aria-label="Tahapan verifikasi lapangan" className="mt-3">
+            <ol className="grid grid-cols-3 gap-2 text-sm">
+              {stepItems.map(item => (
+                <li key={item.num} aria-current={step === item.num ? "step" : undefined}
+                  className={"flex min-h-11 items-center border-b-2 " + (item.num === step ? "border-navy font-bold" : "border-line text-muted")}>
+                  {step > item.num ? (
+                    <button type="button" className="jd-link" onClick={() => {
+                      if (item.num !== 2) stopWebcamStream();
+                      setStep(item.num);
+                    }}>{item.label}</button>
+                  ) : item.label}
+                </li>
+              ))}
             </ol>
           </nav>
         )}
-
-        <div className="mt-3 border-b border-[#E6ECE8] px-1 py-3 sm:px-2">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-3">
-              <nav
-                aria-label="Navigasi cek lapangan"
-                className="flex flex-wrap items-center text-xs font-medium text-muted tabular"
-              >
-                <Link href="/" className="hover:text-navy">
-                  Beranda
-                </Link>
-                <span aria-hidden="true" className="mx-1.5 text-[#9AA3AE]">
-                  /
-                </span>
-                <Link href="/#daftar-proyek" className="hover:text-navy">
-                  Proyek
-                </Link>
-                <span aria-hidden="true" className="mx-1.5 text-[#9AA3AE]">
-                  /
-                </span>
-                <Link
-                  href={`/proyek/${project.code}`}
-                  className="font-semibold text-navy hover:underline"
-                >
-                  {project.code}
-                </Link>
-                <span aria-hidden="true" className="mx-1.5 text-[#9AA3AE]">
-                  /
-                </span>
-                <span aria-current="page" className="font-semibold text-navy">Verifikasi Lapangan</span>
-              </nav>
-
-              {hasUnsavedWork ? (
-                <button
-                  type="button"
-                  onClick={() => setConfirmExitOpen(true)}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-xs font-semibold text-muted hover:text-navy"
-                >
-                  <ArrowLeft size={14} aria-hidden="true" />
-                  <span>Kembali ke detail proyek</span>
-                </button>
-              ) : (
-                <Link
-                  href={`/proyek/${project.code}`}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-xs font-semibold text-muted hover:text-navy"
-                >
-                  <ArrowLeft size={14} aria-hidden="true" />
-                  <span>Kembali ke detail proyek</span>
-                </Link>
-              )}
-            </div>
-
+        <div className="text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-x-3">
+            {user && step === 1 && !hasUnsavedWork && <Link className="jd-link" href={"/masuk?next=" + encodeURIComponent(checkPath)}>Ganti akun</Link>}
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-              <span>
-                Pelapor:{" "}
-                <strong className="font-semibold text-navy">
-                  {user ? `${user.name} (${user.roleLabel})` : "Belum masuk"}
-                </strong>
-              </span>
-              {user ? (
-                <Link
-                  href={`/masuk?next=${encodeURIComponent(checkPath)}`}
-                  className="inline-flex min-h-11 items-center px-1.5 font-semibold text-field-green-dark underline underline-offset-4 hover:text-navy"
-                >
-                  Ganti akun
-                </Link>
-              ) : null}
 
               {user !== null && DEMO_TOOLS_ENABLED && step < 4 ? (
                 <button
@@ -789,7 +711,7 @@ export function VerificationWizardClient({
                   className="ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#DCE8DA] bg-[#EBF3EA] px-3.5 text-xs font-semibold text-[#256B28] transition-colors hover:bg-[#DCE8DA]"
                 >
                   <SlidersHorizontal size={12} aria-hidden="true" />
-                  <span>Mode Uji Demo</span>
+                  <span>Demo</span>
                   <span className="rounded-full bg-white px-2 py-0.5 text-xs font-bold text-navy tabular">
                     {scenarioTagLabel}
                   </span>
@@ -884,18 +806,11 @@ export function VerificationWizardClient({
             className="mt-5 rounded-[28px] border border-[#E4EAE6] bg-white p-6 shadow-[0_14px_40px_rgba(11,31,59,0.05)] sm:p-8"
           >
             <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#DCE8DA] bg-[#EBF3EA] px-3.5 py-1.5 text-xs font-bold text-field-green-dark">
-                <LogIn size={14} aria-hidden="true" />
-                <span>Masuk diperlukan sebelum mulai</span>
-              </div>
-              <h2
-                id="gate-login-heading"
-                className="mt-4 text-xl font-bold tracking-tight text-navy sm:text-2xl"
-              >
-                Masuk dulu sebelum mengambil bukti lapangan
+              <h2 id="gate-login-heading" className="text-xl font-bold tracking-tight text-navy sm:text-2xl">
+                Siapkan lokasi dan dua foto
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-muted">
-                Verifikasi lokasi GPS dan dua foto kamera hanya dapat dikirim dengan akun warga yang aktif. Masuk di awal agar foto yang Anda ambil tidak hilang saat berpindah halaman.
+                Masuk dengan akun warga sebelum mengambil foto. Satu akun bisa menilai sekali untuk setiap pembaruan proyek.
               </p>
 
               <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -957,8 +872,10 @@ export function VerificationWizardClient({
             </Link>
           </aside>
         )}
+        <div ref={currentStep}>
         {user !== null && step === 1 ? (
           <LangkahLokasi
+            simulated={DEMO_TOOLS_ENABLED && scenario !== "live_gps"}
             project={project}
             user={user}
             activeGeo={activeGeo}
@@ -1001,7 +918,7 @@ export function VerificationWizardClient({
                 />
                 <div>
                   <p className="text-sm font-bold text-navy">
-                    Sensor tubuh dan wajah otomatis
+                  Sensor otomatis tubuh dan wajah
                   </p>
                   <p className="mt-0.5 text-xs text-field-green-dark">
                     Orang yang terdeteksi ditutup dengan siluet hitam di perangkat Anda. Periksa kedua foto dan gunakan kuas jika ada bagian yang terlewat.
@@ -1011,6 +928,7 @@ export function VerificationWizardClient({
               <button
                 type="button"
                 role="switch"
+                aria-label="Sensor otomatis tubuh dan wajah"
                 aria-checked={faceBlurEnabled}
                 onClick={() => setFaceBlurEnabled((prev) => !prev)}
                 className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2.5 rounded-full border border-[#DCE8DA] bg-white px-3.5 text-xs font-bold text-navy transition-colors hover:border-[#4E9A47]"
@@ -1072,7 +990,7 @@ export function VerificationWizardClient({
                         }}
                         className="min-h-11 rounded-full bg-navy px-4 text-xs font-semibold text-white hover:bg-navy-soft"
                       >
-                        Gunakan Foto Simulasi Demo
+                        {capturedPhoto ? "Pakai potongan ilustrasi" : "Pakai ilustrasi untuk latihan"}
                       </button>
                       ) : null}
                     </div>
@@ -1085,7 +1003,7 @@ export function VerificationWizardClient({
               <div className="mt-5 grid gap-3 sm:grid-cols-2">
                 <PhotoPrivacyEditor
                   photo={capturedPhoto}
-                  label="Foto 1, gambaran luas"
+                  label={examples.wide ? "Foto 1 · Ilustrasi untuk simulasi" : "Foto 1, gambaran luas"}
                   alt={`Foto 1, gambaran luas, proyek ${project.code}`}
                   applyStrokes={applyManualBlackoutToPhoto}
                   onChange={setCapturedPhoto}
@@ -1093,7 +1011,7 @@ export function VerificationWizardClient({
                 {detailPhoto ? (
                   <PhotoPrivacyEditor
                     photo={detailPhoto}
-                    label="Foto 2, detail pekerjaan"
+                    label={examples.detail ? "Foto 2 · Potongan ilustrasi untuk simulasi" : "Foto 2, detail pekerjaan"}
                     alt={`Foto 2, detail pekerjaan, proyek ${project.code}`}
                     applyStrokes={applyManualBlackoutToPhoto}
                     onChange={setDetailPhoto}
@@ -1188,7 +1106,7 @@ export function VerificationWizardClient({
                         <span>
                           {capturing
                             ? "Memproses kanvas..."
-                            : "Gunakan Foto Simulasi Demo"}
+                            : capturedPhoto ? "Pakai potongan ilustrasi" : "Pakai ilustrasi untuk latihan"}
                         </span>
                       </button>
                       ) : null}
@@ -1261,6 +1179,7 @@ export function VerificationWizardClient({
                     onClick={() => {
                       setCapturedPhoto(null);
                       setDetailPhoto(null);
+                      setExamples({ wide: false, detail: false });
                     }}
                     className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#DCE3DF] bg-white px-5 text-sm font-semibold text-navy hover:bg-[#F4F7F5]"
                   >
@@ -1304,6 +1223,9 @@ export function VerificationWizardClient({
               <h2 className="text-xl font-bold tracking-tight text-navy">
                 Penilaian kondisi lapangan
               </h2>
+              {(examples.wide || examples.detail) && <p role="status" className="mt-2 text-sm font-semibold text-status-amber">
+                Simulasi. {examples.wide && examples.detail ? "Kedua foto memakai satu ilustrasi." : examples.wide ? "Foto pertama memakai ilustrasi." : "Foto kedua memakai potongan ilustrasi."} Objek pada ilustrasi bisa berbeda dari proyek.
+              </p>}
               <p className="mt-1 text-sm text-muted">
                 {project.latestProgressPct === null ? "Belum ada laporan progres desa. Catat kondisi di lokasi."
                   : "Desa melaporkan progres fisik " + project.latestProgressPct + "%. Bandingkan dengan kondisi di lokasi."}
@@ -1693,6 +1615,7 @@ export function VerificationWizardClient({
             publicRecord={submittedPublicRecord}
           />
         ) : null}
+        </div>
       </div>
     </div>
   );

@@ -28,6 +28,7 @@ interface LaporClientProps {
 }
 
 export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
+  const practice = project.villageInfo?.isDemo !== false;
   const storageKey = `jejakdana_lapor_draft_${project.code}`;
   const initialDraft = buildLaporDraft(project, origin);
   const [stale, setStale] = useState(false);
@@ -69,7 +70,7 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
       if (!outdated) window.sessionStorage.setItem(storageKey + "_source", initialDraft);
       else window.sessionStorage.removeItem(storageKey + "_source");
     } catch {
-      // Ignore storage restrictions.
+      // Saat penyimpanan tab diblokir, suntingan hanya bertahan selama halaman terbuka.
     }
   }
 
@@ -114,7 +115,7 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
     if (!await verifyDraftSource()) return;
     setCopyError(null);
     try {
-      await navigator.clipboard.writeText(draft);
+      await navigator.clipboard.writeText(exportText);
       setCopied(true);
       if (timerRef.current) {
         clearTimeout(timerRef.current);
@@ -131,7 +132,7 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
 
   async function handleDownloadTxt() {
     if (!await verifyDraftSource()) return;
-    const blob = new Blob([draft], { type: "text/plain;charset=utf-8" });
+    const blob = new Blob([exportText], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
@@ -207,14 +208,19 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
     },
   ] as const;
 
-  const submissionSteps = [
+  const exportText = practice ? "SIMULASI JEJAKDANA · Jangan kirim ke kanal resmi.\n\n" + draft : draft;
+  const submissionSteps = practice ? [
+    "Cocokkan nama proyek dan tahun dengan halaman bukti.",
+    "Periksa tanggal foto dan bedakan laporan desa dari pengamatan warga.",
+    "Simpan contoh untuk latihan. Jangan kirim ke kanal resmi.",
+  ] : [
     "Salin atau unduh draf di atas.",
     "Buka lapor.go.id, pilih klasifikasi Pengaduan, lalu tempel teks draf.",
     "Lampirkan foto bukti dari halaman proyek atau unduhan warga.",
   ] as const;
 
   return (
-    <div className="-my-8 bg-white py-8 md:-my-12 md:py-12">
+    <div className="jd-task -my-8 bg-white py-8 md:-my-12 md:py-12">
       <div className="mx-auto w-full max-w-[1320px] space-y-6 px-5 sm:px-8 lg:px-12">
         <div className="border-b border-[#E6ECE8] pb-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -271,13 +277,14 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
             Draf Pengaduan
           </h1>
           <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted md:text-base">
-            Sunting draf untuk <strong className="text-navy">{project.title}</strong> sebelum mengirimkannya ke SP4N-LAPOR!.
+            <strong className="text-navy">{project.title}</strong> · TA {project.fiscalYear}
           </p>
+          {practice && <p role="note" className="mt-4 border-l-4 border-status-amber bg-status-amber-bg p-3 text-sm font-semibold">Latihan dengan data contoh. Jangan kirim draf ini ke kanal pengaduan resmi.</p>}
         </div>
 
         <section className="rounded-[24px] border border-[#E4EAE6] bg-white px-5 py-5 shadow-[0_8px_24px_rgba(11,31,59,0.04)] sm:px-8 sm:py-7">
           <p className="mb-2 text-xs font-bold text-field-green-dark tabular">
-            SP4N-LAPOR!, {project.code}
+            {practice ? "Draf latihan" : "SP4N-LAPOR!"} · {project.code}
           </p>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6ECE8] pb-3">
             <label
@@ -311,7 +318,7 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
             id="lapor-draft-textarea"
             value={draft}
             onChange={(e) => handleDraftChange(e.target.value)}
-            rows={16}
+            rows={11}
             className="mt-4 w-full resize-y rounded-[20px] border border-[#E2E8E4] bg-[#F4F7F5] p-4 text-base leading-relaxed text-navy tabular focus-visible:outline-field-green-dark sm:p-5"
           />
 
@@ -379,19 +386,19 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
               </button>
             ) : null}
 
-            <a
+            {!practice && !stale && <a
               href="https://www.lapor.go.id/"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#DCE8DA] bg-[#EBF3EA] px-5 text-sm font-semibold text-[#256B28] transition-colors hover:bg-[#DCE8DA] sm:ml-auto"
             >
-              <span>Buka SP4N-LAPOR!</span>
+              <span>Buka SP4N-LAPOR! di tab baru</span>
               <ExternalLink size={15} aria-hidden="true" />
-            </a>
+            </a>}
           </div>
         </section>
 
-        {isLocalOrigin && draftStillHasLocalUrl ? (
+        {!practice && isLocalOrigin && draftStillHasLocalUrl ? (
           <div
             role="status"
             className="flex items-start gap-2.5 rounded-[20px] border border-[#EAD39C] bg-[#FDF3D7] px-4 py-3 text-xs text-navy"
@@ -413,10 +420,8 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
               Informasi status proyek saat ini
             </p>
             <p className="mt-1 leading-relaxed text-muted">
-              Proyek ini belum berstatus merah. Draf pengaduan LAPOR! tetap
-              tersedia untuk disiapkan lebih awal, sementara status merah aktif
-              setelah minimal 3 akun berbeda berusia 7 hari atau lebih
-              mengonfirmasi ketidaksesuaian di dalam radius 50 meter.
+              Status saat ini “{project.badgeLabel}”. Anda bisa meminta klarifikasi
+              tentang pekerjaan yang terlihat atau rincian pencairan dana.
             </p>
           </div>
         ) : null}
@@ -453,10 +458,10 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
 
           <section className="rounded-[24px] border border-[#E4EAE6] bg-white p-5 shadow-[0_8px_24px_rgba(11,31,59,0.04)] md:p-6 lg:col-span-5">
             <h2 className="text-base font-bold text-navy">
-              Cara mengirim draf
+              {practice ? "Periksa draf latihan" : "Cara mengirim draf"}
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-muted">
-              Salin atau unduh berkas draf, lalu tempelkan pada formulir pengaduan resmi pemerintah.
+              {practice ? "Draf ini hanya untuk simulasi." : "Draf belum dikirim. Lengkapi formulir di layanan pengaduan resmi."}
             </p>
             <ol className="mt-4 space-y-3">
               {submissionSteps.map((text, index) => (

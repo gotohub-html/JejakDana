@@ -546,18 +546,21 @@ const MOBILE_LINKS = [
 ];
 
 export function BrandHeader({
+  village,
   initialUser,
   initialDemoLoginEnabled,
 }: {
+  readonly village?: { name: string; fiscalYear: number; isDemo: boolean };
   readonly initialUser?: DemoUser | null;
   readonly initialDemoLoginEnabled?: boolean;
 }) {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const { user, setUser, demoLoginEnabled } = useSyncedSession(
+  const { user, setUser, demoLoginEnabled: sessionDemo } = useSyncedSession(
     initialUser,
     initialDemoLoginEnabled,
   );
+  const demoLoginEnabled = sessionDemo && village?.isDemo !== false;
   const {
     busyAction: busyRole,
     sessionError,
@@ -707,7 +710,7 @@ export function BrandHeader({
               <BrandLogo />
             </Link>
             <span className="inline-flex shrink-0">
-              <StampChip label="DATA DEMO" />
+              {village?.isDemo && <StampChip label="DATA DEMO" />}
             </span>
             <span
               aria-hidden="true"
@@ -715,7 +718,7 @@ export function BrandHeader({
             />
             <div className="hidden shrink-0 whitespace-nowrap text-xs leading-tight text-muted 2xl:block">
               <p className="whitespace-nowrap">Transparansi APBDes</p>
-              <p className="whitespace-nowrap">Desa Contoh Makmur</p>
+              <p className="max-w-36 truncate">{village?.name}</p>
             </div>
           </div>
 
@@ -856,7 +859,7 @@ export function BrandHeader({
           <Link
             href={reportHref}
             aria-current={isReportPage ? "page" : undefined}
-            aria-label="Lapor proyek"
+            aria-label={projectCode ? "Draf pengaduan " + projectCode : "Cek dan lapor proyek"}
             onClick={() => setDrawerOpen(false)}
             className={`pointer-events-auto flex h-[62px] w-[62px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-full text-white ring-[3px] ring-white/85 transition-all duration-200 active:scale-95 ${
               isReportPage
@@ -865,7 +868,7 @@ export function BrandHeader({
             }`}
           >
             <FileText size={16} strokeWidth={2.1} aria-hidden="true" />
-            <span className="whitespace-nowrap text-xs font-bold leading-none">Lapor</span>
+            <span className="text-center text-xs font-bold leading-none">{projectCode ? "Draf" : "Cek & lapor"}</span>
           </Link>
         </div>
       </nav>
@@ -881,9 +884,9 @@ export function BrandHeader({
         >
           <div className="mb-3 flex items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <StampChip label="DATA DEMO" />
+              {village?.isDemo && <StampChip label="DATA DEMO" />}
               <span className="text-xs font-medium text-muted">
-                Desa Contoh Makmur TA 2026
+                {village ? village.name + " · TA " + village.fiscalYear : "JejakDana"}
               </span>
             </div>
             <button

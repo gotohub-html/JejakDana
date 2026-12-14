@@ -14,7 +14,7 @@
   --color-field-green-bright: #53a647;
   --color-field-green-dark: #256b28;
   --color-muted: #556270;
-  --color-subtle: #707d8b;
+  --color-subtle: #556270;
   --color-line: #e2e8e4;
 
   --color-status-red: #b82323;
@@ -87,8 +87,56 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid #4e9a47;
-  outline-offset: 2px;
+  outline: 3px solid #256b28;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px white;
+}
+
+:is(button:enabled, summary, select:enabled) { cursor: pointer; }
+:is(input, select, textarea) { scroll-margin-block: 6rem; }
+.jd-primary, .jd-secondary, .jd-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  min-height: 44px;
+  min-width: 44px;
+  font-size: .875rem;
+  font-weight: 650;
+}
+.jd-primary, .jd-secondary { border-radius: 12px; padding: .625rem .95rem; }
+.jd-primary { background: #0b1f3b; color: white; }
+.jd-primary:hover { background: #173052; }
+.jd-secondary { background: white; border: 1px solid #788677; color: #0b1f3b; }
+.jd-secondary:hover { background: #ebf3ea; }
+.jd-link { color: #256b28; text-decoration: underline; text-underline-offset: 4px; }
+.jd-link:hover { color: #0b1f3b; }
+.jd-task :is(button, a).rounded-full { border-radius: 12px; }
+.jd-task :is(section, form) { box-shadow: none; border-radius: 0; border: 0; padding: 0; }
+.jd-task :is(h2, h3)[tabindex="-1"] { scroll-margin-top: 1.25rem; }
+.jd-task :is(button, a):disabled { cursor: not-allowed; }
+.jd-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  background: white;
+  color: #0b1f3b;
+  border: 1px solid #788677;
+  font-size: 1rem;
+  font-weight: 450;
+  border-radius: 12px;
+  padding: .5rem .75rem;
+}
+.jd-input[type="search"] { padding-left: 2.5rem; }
+.jd-input::placeholder { color: #556270; }
+.jd-label { display: grid; min-width: 0; gap: .375rem; font-size: .875rem; font-weight: 600; }
+@media (max-width: 63.99rem) {
+  main :is(input, textarea, select) { font-size: 1rem; }
+  footer nav a, main nav a { min-width: 44px; min-height: 44px; }
+  body:has(main :is(input:not([type]), input[type="search"], input[type="text"], input[type="number"], input[type="password"], input[type="email"], textarea):focus) [data-mobile-bottom-nav] { visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
 }
 
 select.jejak-select {

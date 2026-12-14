@@ -17,11 +17,12 @@ import {
   MAPLIBRE_WORKER_URL,
   type MapBasemapMode,
 } from "@/lib/map-config";
-import { GEOFENCE_RADIUS_M, type ComputedProject } from "@/lib/types";
+import { GEOFENCE_RADIUS_M } from "@/lib/types";
+import type { ProjectSummary } from "@/lib/project-index";
 
 export interface LiveVillageMapCanvasProps {
-  readonly projects: readonly ComputedProject[];
-  readonly selected: ComputedProject | null;
+  readonly projects: readonly ProjectSummary[];
+  readonly selected: ProjectSummary | null;
   readonly onSelectCode: (code: string | null) => void;
   readonly eagerMap?: boolean;
   readonly isFullscreen?: boolean;
@@ -150,7 +151,7 @@ function ensureGeofenceSourcesAndLayers(map: MapLibreMap) {
 
 function syncGeofenceData(
   map: MapLibreMap,
-  selected: ComputedProject | null,
+  selected: ProjectSummary | null,
 ) {
   const innerSource = map.getSource<GeoJSONSource>(INNER_SOURCE_ID);
   const outerSource = map.getSource<GeoJSONSource>(OUTER_SOURCE_ID);
@@ -543,7 +544,7 @@ export function LiveVillageMapCanvas({
       <div
         ref={mapContainerRef}
         role="region"
-        aria-label="Peta interaktif wilayah Desa Contoh Makmur"
+        aria-label="Peta interaktif proyek desa"
         className="absolute inset-0 h-full w-full"
       />
 

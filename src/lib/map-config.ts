@@ -234,7 +234,7 @@ function createTeardropPinSvg(options: {
 }
 
 export function createProjectPinElement(options: {
-  readonly project: ComputedProject;
+  readonly project: Pick<ComputedProject, "code" | "title" | "badge">;
   readonly isSelected: boolean;
   readonly onSelect: () => void;
 }): HTMLButtonElement {

@@ -59,54 +59,22 @@ export function useHomeMotion() {
 
       function triggerMotion(target: Element) {
         if (animated.has(target)) return;
-        const motionType = target.getAttribute("data-motion");
-
         animated.add(target);
         observer.unobserve(target);
-
         animations.add(() => {
-          switch (motionType) {
-            case "bars": {
-              const bars = target.querySelectorAll("[data-bar]");
-              if (bars.length > 0) {
-                gsap.from(bars, {
-                  scaleY: 0,
-                  transformOrigin: "bottom",
-                  duration: 0.7,
-                  stagger: 0.06,
-                  delay: 0.08,
-                  ease: "expo.out",
-                  clearProps: "transform,transformOrigin",
-                });
-              }
-              break;
-            }
-            case "compare": {
-              const fills = target.querySelectorAll("[data-fill]");
-              if (fills.length > 0) {
-                gsap.from(fills, {
-                  scaleX: 0,
-                  transformOrigin: "left",
-                  duration: 0.7,
-                  stagger: 0.18,
-                  ease: "power3.out",
-                  clearProps: "transform,transformOrigin",
-                });
-              }
-              const gaps = target.querySelectorAll("[data-gap]");
-              if (gaps.length > 0) {
-                // Selisih baru muncul setelah kedua batang selesai, supaya mata membaca urutannya.
-                gsap.from(gaps, {
-                  opacity: 0,
-                  duration: 0.4,
-                  delay: 0.85,
-                  clearProps: "opacity",
-                });
-              }
-              break;
-            }
-            default:
-              break;
+          const fills = target.querySelectorAll("[data-fill]");
+          if (fills.length) {
+            gsap.from(fills, {
+              scaleX: 0,
+              transformOrigin: "left",
+              duration: 0.5,
+              ease: "power3.out",
+              clearProps: "transform,transformOrigin",
+            });
+          }
+          const gaps = target.querySelectorAll("[data-gap]");
+          if (gaps.length) {
+            gsap.from(gaps, { opacity: 0, duration: 0.2, delay: 0.5, clearProps: "opacity" });
           }
         });
       }
@@ -120,7 +88,7 @@ export function useHomeMotion() {
         const cutoff = Math.max(targetBottom, targetViewportBottom);
 
         page
-          .querySelectorAll('[data-motion="bars"], [data-motion="compare"]')
+          .querySelectorAll('[data-motion="compare"]')
           .forEach((el) => {
             if (animated.has(el)) return;
             const elTop = el.getBoundingClientRect().top + window.scrollY;
@@ -154,7 +122,7 @@ export function useHomeMotion() {
       };
 
       page
-        .querySelectorAll('[data-motion="bars"], [data-motion="compare"]')
+        .querySelectorAll('[data-motion="compare"]')
         .forEach((el) => observer.observe(el));
 
       cleanup = () => {

@@ -231,6 +231,7 @@ export interface ProjectRecord {
   readonly routeDemo?: boolean;
   readonly findingOrigins?: readonly FindingOrigin[];
   readonly villageLabel?: string;
+  readonly villageInfo?: Pick<VillageInfo, "name" | "fiscalYear" | "isDemo">;
   readonly code: string;
   readonly title: string;
   readonly locationLabel: string;

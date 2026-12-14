@@ -61,8 +61,9 @@ export function LoginClient({
   const {
     user: currentUser,
     setUser: setCurrentUser,
-    demoLoginEnabled: isDemoLoginActive,
+    demoLoginEnabled: sessionDemo,
   } = useSyncedSession(initialUser, demoLoginEnabled);
+  const isDemoLoginActive = demoLoginEnabled && sessionDemo;
   const [loadingTarget, setLoadingTarget] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(
     authError ? (AUTH_ERROR_MESSAGES[authError] ?? null) : null,
@@ -251,27 +252,15 @@ export function LoginClient({
           </Link>
         </div>
 
-        <div className="mt-4 grid items-stretch overflow-hidden rounded-[28px] border border-line bg-canvas shadow-[0_14px_40px_rgba(11,31,59,0.06)] lg:grid-cols-[minmax(15rem,1fr)_minmax(22rem,1.25fr)]">
-          <header className="relative h-full bg-navy p-6 text-white sm:p-9">
-            <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl">Masuk ke JejakDana</h1>
-            {verificationProject ? (
-              <p className="mt-3 text-sm leading-relaxed text-white/90">Setelah masuk, lanjutkan verifikasi <strong>{verificationProject}</strong>.</p>
-            ) : (
-              <p className="mt-3 text-sm leading-relaxed text-white/90">Masuk sebagai warga untuk memverifikasi proyek desa.</p>
-            )}
-            <ul className="mt-6 space-y-3 border-t border-white/15 pt-5 text-xs leading-relaxed text-white/90">
-              <li>
-                <strong className="font-semibold text-white">Setelah masuk:</strong>{" "}
-                mengirim foto verifikasi bergeotag (radius 50 m) dan usia akun dicatat untuk syarat kuorum 7 hari.
-              </li>
-              <li>
-                <strong className="font-semibold text-white">Tidak tampil ke publik:</strong>{" "}
-                nama asli, alamat email, dan riwayat lokasi perjalanan Anda.
-              </li>
-            </ul>
+        <div className="jd-task mx-auto mt-3 max-w-xl border-t border-line pt-6">
+          <header>
+            <h1 className="text-3xl font-bold tracking-tight text-navy">Masuk ke JejakDana</h1>
+            {verificationProject && <p className="mt-2 text-sm text-muted">
+              Setelah masuk, lanjutkan pemeriksaan <strong>{verificationProject}</strong>.
+            </p>}
           </header>
 
-          <div className="min-w-0 px-5 sm:px-8">
+          <div className="min-w-0">
             {currentUser ? (
               <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[20px] border border-sage-border bg-sage px-5 py-4">
                 <div className="flex items-start gap-3">
@@ -352,7 +341,7 @@ export function LoginClient({
               ) : (
                 <form onSubmit={handleSendEmailLink} className="mt-3">
                   <p className="text-sm leading-relaxed text-navy">
-                    Kami kirim tautan sekali pakai ke email Anda. Jalur ini dipakai oleh warga maupun akun individu perangkat desa dan admin yang terdaftar di server.
+                    Warga dan petugas bisa masuk lewat tautan sekali pakai yang kami kirim ke email.
                   </p>
                   <label htmlFor="email-warga" className="mt-4 block text-sm font-semibold text-navy">
                     Alamat email

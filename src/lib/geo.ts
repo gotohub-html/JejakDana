@@ -6,7 +6,7 @@ function toRadians(degrees: number): number {
   return (degrees * Math.PI) / 180;
 }
 
-export function distanceMeters(
+function rawDistance(
   lat1: number,
   lng1: number,
   lat2: number,
@@ -20,7 +20,11 @@ export function distanceMeters(
       Math.cos(toRadians(lat2)) *
       Math.sin(dLng / 2) ** 2;
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return Math.round(EARTH_RADIUS_M * c);
+  return EARTH_RADIUS_M * c;
+}
+
+export function distanceMeters(lat1: number, lng1: number, lat2: number, lng2: number) {
+  return Math.round(rawDistance(lat1, lng1, lat2, lng2));
 }
 
 export function isWithinGeofence(
@@ -30,9 +34,9 @@ export function isWithinGeofence(
   lng2: number,
   radiusM: number = GEOFENCE_RADIUS_M,
 ): { readonly distanceM: number; readonly withinGeofence: boolean } {
-  const distanceM = distanceMeters(lat1, lng1, lat2, lng2);
+  const distanceM = rawDistance(lat1, lng1, lat2, lng2);
   return {
-    distanceM,
+    distanceM: Math.round(distanceM),
     withinGeofence: distanceM <= radiusM,
   };
 }

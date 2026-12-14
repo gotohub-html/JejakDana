@@ -6,7 +6,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { ProjectLocationMap } from "@/components/ProjectLocationMap";
-import { DEMO_TOOLS_ENABLED } from "@/lib/demo-tools";
+import { DEMO_TOOLS_ENABLED as demoConfigured } from "@/lib/demo-tools";
 import { formatCoordPair } from "@/lib/geo";
 import {
   GEOFENCE_RADIUS_M,
@@ -18,6 +18,7 @@ import {
 import type { GeoSnapshot } from "./wizard-options";
 
 interface LangkahLokasiProps {
+  readonly simulated: boolean;
   readonly project: ComputedProject;
   readonly user: DemoUser | null;
   readonly activeGeo: GeoSnapshot;
@@ -35,6 +36,7 @@ interface LangkahLokasiProps {
 }
 
 export function LangkahLokasi({
+  simulated,
   project,
   user,
   activeGeo,
@@ -50,16 +52,24 @@ export function LangkahLokasi({
   onSimulateInside,
   onContinue,
 }: LangkahLokasiProps) {
+  const DEMO_TOOLS_ENABLED = demoConfigured && project.villageInfo?.isDemo === true;
+  const ready = !isGeoPending && !isLocationDenied && !isLowAccuracy && !isOutsideRadius;
   return (
     <section className="mt-5 rounded-[28px] border border-[#E4EAE6] bg-white p-5 shadow-[0_14px_40px_rgba(11,31,59,0.05)] sm:p-8">
       <div className="border-b border-[#E6ECE8] pb-4">
         <h2 className="text-lg font-bold tracking-tight text-navy md:text-xl">
-          Cek radius lokasi proyek
+          Periksa lokasi Anda
         </h2>
         <p className="mt-1 text-xs text-muted sm:text-sm">
           Jarak dihitung dari {project.route ? "bagian ruas terdekat" : "titik proyek"} dengan batas {GEOFENCE_RADIUS_M} m. {project.routeDemo && "Jalur ini simulasi 600 m."} Riwayat perjalanan Anda tidak disimpan.
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-2.5">
+          {ready && <div className="flex w-full flex-wrap items-center justify-between gap-2">
+            <strong className="text-sm text-field-green-dark">
+              {simulated ? "Simulasi lokasi" : "Dalam radius"} · {activeGeo.distanceM} m
+            </strong>
+            <button type="button" onClick={onContinue} disabled={geoLoading} className="jd-primary">Lanjut ke kamera</button>
+          </div>}
           <button
             type="button"
             disabled={geoLoading}
@@ -226,7 +236,7 @@ export function LangkahLokasi({
             />
             <div>
               <h3 className="text-base font-bold text-status-amber">
-                Posisi Anda berjarak {activeGeo.distanceM} m di luar radius {GEOFENCE_RADIUS_M} m
+                {activeGeo.distanceM === GEOFENCE_RADIUS_M ? "Sedikit di luar batas" : "Jarak " + activeGeo.distanceM + " m dari proyek"} · Batas {GEOFENCE_RADIUS_M} m
               </h3>
               <p className="mt-1 text-sm leading-relaxed text-navy">
                 {requireAccurateLocation ? "Untuk cek ulang temuan, aktifkan GPS akurat dan pastikan Anda berada dalam radius proyek." : <>Anda berada di luar area geofence {GEOFENCE_RADIUS_M} m dari lokasi pekerjaan. Laporan tetap dapat dikirim sebagai catatan warga luar radius, tetapi tidak dihitung ke kuorum status merah.</>}
@@ -278,7 +288,7 @@ export function LangkahLokasi({
               />
               <div>
                 <h3 className="text-sm font-bold text-navy">
-                  Lokasi terkonfirmasi di dalam radius {GEOFENCE_RADIUS_M} m
+                  {simulated ? "Simulasi di dalam radius" : "Lokasi di dalam radius"} {GEOFENCE_RADIUS_M} m
                 </h3>
                 <p className="mt-0.5 text-xs text-field-green-dark tabular">
                   Jarak {activeGeo.distanceM} m dari {project.route ? "ruas" : "titik proyek"}, akurasi GPS ±{activeGeo.gpsAccuracyM} m.
@@ -292,13 +302,6 @@ export function LangkahLokasi({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onContinue}
-            className="min-h-11 shrink-0 rounded-full bg-field-green-dark px-6 text-sm font-semibold text-white transition-colors hover:bg-navy"
-          >
-            Lanjut ke kamera lapangan
-          </button>
         </div>
       ) : null}
     </section>

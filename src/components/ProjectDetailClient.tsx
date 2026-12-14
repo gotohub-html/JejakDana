@@ -65,6 +65,7 @@ type VerificationFilter = "semua" | "tidak_sesuai" | "sesuai";
 const JUMP_LINKS = [
   { id: "bukti-foto", label: "Foto & Penilaian" },
   { id: "pencairan-progres", label: "Pencairan & Progres" },
+  { id: "tindak-lanjut", label: "Tindak lanjut" },
   { id: "hak-jawab", label: "Hak Jawab" },
   { id: "verifikasi-warga", label: "Verifikasi Warga" },
   { id: "peta-anomali", label: "Peta & Deteksi" },
@@ -148,8 +149,14 @@ export function ProjectActionBar({
   );
 }
 
-export function ProjectSectionJumpBar() {
+export function ProjectSectionJumpBar({ hasFindings = false }: { hasFindings?: boolean }) {
+  const navRef = useRef<HTMLElement>(null);
   const [activeId, setActiveId] = useState<string>("bukti-foto");
+  useEffect(() => {
+    const bar = navRef.current;
+    const link = bar?.querySelector<HTMLElement>('[aria-current="location"]');
+    if (bar && link) bar.scrollLeft = link.offsetLeft - (bar.clientWidth - link.offsetWidth) / 2;
+  }, [activeId]);
   const clickLockRef = useRef<{ readonly id: string; readonly until: number } | null>(
     null,
   );
@@ -224,9 +231,10 @@ export function ProjectSectionJumpBar() {
     <div className="sticky top-16 z-30 jejak-glass-bar lg:top-20">
       <nav
         aria-label="Navigasi bagian halaman proyek"
+        ref={navRef}
         className="no-scrollbar flex items-center gap-2 overflow-x-auto px-5 py-2.5 sm:px-8 lg:px-16 xl:px-20 2xl:px-28"
       >
-        {JUMP_LINKS.map((item) => {
+        {JUMP_LINKS.filter(item => hasFindings || item.id !== "tindak-lanjut").map((item) => {
           const isActive = activeId === item.id;
           return (
             <a
@@ -568,7 +576,7 @@ export function ProjectPhotoGallery({
                   }`}
                 />
                 <span>
-                  KLAIM {activeFrame.progressPct}%, {activeFrame.capturedAtLabel},{" "}
+                  {activeFrame.isLatest ? "Laporan terbaru" : "Arsip"} · {activeFrame.progressPct}% · {activeFrame.capturedAtLabel},{" "}
                   {activeFrame.withinGeofence
                     ? `dalam radius ${activeFrame.distanceM} m`
                     : `luar radius ${activeFrame.distanceM} m`}
@@ -576,6 +584,8 @@ export function ProjectPhotoGallery({
               </div>
             </div>
             <p className="mt-2.5 text-xs leading-relaxed text-white/85">
+              {!activeFrame.isLatest && <button type="button" onClick={() => setSelectedIndex(frames.length - 1)}
+                className="mr-3 inline-flex min-h-11 items-center font-bold underline underline-offset-4">Kembali ke foto terbaru</button>}
               {isIllustrationPhoto(activeFrame.photoUrl)
                 ? "Ilustrasi proyek demo. Foto lapangan sungguhan ditampilkan setelah diunggah dari lokasi."
                 : "Foto kamera di lokasi. Waktu dan jarak dicatat otomatis oleh server."}
@@ -810,6 +820,7 @@ export function CitizenVerificationList({
                     <span className="absolute inset-x-0 bottom-0 bg-navy/90 py-1 text-xs font-semibold text-white">Ilustrasi</span>
                   )}
                   <img
+                    loading="lazy"
                     src={v.photoUrl}
                     alt={
                       isIllustrationPhoto(v.photoUrl)
@@ -980,6 +991,7 @@ export function OfficialResponseList({
                 >
                   <IllustrationTag src={resp.photoUrl} position="bottom-left" />
                   <img
+                    loading="lazy"
                     src={resp.photoUrl}
                     alt={
                       isIllustration

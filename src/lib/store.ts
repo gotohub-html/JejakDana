@@ -245,9 +245,6 @@ export type StoreResult<T> =
       readonly code?: string;
     };
 
-/**
- * Menghitung umur akun dalam hari berdasarkan timestamp pembuatan profil.
- */
 export function computeAccountAgeDays(
   createdAtIso: string,
   nowMs: number = Date.now(),
@@ -768,6 +765,7 @@ export function canAccessHiddenEvidenceVillages(
 
 export interface AssembleScopedVillageSnapshotInput {
   readonly villageRow: VillageRow;
+  readonly villageRows?: readonly VillageRow[];
   readonly allowedVillageIds?: readonly string[];
   readonly fieldRows: readonly BudgetFieldRow[];
   readonly projectRows: readonly ProjectRow[];
@@ -1001,12 +999,22 @@ export function assembleScopedVillageSnapshot(
     }
   }
 
+  // Satu antrean moderasi bisa memuat proyek dari beberapa desa.
+  const owners = new Map((input.villageRows ?? [input.villageRow]).map(v => [v.id, v]));
+  function projectIdentity(id: string) {
+    const owner = owners.get(id);
+    if (!owner) return {};
+    return {
+      villageInfo: { name: owner.name, fiscalYear: owner.fiscal_year, isDemo: owner.is_demo },
+      villageLabel: [owner.name, owner.district, owner.regency].filter(Boolean).join(", ") +
+        (owner.is_demo ? " (Data demo JejakDana)" : ""),
+    };
+  }
   const rawRecords: ProjectRecord[] = scopedProjectRows.map((p) => ({
     code: p.code,
+    ...projectIdentity(p.village_id),
     route: p.route_points ?? undefined,
     routeDemo: p.demo_route,
-    villageLabel: [village.name, village.district, village.regency].filter(Boolean).join(", ") +
-      (village.isDemo ? " (Data demo JejakDana)" : ""),
     findingOrigins: summaryByProjectId.get(p.id)?.findings,
     title: p.title,
     locationLabel: p.location_label,
@@ -1221,6 +1229,14 @@ async function fetchVillageSnapshot(
   if (disbursementsRes.error) {
     throw new Error(`Gagal memuat data termin: ${disbursementsRes.error.message}`);
   }
+  // Riwayat satu foto dan penutupan temuan tidak bisa direkonstruksi dari suara terbaru.
+  if (summaryRes.error || !summaryRes.data) {
+    throw new Error("Riwayat temuan belum dapat diperiksa. Muat ulang sebelum melanjutkan.");
+  }
+  const summarized = new Set(summaryRes.data.map((row: { project_id: string }) => row.project_id));
+  if (projectIds.some(id => !summarized.has(id))) {
+    throw new Error("Ringkasan proyek belum lengkap. Muat ulang sebelum melanjutkan.");
+  }
   if (progressRes.error) {
     throw new Error(`Gagal memuat progres proyek: ${progressRes.error.message}`);
   }
@@ -1235,16 +1251,14 @@ async function fetchVillageSnapshot(
 
   return assembleScopedVillageSnapshot({
     villageRow: primaryVillage,
+    villageRows: allVillages,
     allowedVillageIds: targetVillageIds,
     fieldRows,
     projectRows,
     disbursementRows: (disbursementsRes.data ?? []) as DisbursementRow[],
     progressRows: (progressRes.data ?? []) as ProgressUpdateRow[],
     responseRows: (responsesRes.data ?? []) as ResponseRow[],
-    summaryRows:
-      !summaryRes.error && summaryRes.data
-        ? (summaryRes.data as ProjectSummaryViewRow[])
-        : [],
+    summaryRows: summaryRes.data as ProjectSummaryViewRow[],
     adminVerificationRows: includeHidden
       ? ((verificationsRes.data ?? []) as AdminVerificationRow[])
       : [],
@@ -1296,11 +1310,21 @@ export async function getVillageSnapshot(
   return promise;
 }
 
+export async function getProjectVillage(code: string, options: SnapshotOptions = {}) {
+  if (options.villageId || options.includeHidden) return getVillageSnapshot(options);
+  const client = await createSupabaseServerClient();
+  const { data, error } = await client.from("projects").select("village_id")
+    .eq("code", code.trim().toUpperCase()).maybeSingle();
+  if (error) throw new Error("Desa pemilik proyek belum bisa diperiksa.");
+  return data ? getVillageSnapshot({ ...options, villageId: data.village_id }) : null;
+}
+
 export async function getProjectSnapshot(
   code: string,
   options?: SnapshotOptions,
 ): Promise<ComputedProject | null> {
-  const snap = await getVillageSnapshot(options);
+  const snap = await getProjectVillage(code, options);
+  if (!snap) return null;
   const upper = code.trim().toUpperCase();
   return snap.projects.find((p) => p.code.toUpperCase() === upper) ?? null;
 }

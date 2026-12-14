@@ -40,13 +40,13 @@ export default async function ProjectLaporPage({
 
   return (
     <>
-      <BrandHeader initialUser={user} />
+      <BrandHeader initialUser={user} village={project.villageInfo} />
       <main className="relative overflow-x-clip bg-canvas py-8 md:py-12">
         <div className="relative z-20">
           <LaporClient aiEnabled={enabledAI("draft")} project={project} origin={origin} />
         </div>
       </main>
-      <Footer />
+      <Footer village={project.villageInfo} />
     </>
   );
 }

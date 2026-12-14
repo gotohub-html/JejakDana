@@ -8,7 +8,7 @@ import { useSyncedSession } from "@/lib/session-events";
 import { BrandLogo } from "./BrandHeader";
 import { StampChip } from "./StatusBadge";
 
-export function Footer() {
+export function Footer({ village }: { village?: { name: string; fiscalYear: number; isDemo: boolean } }) {
   const router = useRouter();
   const { user } = useSyncedSession();
   const [resetting, setResetting] = useState(false);
@@ -59,7 +59,7 @@ export function Footer() {
             <p className="text-xs text-muted">
               Transparansi APBDes untuk Desa yang Lebih Baik
             </p>
-            <StampChip label="DATA DEMO" />
+            {village?.isDemo && <StampChip label="DATA DEMO" />}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
@@ -138,7 +138,7 @@ export function Footer() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-5 text-xs text-muted">
-          <p>Desa Contoh Makmur, Tahun Anggaran 2026</p>
+          {village && <p>{village.name} · Tahun Anggaran {village.fiscalYear}</p>}
           <p className="whitespace-nowrap text-sm font-semibold text-navy">
             Data yang bisa dibuktikan.
           </p>

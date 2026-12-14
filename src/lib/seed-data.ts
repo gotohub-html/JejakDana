@@ -1016,6 +1016,7 @@ const demoProjects: readonly ProjectRecord[] = [
 
 export const SEED_PROJECTS: readonly ProjectRecord[] = demoProjects.map(project => ({
   ...project,
+  villageInfo: { name: SEED_VILLAGE.name, fiscalYear: SEED_VILLAGE.fiscalYear, isDemo: SEED_VILLAGE.isDemo },
   villageLabel: [SEED_VILLAGE.name, SEED_VILLAGE.district, SEED_VILLAGE.regency].join(", ") + " (Data demo JejakDana)",
 }));
 
