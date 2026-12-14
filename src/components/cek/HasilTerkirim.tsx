@@ -37,6 +37,9 @@ export function HasilTerkirim({ project, result, publicRecord }: HasilTerkirimPr
             <h2 className="text-xl font-bold tracking-tight text-navy">
               {result.verification.peerVerdict ? "Hasil cek ulang berhasil dikirim" : "Verifikasi lapangan berhasil dikirim"}
             </h2>
+            {project.villageInfo?.isDemo && (
+              <p className="mt-2 text-sm font-semibold text-status-amber">Simulasi tersimpan di desa contoh.</p>
+            )}
             <p className="mt-1 text-sm text-muted tabular">
               Tercatat pada {submittedResult.verification.createdAtLabel}{" "}
               pada jarak {submittedResult.verification.distanceM} m dari
@@ -54,7 +57,7 @@ export function HasilTerkirim({ project, result, publicRecord }: HasilTerkirimPr
             : submittedPublicRecord?.countedForRedBadge
             ? `Laporan Anda dihitung pada putaran ini. Ada ${submittedResult.project.validMismatchCount} laporan tidak sesuai yang memenuhi syarat. Temuan dibuka saat jumlahnya mencapai ${RED_FLAG_QUORUM}.`
             : !submittedResult.verification.withinGeofence
-              ? `Laporan diterbitkan sebagai catatan luar radius (${submittedResult.verification.distanceM} m melebihi batas ${GEOFENCE_RADIUS_M} m), sehingga tidak dihitung ke kuorum status merah.`
+              ? `Laporan terbit sebagai catatan di luar radius ${GEOFENCE_RADIUS_M} m sehingga tidak dihitung untuk status merah. Jarak yang tampil dibulatkan.`
               : submittedResult.verification.lowAccuracy
                 ? `Laporan diterbitkan sebagai catatan akurasi GPS rendah (±${submittedResult.verification.gpsAccuracyM} m melebihi batas ${LOW_GPS_ACCURACY_M} m), sehingga tidak dihitung ke kuorum status merah.`
                 : submittedResult.verification.accountAgeDays <

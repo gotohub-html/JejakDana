@@ -34,15 +34,16 @@ export default async function MasukPage({
     getSessionUser(),
     searchParams,
   ]);
-  const demoLoginEnabled = isDemoLoginEnabled();
 
   const safeNext = sanitizeNextPath(resolvedSearchParams.next);
   const projectCode = safeNext.match(/^\/proyek\/([\w-]+)\/cek(?:[?#]|$)/)?.[1];
   const project = projectCode ? await getProjectSnapshot(projectCode) : null;
+  const demoLoginEnabled = isDemoLoginEnabled() && project?.villageInfo?.isDemo !== false;
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-navy">
       <BrandHeader
+        village={project?.villageInfo}
         initialUser={user}
         initialDemoLoginEnabled={demoLoginEnabled}
       />
@@ -62,7 +63,7 @@ export default async function MasukPage({
           />
         </div>
       </main>
-      <Footer />
+      <Footer village={project?.villageInfo} />
     </div>
   );
 }

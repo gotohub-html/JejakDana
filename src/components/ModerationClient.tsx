@@ -446,9 +446,6 @@ export function ModerationClient({
             <span>
               Sesi aktif: {user.name} ({user.roleLabel})
             </span>
-            <span className="rounded-full border border-[#DCE8DA] bg-white px-3 py-0.5 text-xs text-navy tabular">
-              Desa Contoh Makmur TA 2026
-            </span>
           </div>
           <button
             type="button"
@@ -462,7 +459,8 @@ export function ModerationClient({
         </div>
       )}
 
-      <div className="mt-4 space-y-3 rounded-[24px] border border-[#E4EAE6] bg-[#F4F7F5] p-4 sm:p-5">
+      {isAdmin && <>
+      <div className="mt-5 space-y-3 border-y border-line py-4">
         <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-end">
           <div className="flex flex-wrap gap-2">
             {(
@@ -601,7 +599,7 @@ export function ModerationClient({
 
       {filteredEntries.length === 0 ? (
         <div className="mt-6 rounded-[24px] border border-[#E4EAE6] bg-white p-8 text-center text-sm text-muted">
-          Tidak ada laporan warga yang sesuai dengan filter saat ini.
+          {allEntries.length ? "Tidak ada hasil. Ubah filter atau hapus kata pencarian." : "Belum ada laporan warga untuk ditinjau."}
         </div>
       ) : (
         <ul className="mt-5 space-y-4">
@@ -917,6 +915,7 @@ export function ModerationClient({
         </ul>
       )}
 
+      </>}
       {/* Lewat portal ke body agar tidak terpotong overflow kontainer */}
       {mounted && toast
         ? createPortal(

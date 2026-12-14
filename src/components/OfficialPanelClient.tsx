@@ -28,7 +28,7 @@ import {
   type CapturedFieldPhoto,
 } from "@/lib/camera";
 import { warmupPersonPrivacyEngine } from "@/lib/person-privacy";
-import { DEMO_TOOLS_ENABLED } from "@/lib/demo-tools";
+import { DEMO_TOOLS_ENABLED as demoConfigured } from "@/lib/demo-tools";
 import { readDeviceLocation } from "@/lib/device-location";
 import { projectGeofence, offsetCoordinatesMeters } from "@/lib/geo";
 import { ARCHIVE_ROAD_CM02_DHASH } from "@/lib/seed-data";
@@ -151,10 +151,6 @@ export function OfficialPanelClient({
         return matched.code;
       }
     }
-    const cm01 = projects.find((p) => p.code === "CM-01");
-    if (cm01) {
-      return cm01.code;
-    }
     return urgencyProjects[0]?.code ?? "";
   }, [initialProjectCode, projects, urgencyProjects]);
 
@@ -185,6 +181,7 @@ export function OfficialPanelClient({
     );
   }, [projects, selectedCode, urgencyProjects]);
 
+  const DEMO_TOOLS_ENABLED = demoConfigured && selectedProject?.villageInfo?.isDemo === true;
   const [showDemoOptions, setShowDemoOptions] = useState<boolean>(false);
   const [gpsMode, setGpsMode] = useState<GpsSimMode>("within");
   const [faceBlurEnabled, setFaceBlurEnabled] = useState<boolean>(true);
@@ -264,7 +261,7 @@ export function OfficialPanelClient({
     }
     const check = projectGeofence(deviceGeo.lat, deviceGeo.lng, selectedProject);
     return { ...deviceGeo, distanceM: check.distanceM, withinGeofence: check.withinGeofence };
-  }, [deviceGeo, selectedProject, simulatedCoords]);
+  }, [DEMO_TOOLS_ENABLED, deviceGeo, selectedProject, simulatedCoords]);
 
   const isOfficialRole = user?.role === "perangkat_desa";
 
@@ -654,7 +651,7 @@ export function OfficialPanelClient({
               href="/masuk?next=/kelola"
               className="inline-flex min-h-11 items-center rounded-full bg-navy px-5 text-xs font-semibold text-white transition-colors hover:bg-navy-soft disabled:opacity-60"
             >
-              Masuk dengan kode petugas
+              Masuk sebagai perangkat desa
             </Link>
           </div>
         </div>
@@ -665,7 +662,7 @@ export function OfficialPanelClient({
               Sesi aktif: {user.name} ({user.roleLabel})
             </span>
             <span className="rounded-full border border-[#DCE8DA] bg-white px-3 py-0.5 text-xs text-navy tabular">
-              Desa Contoh Makmur TA 2026
+              {selectedProject.villageInfo?.name} · TA {selectedProject.fiscalYear}
             </span>
           </div>
           <button
@@ -680,7 +677,8 @@ export function OfficialPanelClient({
         </div>
       )}
 
-      <div className="relative mt-4 rounded-[24px] border border-[#DCE8DA] bg-[#EBF3EA]/75 p-5 sm:p-6">
+      {isOfficialRole && <div className="jd-task">
+      <div className="relative mt-6 border-t border-line py-5">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -703,9 +701,10 @@ export function OfficialPanelClient({
                 </span>
               ) : null}
               {selectedProject.findings.some(f => f.status === "terbuka") ? (
-                <span className="rounded-full border border-[#EAD39C] bg-status-amber-bg px-3 py-1 text-xs font-semibold text-status-amber">
-                  Menunggu jawaban desa
-                </span>
+                <button type="button" className="jd-link" onClick={() => {
+                  handleTabChange("hak_jawab");
+                  requestAnimationFrame(() => document.getElementById("panel-hak_jawab")?.focus());
+                }}>Tanggapi temuan</button>
               ) : null}
             </div>
             <h2 className="mt-2.5 break-words text-2xl font-bold leading-tight tracking-tight text-navy sm:text-3xl">
@@ -748,14 +747,13 @@ export function OfficialPanelClient({
       </div>
 
       <div
-        role="tablist"
+        role="group"
         aria-label="Menu pengelolaan perangkat desa"
         className="mt-5 grid grid-cols-1 gap-2 rounded-[24px] border border-[#E4EAE6] bg-[#F4F7F5] p-1.5 sm:inline-grid sm:grid-cols-3 sm:rounded-full"
       >
         <button
           type="button"
-          role="tab"
-          aria-selected={activeTab === "progres"}
+          aria-pressed={activeTab === "progres"}
           onClick={() => handleTabChange("progres")}
           className={`flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-full px-5 py-2 text-center text-xs font-semibold transition-colors sm:text-sm ${
             activeTab === "progres"
@@ -769,8 +767,7 @@ export function OfficialPanelClient({
 
         <button
           type="button"
-          role="tab"
-          aria-selected={activeTab === "pencairan"}
+          aria-pressed={activeTab === "pencairan"}
           onClick={() => handleTabChange("pencairan")}
           className={`flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-full px-5 py-2 text-center text-xs font-semibold transition-colors sm:text-sm ${
             activeTab === "pencairan"
@@ -784,8 +781,7 @@ export function OfficialPanelClient({
 
         <button
           type="button"
-          role="tab"
-          aria-selected={activeTab === "hak_jawab"}
+          aria-pressed={activeTab === "hak_jawab"}
           onClick={() => handleTabChange("hak_jawab")}
           className={`flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-full px-5 py-2 text-center text-xs font-semibold transition-colors sm:text-sm ${
             activeTab === "hak_jawab"
@@ -1439,13 +1435,16 @@ export function OfficialPanelClient({
       ) : null}
 
       {activeTab === "hak_jawab" ? (
+        <div id="panel-hak_jawab" tabIndex={-1}>
         <HakJawabTab
           key={selectedProject.code}
           project={selectedProject}
           isOfficialRole={isOfficialRole}
           onProjectUpdated={replaceProject}
         />
+        </div>
       ) : null}
+      </div>}
 
     </div>
   );

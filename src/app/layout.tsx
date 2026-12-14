@@ -7,7 +7,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "JejakDana | Transparansi APBDes dan Verifikasi Lapangan Desa",
   description:
-    "Pantau realisasi APBDes Desa Contoh Makmur dari rencana hingga bukti proyek di lapangan dengan verifikasi dua arah warga dan perangkat desa.",
+    "Bandingkan pencairan APBDes dengan progres proyek, foto lapangan, dan hasil pemeriksaan warga.",
 };
 
 export default function RootLayout({

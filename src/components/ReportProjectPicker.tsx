@@ -1,63 +1,57 @@
 "use client";
 
 import Link from "next/link";
-import { Search } from "lucide-react";
+import { Search, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import type { ComputedProject } from "@/lib/types";
 import { StatusBadge } from "./StatusBadge";
 
 type ReportProject = Pick<ComputedProject, "code" | "title" | "locationLabel" | "fiscalYear" | "badge">;
 
-export function ReportProjectPicker({ projects }: { readonly projects: readonly ReportProject[] }) {
+export function ReportProjectPicker({ projects }: { projects: readonly ReportProject[] }) {
   const [query, setQuery] = useState("");
+  const [open, setOpen] = useState<string | null>(null);
   const term = query.trim().toLocaleLowerCase("id");
-  const visible = projects.filter((project) =>
-    [project.code, project.title, project.locationLabel, project.fiscalYear].join(" ").toLocaleLowerCase("id").includes(term),
+  const visible = projects.filter(p =>
+    [p.code, p.title, p.locationLabel, p.fiscalYear].join(" ").toLocaleLowerCase("id").includes(term),
   );
-
   return (
-    <div className="mt-5 space-y-3">
-      <label htmlFor="report-project" className="block text-sm font-semibold text-navy">
-        Cari proyek
+    <div className="mt-6">
+      <label className="relative block">
+        <span className="sr-only">Cari proyek</span>
+        <Search size={18} aria-hidden="true" className="absolute left-3 top-3.5 text-muted" />
+        <input type="search" value={query} className="jd-input" placeholder="Kode, nama, lokasi, atau tahun"
+          onChange={event => { setQuery(event.target.value); setOpen(null); }} />
       </label>
-      <div className="relative">
-        <Search size={18} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-        <input
-          id="report-project"
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Nama, kode, atau lokasi"
-          className="min-h-12 w-full rounded-xl border border-[#DCE3DF] bg-[#F4F7F5] py-2 pl-11 pr-4 text-base text-navy placeholder:text-muted focus:bg-white"
-        />
-      </div>
-      <p role="status" className="text-xs text-muted">
-        {visible.length ? `${visible.length} proyek` : "Tidak ada proyek yang cocok."}
+      <p className="my-4 text-sm text-muted" role="status">
+        {visible.length ? visible.length + " proyek · Semua tahun" : "Proyek belum ditemukan. Coba kode proyek atau nama dusun."}
       </p>
-      <ul className="grid gap-3.5">
-        {visible.map((project) => (
-          <li key={project.code} className="rounded-[24px] border border-[#E4EAE6] bg-white p-5 shadow-[0_6px_20px_rgba(11,31,59,0.03)]">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-medium text-muted">{project.code}, TA {project.fiscalYear}</p>
-              <StatusBadge badge={project.badge} compact />
-            </div>
-            <h2 className="mt-1.5 text-base font-bold text-navy">{project.title}</h2>
-            <p className="mt-1 text-sm text-muted">{project.locationLabel}</p>
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              <Link
-                href={`/proyek/${project.code}/lapor`}
-                aria-label={`Buat draf LAPOR! untuk ${project.title}`}
-                className="inline-flex min-h-11 items-center rounded-full bg-navy px-5 text-sm font-semibold text-white transition-colors hover:bg-navy-soft"
-              >
-                Buat draf LAPOR!
-              </Link>
-              <Link
-                href={`/proyek/${project.code}/cek`}
-                aria-label={`Verifikasi lapangan untuk ${project.title}`}
-                className="inline-flex min-h-11 items-center rounded-full border border-[#DCE8DA] bg-[#EBF3EA] px-5 text-sm font-semibold text-field-green-dark transition-colors hover:bg-[#DCE8DA]"
-              >
-                Verifikasi lapangan
-              </Link>
+      <ul className="divide-y divide-line border-y border-line">
+        {visible.map(p => (
+          <li key={p.code}>
+            <button type="button" className="flex w-full items-center justify-between gap-4 py-4 text-left hover:bg-surface"
+              aria-expanded={open === p.code} aria-controls={"pilihan-" + p.code}
+              onClick={() => setOpen(open === p.code ? null : p.code)}>
+              <span>
+                <span className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                  {p.code} · TA {p.fiscalYear}<StatusBadge badge={p.badge} compact />
+                </span>
+                <strong className="mt-1 block">{p.title}</strong>
+                <span className="text-sm text-muted">{p.locationLabel}</span>
+              </span>
+              <ChevronDown aria-hidden className={open === p.code ? "shrink-0 rotate-180" : "shrink-0"} size={19}/>
+            </button>
+            <div id={"pilihan-" + p.code} hidden={open !== p.code}>
+              {open === p.code && <div className="mb-4 grid gap-3 rounded-xl bg-surface p-4 sm:grid-cols-2">
+                <div>
+                  <Link className="jd-primary" href={"/proyek/" + p.code + "/cek"}>Tambah bukti lapangan</Link>
+                  <p className="mt-2 text-sm text-muted">Siapkan akun warga, lokasi, dan kamera.</p>
+                </div>
+                <div>
+                  <Link className="jd-secondary" href={"/proyek/" + p.code + "/lapor"}>Susun draf pengaduan</Link>
+                  <p className="mt-2 text-sm text-muted">Tanpa masuk. Draf tidak terkirim otomatis.</p>
+                </div>
+              </div>}
             </div>
           </li>
         ))}

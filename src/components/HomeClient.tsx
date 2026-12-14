@@ -7,8 +7,10 @@ import { useState } from "react";
 import { IllustrationTag } from "@/components/IllustrationTag";
 import { isIllustrationPhoto } from "@/lib/illustration";
 import type { VillageSnapshot } from "@/lib/store";
+import type { Filters, ProjectSummary } from "@/lib/project-index";
 import {
   formatRupiahMillion,
+  formatCompactMillion,
   type BadgeKind,
   type VillageFieldKey,
 } from "@/lib/types";
@@ -18,14 +20,14 @@ import { VillageMap } from "./VillageMap";
 import { VillageTreemap } from "./VillageTreemap";
 
 interface HomeClientProps {
-  readonly snapshot: VillageSnapshot;
+  readonly snapshot: Omit<VillageSnapshot, "projects"> & { projects: readonly ProjectSummary[] };
 }
 
 const VERIFICATION_STEPS: readonly string[] = [
   "Masuk sebagai warga dengan nama samaran, tanpa KTP.",
   "Berdiri dekat lokasi proyek. HP mengecek jarak Anda, maksimal 50 m.",
-  "Ambil dua foto lewat kamera: gambaran luas dan detail pekerjaan.",
-  "Isi fakta yang terlihat, pilih sesuai atau tidak sesuai, lalu laporan terbit.",
+  "Potret lokasi secara luas, lalu ambil satu foto detail pekerjaan. Tutupi wajah dan informasi pribadi.",
+  "Bandingkan dengan laporan desa. Catat yang Anda lihat, periksa jawaban, lalu kirim.",
 ];
 
 export function HomeClient({ snapshot }: HomeClientProps) {
@@ -36,21 +38,27 @@ export function HomeClient({ snapshot }: HomeClientProps) {
     "semua",
   );
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [yearFilter, setYearFilter] = useState<"2026" | "semua">("2026");
+  const { fiscalYear } = snapshot.village;
+  const [yearFilter, setYearFilter] = useState<Filters["year"]>(fiscalYear);
+  const current = snapshot.projects.filter(p => p.fiscalYear === fiscalYear);
 
   useHomeMotion();
 
   function handleJumpToFlaggedProjects() {
+    setSearchQuery("");
+    setActiveField("semua");
+    setYearFilter(fiscalYear);
     setStatusFilter("perlu_tindak_lanjut");
     const target = document.getElementById("daftar-proyek");
     if (target) {
+      target.focus({ preventScroll: true });
       target.scrollIntoView({ block: "start" });
     }
   }
 
   const spotlightProject =
-    snapshot.projects.find((p) => p.badge === "perlu_tindak_lanjut") ??
-    snapshot.projects[0] ??
+    current.find((p) => p.badge === "perlu_tindak_lanjut") ??
+    current[0] ??
     null;
 
   const heroThumbSrc = spotlightProject
@@ -106,21 +114,21 @@ export function HomeClient({ snapshot }: HomeClientProps) {
                 </h1>
 
                 <p className="mt-4 max-w-[500px] text-sm leading-relaxed text-white/85 sm:text-base">
-                  Desa Contoh Makmur, APBDes 2026: cocokkan dana cair, progres
-                  foto bergeotag, dan laporan warga di satu layar.
+                  {snapshot.village.name} · APBDes {fiscalYear}. Bandingkan dana yang
+                  sudah cair dengan foto pekerjaan dan catatan warga.
                 </p>
 
                 <div className="mt-7 flex flex-wrap items-center gap-3">
                   <a
                     href="#daftar-proyek"
-                    className="inline-flex min-h-12 items-center rounded-full bg-canvas px-6 text-sm font-semibold text-navy shadow-md transition hover:bg-sage"
+                    className="inline-flex min-h-12 items-center rounded-xl bg-canvas px-5 text-sm font-semibold text-navy transition hover:bg-sage"
                   >
                     Lihat proyek desa
                   </a>
 
                   <a
                     href="#cara-mengecek"
-                    className="inline-flex min-h-12 items-center rounded-full px-5 text-sm font-semibold text-white transition jejak-glass-dark hover:bg-[#0B1F3B]/70"
+                    className="inline-flex min-h-12 items-center px-1 text-sm font-semibold text-white underline underline-offset-4"
                   >
                     Cara mengecek
                   </a>
@@ -161,7 +169,7 @@ export function HomeClient({ snapshot }: HomeClientProps) {
                       </p>
                       <p className="mt-0.5 text-xs font-medium text-field-green-dark tabular">
                         Cair {spotlightProject.disbursedPct}% / Fisik{" "}
-                        {spotlightProject.latestProgressPct ?? 0}%
+                        {spotlightProject.latestProgressPct === null ? "belum dilaporkan" : spotlightProject.latestProgressPct + "%"}
                       </p>
                     </div>
                   </Link>
@@ -174,9 +182,12 @@ export function HomeClient({ snapshot }: HomeClientProps) {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                document
-                  .getElementById("daftar-proyek")
-                  ?.scrollIntoView({ block: "start" });
+                setActiveField("semua");
+                setStatusFilter("semua");
+                setYearFilter("semua");
+                const list = document.getElementById("daftar-proyek");
+                list?.focus({ preventScroll: true });
+                list?.scrollIntoView({ block: "start" });
               }}
               className="rounded-[20px] border border-line bg-canvas p-3 shadow-md"
             >
@@ -230,9 +241,7 @@ export function HomeClient({ snapshot }: HomeClientProps) {
 
             <div className="lg:col-span-9">
               <h2 className="text-2xl font-bold leading-[1.24] tracking-[-0.02em] text-navy sm:text-3xl lg:text-[36px]">
-                Catatan anggaran desa yang bisa dibuktikan warga langsung di
-                lokasi, dari rencana anggaran hingga bukti lapangan yang
-                terverifikasi.
+                Berapa dana yang sudah sampai ke proyek?
               </h2>
             </div>
           </div>
@@ -252,7 +261,7 @@ export function HomeClient({ snapshot }: HomeClientProps) {
                 {realizationLabel}
               </p>
               <p className="mt-1.5 text-sm text-muted">
-                Dana cair ke {snapshot.summary2026.projectCount} proyek
+                Cair {formatCompactMillion(snapshot.summary2026.totalDisbursedMillion)} dari pagu proyek {formatCompactMillion(snapshot.summary2026.totalBudgetMillion)}
               </p>
             </div>
 
@@ -261,7 +270,7 @@ export function HomeClient({ snapshot }: HomeClientProps) {
                 {snapshot.summary2026.projectCount} proyek
               </p>
               <p className="mt-1.5 text-sm text-muted">
-                Terpetakan pada tahun anggaran 2026
+                Terpetakan pada tahun anggaran {fiscalYear}
               </p>
             </div>
 
@@ -285,20 +294,31 @@ export function HomeClient({ snapshot }: HomeClientProps) {
         fields={snapshot.village.fields}
         totalBudgetMillion={snapshot.village.totalBudgetMillion}
         activeField={activeField}
-        onSelectField={setActiveField}
-        spotlightProject={spotlightProject}
+        onSelectField={field => {
+          setActiveField(field);
+          setSearchQuery("");
+          setYearFilter(fiscalYear);
+          setStatusFilter("semua");
+        }}
       />
 
       <VillageMap
+        key={activeField}
+        fiscalYear={fiscalYear}
         projects={snapshot.projects}
         activeField={snapshot.village.fields.find(
           (field) => field.key === activeField,
         )}
         onResetField={() => setActiveField("semua")}
-        onJumpToStatus={setStatusFilter}
+        onJumpToStatus={status => {
+          setStatusFilter(status);
+          setYearFilter(fiscalYear);
+          setSearchQuery("");
+        }}
       />
 
       <ProjectListSection
+        village={snapshot.village}
         projects={snapshot.projects}
         activeField={activeField}
         onChangeField={setActiveField}
@@ -310,69 +330,25 @@ export function HomeClient({ snapshot }: HomeClientProps) {
         onYearChange={setYearFilter}
       />
 
-      <section id="cara-mengecek" className="bg-canvas py-14 lg:py-20">
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 xl:px-12">
-          <div className="mx-auto max-w-2xl text-center">
-            <h2 className="text-3xl font-bold leading-[1.12] tracking-[-0.025em] text-navy sm:text-4xl lg:text-[42px]">
-              Kalau tidak sesuai, warga bisa menunjukkan buktinya.
-            </h2>
-            <p className="mt-4 text-base leading-relaxed text-muted">
-              Empat langkah dari pinggir jalan proyek. Nama samaran, tanpa KTP.
-            </p>
+      <section id="cara-mengecek" className="border-t border-line bg-canvas py-10 lg:py-16">
+        <div className="mx-auto grid max-w-6xl gap-6 px-4 sm:px-6 md:grid-cols-[2fr_3fr] md:gap-12">
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight text-navy sm:text-3xl">Cara mengecek proyek di lapangan</h2>
+            <a href="#daftar-proyek" className="jd-link mt-3" onClick={() => {
+              setSearchQuery("");
+              setActiveField("semua");
+              setYearFilter(fiscalYear);
+              setStatusFilter("semua");
+            }}>Pilih proyek untuk dicek</a>
           </div>
-
-          <ol className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:items-stretch">
+          <ol className="divide-y divide-line border-y border-line">
             {VERIFICATION_STEPS.map((step, index) => (
-              <li
-                key={step}
-                className="flex flex-col justify-between rounded-[24px] border border-line bg-surface p-6 text-navy"
-              >
-                <span className="font-kpi text-3xl font-bold text-field-green-dark tabular">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-
-                <p className="mt-6 text-[15px] leading-relaxed text-navy">
-                  {step}
-                </p>
+              <li key={step} className="grid grid-cols-[2rem_1fr] py-3 leading-relaxed">
+                <span aria-hidden="true" className="font-kpi font-bold text-field-green-dark">{index + 1}.</span>
+                {step}
               </li>
             ))}
           </ol>
-
-          <div className="mt-12 rounded-[28px] border border-white/15 bg-navy p-7 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_22px_48px_rgba(11,31,59,0.20)] sm:p-10 lg:flex lg:items-center lg:justify-between lg:gap-8 lg:p-12">
-            <div className="max-w-[620px]">
-              <h3 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                Siap memeriksa kondisi proyek di lapangan?
-              </h3>
-              <p className="mt-3 text-sm leading-relaxed text-[#BFD0E4]">
-                Batas yang kami akui: GPS bisa dipalsukan dan warga bisa
-                dibayar. JejakDana mempersulit kecurangan, tetapi tidak
-                menetapkan vonis. Pemeriksaan resmi tetap di Inspektorat,
-                Ombudsman, atau aparat berwenang.
-              </p>
-            </div>
-
-            <div className="mt-6 flex flex-wrap items-center gap-3 lg:mt-0 lg:shrink-0">
-              <Link
-                href={
-                  spotlightProject
-                    ? `/proyek/${spotlightProject.code}/cek`
-                    : "/lapor"
-                }
-                className="inline-flex min-h-12 items-center rounded-full bg-canvas px-6 text-sm font-semibold text-navy shadow-md transition hover:bg-sage"
-              >
-                {spotlightProject
-                  ? `Cek ${spotlightProject.code} sekarang`
-                  : "Pilih proyek untuk dicek"}
-              </Link>
-
-              <a
-                href="#daftar-proyek"
-                className="inline-flex min-h-12 items-center rounded-full px-5 text-sm font-semibold text-white transition jejak-glass-dark hover:bg-[#0B1F3B]/70"
-              >
-                Pilih proyek lain
-              </a>
-            </div>
-          </div>
         </div>
       </section>
     </>

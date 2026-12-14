@@ -493,7 +493,9 @@ export function buildLaporDraft(project: ComputedProject, originUrl: string): st
       : f.status === "ditinjau" ? "dasar bukti sedang ditinjau"
       : f.status === "dijawab" ? "desa sudah menjawab, menunggu cek ulang" : "menunggu jawaban desa";
     const link = f.id ? "#temuan-warga-" + f.id : "#tindak-lanjut";
-    return "- " + f.claimLabel + " — " + f.evidenceIds.length + " laporan pendukung (" + f.legacyCount + " laporan lama), " + status + "."
+    const legacy = f.legacyCount > 0
+      ? " " + f.legacyCount + " laporan lama memakai satu foto dan tidak masuk hitungan dua foto." : "";
+    return "- " + f.claimLabel + " · " + f.evidenceIds.length + " laporan pendukung, " + status + "." + legacy
       + "\n  " + originUrl + "/proyek/" + project.code + link;
   });
   const citizenSummary = project.totalPublishedVerifications === 0

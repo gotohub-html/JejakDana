@@ -26,7 +26,8 @@ import {
 import { getSessionUser } from "@/lib/auth";
 import { distanceMeters } from "@/lib/geo";
 import { communitySummary, isCurrentReport, measuredProgress, MIN_OBSERVATIONS, volumeText, claimTarget } from "@/lib/work-progress";
-import { getVillageSnapshot, hasSubmittedClaim } from "@/lib/store";
+import { getProjectVillage, hasSubmittedClaim } from "@/lib/store";
+import { Meteran } from "@/components/Meteran";
 import {
   GAP_WARN_POINTS,
   GEOFENCE_RADIUS_M,
@@ -126,9 +127,10 @@ export default async function ProjectDetailPage({
 }: ProjectDetailPageProps) {
   const { code } = await params;
   const [snapshot, user] = await Promise.all([
-    getVillageSnapshot(),
+    getProjectVillage(code),
     getSessionUser(),
   ]);
+  if (!snapshot) notFound();
   const normalizedCode = code.trim().toUpperCase();
   const project =
     snapshot.projects.find((p) => p.code.toUpperCase() === normalizedCode) ??
@@ -195,6 +197,7 @@ export default async function ProjectDetailPage({
   const badgeStyle = getBadgeStyle(project.badge);
   const currentReports = publishedVerifications.filter(v => isCurrentReport(v, claim));
   const mismatchCount = currentReports.filter(v => v.verdict === "tidak_sesuai").length;
+  const legacyCount = project.findings.reduce((sum, f) => sum + f.legacyCount, 0);
   const topMismatch = getTopMismatchReason(currentReports);
   const newAccountVoteCount = currentReports.filter(
     (v) => v.accountAgeDays < MIN_ACCOUNT_AGE_DAYS,
@@ -226,7 +229,7 @@ export default async function ProjectDetailPage({
 
   return (
     <div>
-      <BrandHeader initialUser={user} />
+      <BrandHeader initialUser={user} village={project.villageInfo} />
 
       <main className="relative overflow-x-clip bg-white pb-16 pt-4 md:pt-6">
         <div className="relative z-[1] w-full px-5 sm:px-8 lg:px-16 xl:px-20 2xl:px-28">
@@ -337,31 +340,11 @@ export default async function ProjectDetailPage({
             initialUser={user}
             summary={(
                 <div className="relative min-w-0 rounded-[20px] border border-white/10 bg-navy p-4 sm:p-6">
-                  <h2 className="text-base font-bold text-white">Dana cair dan progres fisik</h2>
-                  <dl className="mt-3 grid grid-cols-2 gap-3 tabular lg:grid-cols-1">
-                    <div>
-                      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-                        <dt className="text-sm text-white/85">Dana cair</dt>
-                        <dd className="font-kpi text-2xl font-bold leading-none">{project.disbursedPct}%</dd>
-                      </div>
-                      <div aria-hidden="true" className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/20">
-                        <div className="h-full rounded-full bg-white" style={{ width: `${project.disbursedPct}%` }} />
-                      </div>
-                    </div>
-                    <div>
-                      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-                        <dt className="text-sm text-white/85">Fisik menurut desa</dt>
-                        <dd className="font-kpi text-lg font-bold leading-none text-sage">
-                          {project.latestProgressPct === null ? "Belum dilaporkan" : `${project.latestProgressPct}%`}
-                        </dd>
-                      </div>
-                      {project.latestProgressPct !== null && (
-                        <div aria-hidden="true" className="mt-2 h-2 overflow-hidden rounded-full bg-white/20">
-                          <div className="h-full rounded-full bg-field-green" style={{ width: `${project.latestProgressPct}%` }} />
-                        </div>
-                      )}
-                    </div>
-                  </dl>
+                  <h2 className="mb-4 text-base font-bold text-white">
+                    Kondisi terbaru {project.latestPhoto && "· " + formatShortDate(project.latestPhoto.capturedAtLabel)}
+                  </h2>
+                  <Meteran tone="dark" size="lg" disbursedPct={project.disbursedPct} progressPct={project.latestProgressPct}/>
+                  <p className="mt-2 text-xs text-white/85">Progres fisik mengikuti laporan terakhir dari desa.</p>
                   {project.findings.length > 0 && (
                     <a href="#tindak-lanjut" className="mt-2 flex min-h-11 items-center text-sm font-semibold text-white underline underline-offset-4">
                       {project.openFindingCount ? project.openFindingCount + " temuan belum selesai" : "Temuan selesai"} · Lihat bukti
@@ -373,16 +356,13 @@ export default async function ProjectDetailPage({
                     </p>
                   )}
                   {measured && <p className="mt-2 text-sm text-sage tabular">{measured} selesai</p>}
-                  {project.gapPoints !== null && (
-                    <p className="mt-3 border-t border-white/20 pt-2 text-sm font-semibold">Selisih {project.gapPoints} poin</p>
-                  )}
                   {enabledAI("explain") && <WritingHelp project={project} kind="explain" />}
                 </div>
             )}
           />
         </section>
 
-        <ProjectSectionJumpBar />
+        <ProjectSectionJumpBar hasFindings={project.findings.length > 0} />
 
         <div className="relative z-[1] w-full px-5 sm:px-8 lg:px-16 xl:px-20 2xl:px-28">
           <section className="mt-10 grid gap-8 border-t border-line pt-10 lg:grid-cols-12 lg:items-start">
@@ -613,9 +593,15 @@ export default async function ProjectDetailPage({
                   </>
                 )}
 
+                {legacyCount > 0 && (
+                  <p className="mt-3 text-sm leading-relaxed text-muted">
+                    <a className="jd-link" href="#tindak-lanjut">{legacyCount} laporan lama dengan satu foto</a>
+                    {" "}tetap tercatat di riwayat temuan. Laporan ini tidak menambah hitungan dua foto pada putaran sekarang.
+                  </p>
+                )}
                 <dl className="mt-5 divide-y divide-line border-t border-line text-xs">
                   <div className="py-3">
-                    <dt className="text-muted">Syarat merah</dt>
+                    <dt className="text-muted">Syarat tindak lanjut pada putaran ini</dt>
                     <dd className="mt-1 font-semibold leading-relaxed text-navy tabular">
                       {project.validMismatchCount >= RED_FLAG_QUORUM
                         ? "Terpenuhi pada putaran ini"
@@ -692,7 +678,7 @@ export default async function ProjectDetailPage({
         </div>
       </main>
 
-      <Footer />
+      <Footer village={project.villageInfo} />
     </div>
   );
 }
