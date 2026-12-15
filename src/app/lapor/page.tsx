@@ -18,7 +18,7 @@ export default async function ReportPage() {
   }));
 
   return (
-    <div className="flex min-h-screen flex-col bg-white">
+    <div className="flex min-h-svh flex-col bg-white">
       <BrandHeader initialUser={user} village={snapshot.village} />
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-8 sm:py-10">
         <div className="pt-3">

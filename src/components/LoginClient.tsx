@@ -289,7 +289,7 @@ export function LoginClient({
             {errorMsg ? (
               <div
                 role="alert"
-                className="mt-6 rounded-[20px] border border-[#F1C1C1] bg-status-red-bg px-4 py-3 text-sm font-medium text-status-red"
+                className="mt-6 rounded-[20px] border border-status-red-border bg-status-red-bg px-4 py-3 text-sm font-medium text-status-red"
               >
                 <p>{errorMsg}</p>
                 {pendingRevocationSync ? (
@@ -297,7 +297,7 @@ export function LoginClient({
                     type="button"
                     disabled={loadingTarget !== null}
                     onClick={handleSyncRevocation}
-                    className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#F1C1C1] bg-white px-4 text-xs font-semibold text-status-red transition-colors hover:bg-canvas disabled:opacity-60"
+                    className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-status-red-border bg-white px-4 text-xs font-semibold text-status-red transition-colors hover:bg-canvas disabled:opacity-60"
                   >
                     <RefreshCw size={13} aria-hidden="true" />
                     <span>
@@ -394,7 +394,7 @@ export function LoginClient({
               <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-navy">
                 Akun demo dan kode akses demo
               </summary>
-              <p className="mt-3 text-xs leading-relaxed text-muted">
+              <p className="mt-3 text-sm leading-relaxed text-muted">
                 Panel ini khusus untuk lingkungan demo. Akun perangkat desa dan admin non-demo menggunakan tautan masuk email individu yang terdaftar di server.
               </p>
               <label htmlFor="staff-code" className="mt-4 block text-sm font-semibold text-navy">
@@ -432,7 +432,7 @@ export function LoginClient({
                             Sedang aktif
                           </span>
                         </div>
-                        <p className="mt-1.5 text-xs leading-relaxed text-navy/80">
+                        <p className="mt-1.5 text-sm leading-relaxed text-navy/80">
                           {ROLE_DESCRIPTIONS[card.role]}
                         </p>
                         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
@@ -466,7 +466,7 @@ export function LoginClient({
                           Usia akun {card.accountAgeDays} hari
                         </span>
                       </div>
-                      <p className="mt-1.5 text-xs leading-relaxed text-muted">
+                      <p className="mt-1.5 text-sm leading-relaxed text-muted">
                         {ROLE_DESCRIPTIONS[card.role]}
                       </p>
                       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-navy">

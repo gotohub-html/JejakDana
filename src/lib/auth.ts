@@ -605,13 +605,7 @@ export function anonymousCitizenLabel(authUserId: string): string {
   return `Warga #${authUserId.replace(/-/g, "").slice(0, 5).toUpperCase()}`;
 }
 
-/** Hanya izinkan redirect ke path internal agar tautan masuk tidak bisa dipakai untuk open redirect. */
-export function safeNextPath(next: string | null | undefined): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) {
-    return "/";
-  }
-  return next;
-}
+export { safeNextPath } from "./login-path";
 
 export function resolveCitizenRegistrationVillageId(params: {
   readonly configuredDefaultVillageId?: string | null;

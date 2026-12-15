@@ -24,7 +24,7 @@ export function FindingHistory({ project }: { project: ComputedProject }) {
           const review = f.status === "ditinjau";
           return (
             <li id={f.id ? "temuan-warga-" + f.id : undefined} key={f.claimId ?? "awal"}
-              className="scroll-mt-36 py-4">
+              className="scroll-mt-16 py-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-bold text-navy">
                   {f.claimId === current ? "Putaran terbaru" : "Putaran sebelumnya"} · {f.claimLabel}

@@ -78,8 +78,8 @@ export function StampChip({
     <span
       className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold tracking-wide ${
         tone === "dark"
-          ? "border-[#2D4566] bg-[#162C4B] text-[#DCE9F7]"
-          : "border-[#DCE3DF] bg-canvas text-muted"
+          ? "border-navy-border bg-navy-soft text-on-navy"
+          : "border-line-strong bg-canvas text-muted"
       }`}
     >
       {label}
@@ -97,8 +97,8 @@ export function SignalChip({
     <span
       className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
         isRed
-          ? "border-[#F1C1C1] bg-status-red-bg text-status-red"
-          : "border-[#EAD39C] bg-status-amber-bg text-status-amber"
+          ? "border-status-red-border bg-status-red-bg text-status-red"
+          : "border-status-amber-border bg-status-amber-bg text-status-amber"
       }`}
     >
       <span aria-hidden="true" className="text-xs leading-none">
@@ -127,7 +127,7 @@ export function AnomalyScreeningPanel({
           <h2 className="text-base font-bold tracking-tight text-navy">
             Skrining Penanda Otomatis
           </h2>
-          <p className="mt-1 text-xs leading-relaxed text-muted">
+          <p className="mt-1 text-sm leading-relaxed text-muted">
             Pemeriksaan aturan terbuka pada arsip foto, titik ganda, harga satuan, selisih cair, dan pola suara.
           </p>
         </div>
@@ -149,7 +149,7 @@ export function AnomalyScreeningPanel({
       ) : null}
 
       {anomalies.length === 0 ? (
-        <p className="mt-4 text-xs leading-relaxed text-muted">
+        <p className="mt-4 text-sm leading-relaxed text-muted">
           Tidak ditemukan foto mirip arsip lama, titik ganda lintas tahun, selisih dana di atas 20 poin, ataupun lonjakan harga satuan pada proyek ini.
         </p>
       ) : (
@@ -170,10 +170,10 @@ export function AnomalyScreeningPanel({
                   </Link>
                 ) : null}
               </div>
-              <p className="mt-2 text-xs font-semibold text-navy tabular">
+              <p className="mt-2 text-sm font-semibold text-navy tabular">
                 {signal.summary}
               </p>
-              <p className="mt-1 text-xs leading-relaxed text-muted">
+              <p className="mt-1 text-sm leading-relaxed text-muted">
                 {signal.detail}
               </p>
             </li>

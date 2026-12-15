@@ -3,7 +3,9 @@ declare module "bun:test" {
   export function test(name: string, fn: () => void | Promise<void>): void;
   export function expect<T>(value: T): {
     readonly toBe: (expected: unknown) => void;
+    readonly toEqual: (expected: unknown) => void;
     readonly toBeDefined: () => void;
+    readonly toBeUndefined: () => void;
     readonly toBeNull: () => void;
     readonly toContain: (expected: string) => void;
     readonly toBeGreaterThanOrEqual: (expected: number) => void;

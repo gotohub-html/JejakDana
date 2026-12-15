@@ -61,7 +61,7 @@ export function TerminTab({ project, isOfficialRole, onProjectUpdated }: TabProp
 
   return (
       <section className="mt-6 space-y-6">
-        <div className="rounded-[24px] border border-[#E4EAE6] bg-white p-5 sm:p-6">
+        <div className="rounded-[24px] border border-line bg-white p-5 sm:p-6">
           <div>
             <h2 className="text-lg font-bold text-navy">
               Pencatatan Termin Pencairan Dana
@@ -74,13 +74,13 @@ export function TerminTab({ project, isOfficialRole, onProjectUpdated }: TabProp
           </div>
 
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5] p-4">
+            <div className="rounded-[20px] border border-line-soft bg-surface p-4">
               <p className="text-xs text-muted">Pagu anggaran</p>
               <p className="font-kpi mt-1 text-2xl font-bold text-navy">
                 {formatCompactMillion(project.budgetMillion)}
               </p>
             </div>
-            <div className="rounded-[20px] border border-[#DCE8DA] bg-[#EBF3EA] p-4">
+            <div className="rounded-[20px] border border-sage-deep bg-sage p-4">
               <p className="text-xs text-field-green-dark">
                 Dana cair saat ini
               </p>
@@ -91,7 +91,7 @@ export function TerminTab({ project, isOfficialRole, onProjectUpdated }: TabProp
                 {formatCompactMillion(project.disbursedMillion)}
               </p>
             </div>
-            <div className="rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5] p-4">
+            <div className="rounded-[20px] border border-line-soft bg-surface p-4">
               <p className="text-xs text-muted">Progres fisik terakhir</p>
               <p className="font-kpi mt-1 text-2xl font-bold text-navy">
                 {project.latestProgressPct !== null
@@ -99,7 +99,7 @@ export function TerminTab({ project, isOfficialRole, onProjectUpdated }: TabProp
                   : "Belum dilaporkan"}
               </p>
             </div>
-            <div className="rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5] p-4">
+            <div className="rounded-[20px] border border-line-soft bg-surface p-4">
               <p className="text-xs text-muted">Selisih cair dan fisik</p>
               <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
                 <p className="font-kpi text-2xl font-bold text-navy">
@@ -124,18 +124,18 @@ export function TerminTab({ project, isOfficialRole, onProjectUpdated }: TabProp
           ) : null}
 
           {!isOfficialRole ? (
-            <div className="mt-4 rounded-[20px] border border-[#EAD39C] bg-status-amber-bg px-4 py-3 text-xs text-status-amber">
+            <div className="mt-4 rounded-[20px] border border-status-amber-border bg-status-amber-bg px-4 py-3 text-xs text-status-amber">
               Masuk sebagai Perangkat Desa pada panel di atas untuk menandai
               pencairan termin anggaran.
             </div>
           ) : null}
 
           {disbursementNotice ? (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#DCE8DA] bg-[#EBF3EA] px-4 py-3 text-xs font-semibold text-field-green-dark tabular">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-sage-deep bg-sage px-4 py-3 text-xs font-semibold text-field-green-dark tabular">
               <span>{disbursementNotice}</span>
               <Link
                 href={`/proyek/${project.code}`}
-                className="underline decoration-[#DCE8DA] underline-offset-4 hover:text-navy"
+                className="underline decoration-sage-deep underline-offset-4 hover:text-navy"
               >
                 Lihat di halaman publik
               </Link>
@@ -143,7 +143,7 @@ export function TerminTab({ project, isOfficialRole, onProjectUpdated }: TabProp
           ) : null}
 
           {disbursementError ? (
-            <div className="mt-4 rounded-[20px] border border-[#F1C1C1] bg-status-red-bg px-4 py-3 text-xs font-semibold text-status-red">
+            <div className="mt-4 rounded-[20px] border border-status-red-border bg-status-red-bg px-4 py-3 text-xs font-semibold text-status-red">
               {disbursementError}
             </div>
           ) : null}
@@ -154,7 +154,7 @@ export function TerminTab({ project, isOfficialRole, onProjectUpdated }: TabProp
               return (
                 <article
                   key={stage.id}
-                  className="rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5] p-4"
+                  className="rounded-[20px] border border-line-soft bg-surface p-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-sm font-bold text-navy">
@@ -171,7 +171,7 @@ export function TerminTab({ project, isOfficialRole, onProjectUpdated }: TabProp
                     </span>
                   </div>
 
-                  <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-[#E2E8E4] pt-3 text-xs">
+                  <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-line pt-3 text-xs">
                     <div>
                       <dt className="text-muted">Porsi pagu</dt>
                       <dd className="mt-0.5 font-semibold text-navy tabular">
@@ -192,10 +192,10 @@ export function TerminTab({ project, isOfficialRole, onProjectUpdated }: TabProp
                     </div>
                   </dl>
 
-                  <div className="mt-3 border-t border-[#E2E8E4] pt-3">
+                  <div className="mt-3 border-t border-line pt-3">
                     {stage.status === "rencana" ? (
                       isConfirming && isOfficialRole ? (
-                        <div className="flex flex-col gap-2 rounded-[20px] border border-[#E6ECE8] bg-white p-3.5">
+                        <div className="flex flex-col gap-2 rounded-[20px] border border-line-soft bg-white p-3.5">
                           <p className="text-xs text-muted">Tanggal cair dicatat otomatis dengan jam server saat Anda menekan konfirmasi.</p>
                           <div className="flex gap-2">
                             <button
@@ -216,7 +216,7 @@ export function TerminTab({ project, isOfficialRole, onProjectUpdated }: TabProp
                               type="button"
                               disabled={disbursementLoading}
                               onClick={() => setConfirmStageId(null)}
-                              className="min-h-11 rounded-full border border-[#DCE3DF] bg-white px-4 text-xs font-semibold text-navy hover:bg-[#F4F7F5]"
+                              className="min-h-11 rounded-full border border-line-strong bg-white px-4 text-xs font-semibold text-navy hover:bg-surface"
                             >
                               Batal
                             </button>
@@ -245,9 +245,9 @@ export function TerminTab({ project, isOfficialRole, onProjectUpdated }: TabProp
             })}
           </div>
 
-          <div className="mt-5 hidden overflow-x-auto rounded-[20px] border border-[#E6ECE8] md:block">
+          <div className="mt-5 hidden overflow-x-auto rounded-[20px] border border-line-soft md:block">
             <table className="w-full border-collapse text-left text-sm">
-              <thead className="border-b border-[#E6ECE8] bg-[#F4F7F5] text-xs font-bold text-muted">
+              <thead className="border-b border-line-soft bg-surface text-xs font-bold text-muted">
                 <tr>
                   <th className="px-4 py-3">Tahap</th>
                   <th className="px-4 py-3">Porsi pagu</th>
@@ -257,7 +257,7 @@ export function TerminTab({ project, isOfficialRole, onProjectUpdated }: TabProp
                   <th className="px-4 py-3 text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6ECE8] bg-white">
+              <tbody className="divide-y divide-line-soft bg-white">
                 {project.disbursements.map((stage) => {
                   const isConfirming = confirmStageId === stage.id;
                   return (
@@ -288,7 +288,7 @@ export function TerminTab({ project, isOfficialRole, onProjectUpdated }: TabProp
                       <td className="px-4 py-3.5 text-right">
                         {stage.status === "rencana" ? (
                           isConfirming && isOfficialRole ? (
-                            <div className="inline-flex flex-col items-end gap-2 rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5] p-3.5 text-left">
+                            <div className="inline-flex flex-col items-end gap-2 rounded-[20px] border border-line-soft bg-surface p-3.5 text-left">
                               <p className="text-xs text-muted">Tanggal cair dicatat otomatis dengan jam server saat Anda menekan konfirmasi.</p>
                               <div className="flex gap-2">
                                 <button
@@ -309,7 +309,7 @@ export function TerminTab({ project, isOfficialRole, onProjectUpdated }: TabProp
                                   type="button"
                                   disabled={disbursementLoading}
                                   onClick={() => setConfirmStageId(null)}
-                                  className="min-h-11 rounded-full border border-[#DCE3DF] bg-white px-4 text-xs font-semibold text-navy hover:bg-[#F4F7F5]"
+                                  className="min-h-11 rounded-full border border-line-strong bg-white px-4 text-xs font-semibold text-navy hover:bg-surface"
                                 >
                                   Batal
                                 </button>

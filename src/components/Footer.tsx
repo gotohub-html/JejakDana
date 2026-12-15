@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { DEMO_TOOLS_ENABLED } from "@/lib/demo-tools";
 import { useSyncedSession } from "@/lib/session-events";
 import { BrandLogo } from "./BrandHeader";
+import { LoginLink } from "./LoginLink";
 import { StampChip } from "./StatusBadge";
 
 export function Footer({ village }: { village?: { name: string; fiscalYear: number; isDemo: boolean } }) {
@@ -56,7 +57,7 @@ export function Footer({ village }: { village?: { name: string; fiscalYear: numb
               aria-hidden="true"
               className="hidden h-6 w-px shrink-0 bg-line sm:block"
             />
-            <p className="text-xs text-muted">
+            <p className="text-sm text-muted">
               Transparansi APBDes untuk Desa yang Lebih Baik
             </p>
             {village?.isDemo && <StampChip label="DATA DEMO" />}
@@ -65,7 +66,7 @@ export function Footer({ village }: { village?: { name: string; fiscalYear: numb
           <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
             <nav
               aria-label="Navigasi publik footer"
-              className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-muted"
+              className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium text-muted"
             >
               <Link
                 href="/#alokasi-apbdes"
@@ -95,7 +96,7 @@ export function Footer({ village }: { village?: { name: string; fiscalYear: numb
 
             <nav
               aria-label="Akses peran footer"
-              className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-muted"
+              className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium text-muted"
             >
               <Link
                 href="/kelola"
@@ -109,12 +110,11 @@ export function Footer({ village }: { village?: { name: string; fiscalYear: numb
               >
                 Moderasi
               </Link>
-              <Link
-                href="/masuk"
+              <LoginLink
                 className="inline-flex min-h-11 items-center whitespace-nowrap py-2 font-semibold text-navy transition-colors hover:text-field-green-dark"
               >
                 {user ? "Ganti Peran / Akun" : "Masuk"}
-              </Link>
+              </LoginLink>
               {DEMO_TOOLS_ENABLED && user?.role === "admin" ? (
                 <button
                   type="button"

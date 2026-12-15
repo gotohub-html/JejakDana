@@ -25,8 +25,8 @@ export function HasilTerkirim({ project, result, publicRecord }: HasilTerkirimPr
   const submittedPublicRecord = publicRecord;
   const review = result.project.findings.find(f => f.checkIds?.includes(result.verification.id));
   return (
-    <section className="mt-5 rounded-[28px] border border-[#E4EAE6] bg-white p-5 shadow-[0_14px_40px_rgba(11,31,59,0.05)] sm:p-8">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E6ECE8] pb-5">
+    <section className="mt-5 rounded-[28px] border border-line bg-white p-5 shadow-[0_14px_40px_rgba(11,31,59,0.05)] sm:p-8">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line-soft pb-5">
         <div className="flex items-start gap-3">
           <CheckCircle2
             size={24}
@@ -50,7 +50,7 @@ export function HasilTerkirim({ project, result, publicRecord }: HasilTerkirimPr
         <StatusBadge badge={submittedResult.project.badge} />
       </div>
 
-      <div className="mt-5 rounded-[20px] border border-[#DCE8DA] bg-[#EBF3EA] p-4 sm:p-5 text-sm text-navy">
+      <div className="mt-5 rounded-[20px] border border-sage-deep bg-sage p-4 sm:p-5 text-sm text-navy">
         <p className="font-bold">Dampak terhadap status proyek</p>
         <p className="mt-1 leading-relaxed">
           {review ? (review.status === "selesai" ? "Temuan selesai setelah cek ulang warga. Riwayatnya tetap tersedia." : "Hasil cek perbaikan tercatat. " + (review.reviewHint || review.confirmations + " dari 3 konfirmasi terkumpul."))
@@ -74,7 +74,7 @@ export function HasilTerkirim({ project, result, publicRecord }: HasilTerkirimPr
       </div>
 
       <div className="mt-5 grid gap-5 md:grid-cols-12">
-        <div className="overflow-hidden rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5] md:col-span-5">
+        <div className="overflow-hidden rounded-[20px] border border-line-soft bg-surface md:col-span-5">
           <img
             src={submittedResult.verification.photoUrl}
             alt={`Foto bukti lapangan ${project.code}`}
@@ -82,8 +82,8 @@ export function HasilTerkirim({ project, result, publicRecord }: HasilTerkirimPr
           />
         </div>
 
-        <div className="space-y-3 rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5] p-4 text-sm md:col-span-7">
-          <div className="flex flex-wrap justify-between gap-2 border-b border-[#E2E8E4] pb-2.5">
+        <div className="space-y-3 rounded-[20px] border border-line-soft bg-surface p-4 text-sm md:col-span-7">
+          <div className="flex flex-wrap justify-between gap-2 border-b border-line pb-2.5">
             <span className="text-muted">Kondisi fisik</span>
             <span className="font-semibold text-navy">
               {formatPhysicalState(
@@ -91,7 +91,7 @@ export function HasilTerkirim({ project, result, publicRecord }: HasilTerkirimPr
               )}
             </span>
           </div>
-          <div className="flex flex-wrap justify-between gap-2 border-b border-[#E2E8E4] pb-2.5">
+          <div className="flex flex-wrap justify-between gap-2 border-b border-line pb-2.5">
             <span className="text-muted">Penilaian atas laporan desa</span>
             <span className="font-semibold text-navy">
               {submittedResult.verification.verdict === "sesuai"
@@ -112,7 +112,7 @@ export function HasilTerkirim({ project, result, publicRecord }: HasilTerkirimPr
             </div>
           )}
           {submittedResult.verification.mismatchReason ? (
-            <div className="flex flex-wrap justify-between gap-2 border-b border-[#E2E8E4] pb-2.5">
+            <div className="flex flex-wrap justify-between gap-2 border-b border-line pb-2.5">
               <span className="text-muted">Alasan</span>
               <span className="font-semibold text-navy">
                 {formatMismatchReason(
@@ -121,7 +121,7 @@ export function HasilTerkirim({ project, result, publicRecord }: HasilTerkirimPr
               </span>
             </div>
           ) : null}
-          <div className="flex flex-wrap justify-between gap-2 border-b border-[#E2E8E4] pb-2.5">
+          <div className="flex flex-wrap justify-between gap-2 border-b border-line pb-2.5">
             <span className="text-muted">Jarak dan akurasi</span>
             <span className="font-semibold text-navy tabular">
               {submittedResult.verification.distanceM} m (GPS ±
@@ -137,7 +137,7 @@ export function HasilTerkirim({ project, result, publicRecord }: HasilTerkirimPr
         </div>
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-[#E6ECE8] pt-5">
+      <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-line-soft pt-5">
         <Link
           href={`/proyek/${project.code}#temuan-${result.verification.id}`}
           className="inline-flex min-h-11 items-center rounded-full bg-navy px-5 text-sm font-semibold text-white transition-colors hover:bg-navy-soft"
@@ -149,8 +149,8 @@ export function HasilTerkirim({ project, result, publicRecord }: HasilTerkirimPr
           href={`/proyek/${project.code}/lapor`}
           className={`inline-flex min-h-11 items-center rounded-full border px-5 text-sm font-semibold transition-colors ${
             submittedResult.project.badge === "perlu_tindak_lanjut"
-              ? "border-[#F1C1C1] bg-status-red-bg text-status-red hover:bg-[#fbd5d5]"
-              : "border-[#DCE3DF] bg-[#F4F7F5] text-navy hover:bg-[#EBF3EA]"
+              ? "border-status-red-border bg-status-red-bg text-status-red hover:bg-status-red-bg-hover"
+              : "border-line-strong bg-surface text-navy hover:bg-sage"
           }`}
         >
           Buat draf SP4N-LAPOR!
@@ -158,7 +158,7 @@ export function HasilTerkirim({ project, result, publicRecord }: HasilTerkirimPr
 
         <Link
           href="/#daftar-proyek"
-          className="inline-flex min-h-11 items-center rounded-full border border-[#DCE3DF] bg-white px-5 text-sm font-semibold text-navy transition-colors hover:bg-[#F4F7F5]"
+          className="inline-flex min-h-11 items-center rounded-full border border-line-strong bg-white px-5 text-sm font-semibold text-navy transition-colors hover:bg-surface"
         >
           Cek proyek lain
         </Link>

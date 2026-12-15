@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { buildLaporDraft } from "@/lib/anomaly";
+import { loadDraft, resetDraft, restoreDraft, type DraftEditor } from "@/lib/lapor-draft";
 import {
   formatCompactMillion,
   type ComputedProject,
@@ -31,10 +32,10 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
   const practice = project.villageInfo?.isDemo !== false;
   const storageKey = `jejakdana_lapor_draft_${project.code}`;
   const initialDraft = buildLaporDraft(project, origin);
-  const [stale, setStale] = useState(false);
+  const [editor, setEditor] = useState<DraftEditor>({ text: initialDraft, stale: false });
+  const { text: draft, stale } = editor;
   const [checking, setChecking] = useState(false);
-  const [draft, setDraft] = useState<string>(initialDraft);
-  const [undoDraft, setUndoDraft] = useState<string | null>(null);
+  const editorRef = useRef<HTMLTextAreaElement>(null);
   const [copied, setCopied] = useState<boolean>(false);
   const [downloaded, setDownloaded] = useState<boolean>(false);
   const [copyError, setCopyError] = useState<string | null>(null);
@@ -42,14 +43,11 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
   const downloadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    setUndoDraft(null);
     try {
-      const saved = window.sessionStorage.getItem(storageKey);
-      const changed = saved !== null && window.sessionStorage.getItem(storageKey + "_source") !== initialDraft;
-      setStale(changed);
-      setDraft(saved ?? initialDraft);
+      setEditor(loadDraft(initialDraft, window.sessionStorage.getItem(storageKey),
+        window.sessionStorage.getItem(storageKey + "_source")));
     } catch {
-      setDraft(initialDraft);
+      setEditor({ text: initialDraft, stale: false });
     }
   }, [storageKey, initialDraft]);
 
@@ -64,10 +62,14 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
     };
   }, []);
 
-  function persistDraft(nextValue: string, outdated = stale) {
+  function updateEditor(next: DraftEditor) {
+    setEditor(next);
+    setCopied(false);
+    setDownloaded(false);
+    setCopyError(null);
     try {
-      window.sessionStorage.setItem(storageKey, nextValue);
-      if (!outdated) window.sessionStorage.setItem(storageKey + "_source", initialDraft);
+      window.sessionStorage.setItem(storageKey, next.text);
+      if (!next.stale) window.sessionStorage.setItem(storageKey + "_source", initialDraft);
       else window.sessionStorage.removeItem(storageKey + "_source");
     } catch {
       // Saat penyimpanan tab diblokir, suntingan hanya bertahan selama halaman terbuka.
@@ -75,11 +77,7 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
   }
 
   function handleDraftChange(nextValue: string) {
-    setCopied(false);
-    setDownloaded(false);
-    setDraft(nextValue);
-    setUndoDraft(null);
-    persistDraft(nextValue);
+    updateEditor({ text: nextValue, stale });
   }
 
   const isLocalOrigin =
@@ -97,8 +95,7 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
       if (!res.ok) throw new Error();
       const data = await res.json() as { project: ComputedProject };
       if (buildLaporDraft(data.project, origin) !== initialDraft || data.project.latestPhoto?.id !== project.latestPhoto?.id) {
-        persistDraft(draft, true);
-        setStale(true);
+        updateEditor({ ...editor, stale: true });
         setCopyError("Data berubah sejak halaman dibuka. Muat ulang untuk melihat ringkasan terbaru.");
         return false;
       }
@@ -132,6 +129,7 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
 
   async function handleDownloadTxt() {
     if (!await verifyDraftSource()) return;
+    setCopyError(null);
     const blob = new Blob([exportText], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
@@ -152,28 +150,12 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
   }
 
   function handleReset() {
-    if (draft !== initialDraft) {
-      setUndoDraft(draft);
-    }
-    setDraft(initialDraft);
-    setStale(false);
-    persistDraft(initialDraft, false);
-    setCopied(false);
-    setDownloaded(false);
-    setCopyError(null);
+    updateEditor(resetDraft(editor, initialDraft));
   }
 
   function handleUndoReset() {
-    if (undoDraft === null) {
-      return;
-    }
-    setDraft(undoDraft);
-    setStale(true);
-    persistDraft(undoDraft, true);
-    setUndoDraft(null);
-    setCopied(false);
-    setDownloaded(false);
-    setCopyError(null);
+    updateEditor(restoreDraft(editor));
+    editorRef.current?.focus();
   }
 
   const evidenceItems = [
@@ -246,8 +228,8 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
           </details>
         </div>
 
-        <section className="rounded-[24px] border border-[#E4EAE6] bg-white px-5 py-5 shadow-[0_8px_24px_rgba(11,31,59,0.04)] sm:px-8 sm:py-7">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6ECE8] pb-3">
+        <section className="rounded-[24px] border border-line bg-white px-5 py-5 shadow-[0_8px_24px_rgba(11,31,59,0.04)] sm:px-8 sm:py-7">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-soft pb-3">
             <label
               htmlFor="lapor-draft-textarea"
               className="text-base font-bold text-navy"
@@ -264,17 +246,17 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
               <strong>Periksa kembali draf tersimpan.</strong> Sumber laporan berubah atau belum dapat dicocokkan.
               Suntingan Anda tetap ada. Bandingkan dengan data proyek sebelum menyalin.
               <details className="mt-2">
-                <summary className="cursor-pointer py-2 font-semibold">Ringkasan saat halaman dibuka</summary>
+                <summary className="min-h-11 py-3 font-semibold">Ringkasan saat halaman dibuka</summary>
                 <p className="whitespace-pre-wrap break-words">{initialDraft}</p>
               </details>
-              <button type="button" className="min-h-11 font-semibold underline" onClick={() => {
-                persistDraft(draft, false);
-                setStale(false);
-                setCopyError(null);
-              }}>Saya sudah memeriksa draf</button>
+              <button type="button" className="min-h-11 font-semibold underline"
+                onClick={() => updateEditor({ ...editor, stale: false })}>
+                Saya sudah memeriksa draf
+              </button>
             </div>
           )}
           <textarea
+            ref={editorRef}
             readOnly={checking}
             id="lapor-draft-textarea"
             value={draft}
@@ -286,20 +268,20 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
           {aiEnabled && !stale && !checking && <WritingHelp kind="draft" project={project} value={draft} original={initialDraft} change={handleDraftChange} />}
 
           {copyError ? (
-            <p className="mt-2 text-xs font-medium text-status-red">
+            <p role="alert" className="mt-2 text-sm font-medium text-status-red">
               {copyError}
             </p>
           ) : null}
 
-          <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t border-[#E6ECE8] pt-4">
+          <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t border-line-soft pt-4">
             <button
               type="button"
               disabled={checking || stale}
               onClick={handleCopy}
-              className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold text-white transition-colors ${
+              className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold text-white transition-colors disabled:opacity-60 ${
                 copied
-                  ? "bg-[#2F6E38] hover:bg-[#256B28]"
-                  : "bg-[#0B1F3B] hover:bg-[#173052]"
+                  ? "bg-field-green-dark"
+                  : "bg-navy hover:bg-navy-soft"
               }`}
             >
               {copied ? (
@@ -319,7 +301,7 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
               type="button"
               disabled={checking || stale}
               onClick={handleDownloadTxt}
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[#DCE3DF] bg-white px-4 text-xs font-semibold text-navy transition-colors hover:bg-[#EBF3EA]"
+              className="jd-secondary disabled:opacity-60"
             >
               <Download size={14} aria-hidden="true" />
               <span>
@@ -329,29 +311,31 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
 
             <button
               type="button"
+              disabled={checking}
               onClick={handleReset}
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[#DCE3DF] bg-white px-4 text-xs font-semibold text-navy transition-colors hover:bg-[#EBF3EA]"
+              className="jd-secondary disabled:opacity-60"
             >
               <RotateCcw size={14} aria-hidden="true" />
               <span>Reset draf</span>
             </button>
 
-            {undoDraft !== null ? (
+            {editor.undo && (
               <button
                 type="button"
+                disabled={checking}
                 onClick={handleUndoReset}
-                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[#DCE8DA] bg-[#EBF3EA] px-4 text-xs font-semibold text-[#256B28] transition-colors hover:bg-[#DCE8DA]"
+                className="jd-link disabled:opacity-60"
               >
                 <Undo2 size={14} aria-hidden="true" />
                 <span>Pulihkan suntingan</span>
               </button>
-            ) : null}
+            )}
 
             {!practice && !stale && <a
               href="https://www.lapor.go.id/"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#DCE8DA] bg-[#EBF3EA] px-5 text-sm font-semibold text-[#256B28] transition-colors hover:bg-[#DCE8DA] sm:ml-auto"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-sage-deep bg-sage px-5 text-sm font-semibold text-field-green-dark transition-colors hover:bg-sage-deep sm:ml-auto"
             >
               <span>Buka SP4N-LAPOR! di tab baru</span>
               <ExternalLink size={15} aria-hidden="true" />
@@ -362,12 +346,12 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
         {!practice && isLocalOrigin && draftStillHasLocalUrl ? (
           <div
             role="status"
-            className="flex items-start gap-2.5 rounded-[20px] border border-[#EAD39C] bg-[#FDF3D7] px-4 py-3 text-xs text-navy"
+            className="flex items-start gap-2.5 rounded-[20px] border border-status-amber-border bg-status-amber-bg px-4 py-3 text-sm text-navy"
           >
             <AlertTriangle
               size={15}
               aria-hidden="true"
-              className="mt-0.5 shrink-0 text-[#92540C]"
+              className="mt-0.5 shrink-0 text-status-amber"
             />
             <p className="leading-relaxed">
               Tautan bukti memakai alamat lokal. Ganti dengan URL publik sebelum mengirim draf.
@@ -376,7 +360,7 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
         ) : null}
 
         {project.badge !== "perlu_tindak_lanjut" ? (
-          <div className="rounded-[20px] border border-[#DCE8DA] bg-[#EBF3EA] p-4 text-sm text-navy">
+          <div className="rounded-[20px] border border-sage-deep bg-sage p-4 text-sm text-navy">
             <p className="font-semibold text-field-green-dark">
               Informasi status proyek saat ini
             </p>
@@ -388,26 +372,26 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
         ) : null}
 
         <div className="grid gap-5 lg:grid-cols-12 lg:items-start lg:gap-6">
-          <section className="rounded-[24px] border border-[#E4EAE6] bg-white p-5 shadow-[0_8px_24px_rgba(11,31,59,0.04)] md:p-6 lg:col-span-7">
+          <section className="rounded-[24px] border border-line bg-white p-5 shadow-[0_8px_24px_rgba(11,31,59,0.04)] md:p-6 lg:col-span-7">
             <h2 className="text-base font-bold text-navy">
               Ringkasan Bukti yang Disertakan
             </h2>
-            <p className="mt-1 text-xs leading-relaxed text-muted">
+            <p className="mt-1 text-sm leading-relaxed text-muted">
               Komponen data yang otomatis dirangkum ke dalam draf pengaduan di atas.
             </p>
 
-            <ul className="mt-4 divide-y divide-[#E6ECE8]">
+            <ul className="mt-4 divide-y divide-line-soft">
               {evidenceItems.map((item) => (
                 <li key={item.label} className="py-3 first:pt-1 last:pb-0">
                   <div className="flex items-start gap-2.5">
-                    <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#EBF3EA] text-field-green-dark">
+                    <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sage text-field-green-dark">
                       <Check size={13} aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold text-navy">
+                      <p className="text-sm font-semibold text-navy">
                         {item.label}
                       </p>
-                      <p className="mt-0.5 break-words [overflow-wrap:anywhere] text-xs leading-relaxed text-muted tabular">
+                      <p className="mt-0.5 break-words [overflow-wrap:anywhere] text-sm leading-relaxed text-muted tabular">
                         {item.value}
                       </p>
                     </div>
@@ -417,20 +401,20 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
             </ul>
           </section>
 
-          <section className="rounded-[24px] border border-[#E4EAE6] bg-white p-5 shadow-[0_8px_24px_rgba(11,31,59,0.04)] md:p-6 lg:col-span-5">
+          <section className="rounded-[24px] border border-line bg-white p-5 shadow-[0_8px_24px_rgba(11,31,59,0.04)] md:p-6 lg:col-span-5">
             <h2 className="text-base font-bold text-navy">
               {practice ? "Periksa draf latihan" : "Cara mengirim draf"}
             </h2>
-            <p className="mt-1 text-xs leading-relaxed text-muted">
+            <p className="mt-1 text-sm leading-relaxed text-muted">
               {practice ? "Draf ini hanya untuk simulasi." : "Draf belum dikirim. Lengkapi formulir di layanan pengaduan resmi."}
             </p>
             <ol className="mt-4 space-y-3">
               {submissionSteps.map((text, index) => (
                 <li key={text} className="flex items-start gap-3">
-                  <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#EBF3EA] text-xs font-bold text-[#256B28] tabular">
+                  <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sage text-xs font-bold text-field-green-dark tabular">
                     {index + 1}
                   </span>
-                  <p className="pt-0.5 text-xs leading-relaxed text-navy/90">
+                  <p className="pt-0.5 text-sm leading-relaxed text-navy/90">
                     {text}
                   </p>
                 </li>

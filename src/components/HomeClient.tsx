@@ -257,7 +257,7 @@ export function HomeClient({ snapshot }: HomeClientProps) {
               <button
                 type="button"
                 onClick={handleJumpToFlaggedProjects}
-                className="font-kpi inline-flex min-h-11 items-center text-left text-3xl font-bold tracking-tight text-status-red underline decoration-status-red/45 underline-offset-4 transition-colors hover:text-[#8E1919] sm:text-4xl tabular"
+                className="font-kpi inline-flex min-h-11 items-center text-left text-3xl font-bold tracking-tight text-status-red underline decoration-status-red/45 underline-offset-4 transition-colors hover:text-status-red-hover sm:text-4xl tabular"
               >
                 {snapshot.summary2026.badgeCounts.perlu_tindak_lanjut} proyek
               </button>

@@ -46,7 +46,7 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
   const initialTab = parseInitialTab(resolvedSearchParams.tab);
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas text-navy">
+    <div className="flex min-h-svh flex-col bg-canvas text-navy">
       <BrandHeader initialUser={user} village={snapshot.village} />
       <main className="relative flex-1 overflow-x-clip">
         <div className="relative z-20">

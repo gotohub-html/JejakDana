@@ -43,7 +43,7 @@ export function VillageTreemap({ fields, totalBudgetMillion, activeField, onSele
                 className="grid min-h-14 w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 rounded-lg px-2 py-3 text-left text-sm hover:bg-sage aria-pressed:bg-sage aria-pressed:ring-1 aria-pressed:ring-field-green-dark">
                 <span className="font-semibold">{field.label}</span>
                 <strong className="font-kpi text-base">{field.sharePct.toLocaleString("id-ID", { maximumFractionDigits: 1 })}%</strong>
-                <span className="col-span-2 row-start-3 h-2 overflow-hidden rounded-sm bg-[#d9e2db]" aria-hidden="true">
+                <span className="col-span-2 row-start-3 h-2 overflow-hidden rounded-sm bg-line-strong" aria-hidden="true">
                   <span className={chosen ? "block h-full bg-field-green-dark" : "block h-full bg-navy"}
                     style={{ width: allocationWidth(field.sharePct) + "%" }} />
                 </span>

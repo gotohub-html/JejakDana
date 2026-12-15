@@ -24,6 +24,7 @@ import {
   useSyncedSession,
 } from "@/lib/session-events";
 import type { DemoUser } from "@/lib/types";
+import { LoginLink } from "./LoginLink";
 import { StampChip } from "./StatusBadge";
 
 export interface NavItem {
@@ -264,8 +265,6 @@ function AccountNavMenu({
     };
   }, [open]);
 
-  const loginHref = `/masuk?next=${encodeURIComponent(pathname || "/")}`;
-
   const workspaceLink =
     user?.role === "perangkat_desa"
       ? { href: "/kelola", label: "Buka Panel Perangkat" }
@@ -401,7 +400,7 @@ function AccountNavMenu({
               {sessionError ? (
                 <div
                   role="alert"
-                  className="mt-3 rounded-xl border border-[#F1C1C1] bg-status-red-bg px-3 py-2 text-xs font-medium text-status-red"
+                  className="mt-3 rounded-xl border border-status-red-border bg-status-red-bg px-3 py-2 text-xs font-medium text-status-red"
                 >
                   <p>{sessionError}</p>
                   {pendingRevocation ? (
@@ -409,7 +408,7 @@ function AccountNavMenu({
                       type="button"
                       disabled={busyAction !== null}
                       onClick={handleSyncRevocation}
-                      className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full border border-[#F1C1C1] bg-white px-3 text-xs font-semibold text-status-red transition-colors hover:bg-surface disabled:opacity-60"
+                      className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full border border-status-red-border bg-white px-3 text-xs font-semibold text-status-red transition-colors hover:bg-surface disabled:opacity-60"
                     >
                       <RefreshCw size={12} aria-hidden="true" />
                       <span>
@@ -423,13 +422,12 @@ function AccountNavMenu({
               ) : null}
 
               <div className="mt-3 flex items-center gap-2 border-t border-line pt-3">
-                <Link
-                  href={loginHref}
+                <LoginLink
                   onClick={() => setOpen(false)}
                   className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-sage-border bg-surface px-3 py-2 text-center text-xs font-semibold text-navy transition-colors hover:bg-sage"
                 >
                   Halaman Akun
-                </Link>
+                </LoginLink>
                 <button
                   type="button"
                   disabled={busyAction !== null}
@@ -443,13 +441,12 @@ function AccountNavMenu({
             </>
           ) : (
             <>
-              <Link
-                href={loginHref}
+              <LoginLink
                 onClick={() => setOpen(false)}
                 className="flex min-h-11 w-full items-center justify-center rounded-full bg-navy px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-navy-soft"
               >
-                Masuk dengan Email / Halaman Masuk
-              </Link>
+                Masuk dengan email
+              </LoginLink>
 
               {demoLoginEnabled ? (
                 <div className="mt-3 border-t border-line pt-3">
@@ -488,7 +485,7 @@ function AccountNavMenu({
               {sessionError ? (
                 <div
                   role="alert"
-                  className="mt-3 rounded-xl border border-[#F1C1C1] bg-status-red-bg px-3 py-2 text-xs font-medium text-status-red"
+                  className="mt-3 rounded-xl border border-status-red-border bg-status-red-bg px-3 py-2 text-xs font-medium text-status-red"
                 >
                   <p>{sessionError}</p>
                   {pendingRevocation ? (
@@ -496,7 +493,7 @@ function AccountNavMenu({
                       type="button"
                       disabled={busyAction !== null}
                       onClick={handleSyncRevocation}
-                      className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full border border-[#F1C1C1] bg-white px-3 text-xs font-semibold text-status-red transition-colors hover:bg-surface disabled:opacity-60"
+                      className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full border border-status-red-border bg-white px-3 text-xs font-semibold text-status-red transition-colors hover:bg-surface disabled:opacity-60"
                     >
                       <RefreshCw size={12} aria-hidden="true" />
                       <span>
@@ -567,7 +564,6 @@ export function BrandHeader({
   const shouldRestoreFocusRef = useRef(false);
   const [activeSection, setActiveSection] = useState<NavItem["id"]>("beranda");
 
-  const loginHref = `/masuk?next=${encodeURIComponent(pathname || "/")}`;
   const projectCode = pathname.match(/^\/proyek\/([^/]+)(?:\/|$)/)?.[1];
   const reportHref = projectCode ? `/proyek/${projectCode}/lapor` : "/lapor";
   const isReportPage = pathname === reportHref;
@@ -585,6 +581,9 @@ export function BrandHeader({
       for (const item of PUBLIC_LINKS) {
         const section = document.getElementById(item.id);
         if (section && section.getBoundingClientRect().top <= 128) current = item.id;
+      }
+      if (window.scrollY > 0 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
+        current = "cara-mengecek";
       }
       setActiveSection(current);
     }
@@ -792,7 +791,7 @@ export function BrandHeader({
         aria-label="Navigasi bawah"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
-        <div className={`mx-auto grid w-full max-w-xl ${showMobileReport ? "grid-cols-5" : "grid-cols-4"}`}>
+        <div className={`mx-auto grid w-full max-w-xl px-4 ${showMobileReport ? "grid-cols-5" : "grid-cols-4"}`}>
           <div className="contents">
             {MOBILE_LINKS.map((item) => {
               const { NavLink, href, active } = navState(item);
@@ -973,7 +972,7 @@ export function BrandHeader({
             {sessionError ? (
               <div
                 role="alert"
-                className="mt-2 rounded-xl border border-[#F1C1C1] bg-status-red-bg px-3 py-2 text-xs font-medium text-status-red"
+                className="mt-2 rounded-xl border border-status-red-border bg-status-red-bg px-3 py-2 text-xs font-medium text-status-red"
               >
                 <p>{sessionError}</p>
                 {pendingRevocation ? (
@@ -981,7 +980,7 @@ export function BrandHeader({
                     type="button"
                     disabled={busyRole !== null}
                     onClick={handleSyncRevocation}
-                    className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full border border-[#F1C1C1] bg-white px-3 text-xs font-semibold text-status-red transition-colors hover:bg-surface disabled:opacity-60"
+                    className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full border border-status-red-border bg-white px-3 text-xs font-semibold text-status-red transition-colors hover:bg-surface disabled:opacity-60"
                   >
                     <RefreshCw size={12} aria-hidden="true" />
                     <span>
@@ -995,13 +994,12 @@ export function BrandHeader({
             ) : null}
 
             <div className="mt-3 flex gap-2">
-              <Link
-                href={loginHref}
+              <LoginLink
                 onClick={() => setDrawerOpen(false)}
                 className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-navy bg-navy px-4 py-2.5 text-center text-xs font-semibold text-white transition-colors hover:bg-navy-soft"
               >
-                {user ? "Halaman Akun" : "Masuk dengan Email"}
-              </Link>
+                {user ? "Halaman Akun" : "Masuk dengan email"}
+              </LoginLink>
               {user ? (
                 <button
                   type="button"

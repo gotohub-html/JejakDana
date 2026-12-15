@@ -1,6 +1,7 @@
 "use client";
 
 import { IllustrationTag } from "@/components/IllustrationTag";
+import { LoginLink } from "./LoginLink";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -356,7 +357,7 @@ export function ModerationClient({
           >
             Beranda
           </Link>
-          <span aria-hidden="true" className="mx-1.5 text-[#9AA3AE]">
+          <span aria-hidden="true" className="mx-1.5 text-separator">
             /
           </span>
           <span aria-current="page" className="font-semibold text-navy">Moderasi Laporan</span>
@@ -364,7 +365,7 @@ export function ModerationClient({
 
         <Link
           href="/#daftar-proyek"
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-xs font-semibold text-navy underline decoration-[#DCE3DF] underline-offset-4 hover:text-field-green-dark"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-xs font-semibold text-navy underline decoration-line-strong underline-offset-4 hover:text-field-green-dark"
         >
           <span>Lihat Daftar Proyek</span>
         </Link>
@@ -388,7 +389,7 @@ export function ModerationClient({
       {logoutWarning ? (
         <div
           role="alert"
-          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#F1C1C1] bg-status-red-bg px-4 py-3 text-xs font-medium text-status-red"
+          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-status-red-border bg-status-red-bg px-4 py-3 text-xs font-medium text-status-red"
         >
           <p>{logoutWarning.message}</p>
           {logoutWarning.pendingSync ? (
@@ -396,7 +397,7 @@ export function ModerationClient({
               type="button"
               disabled={authLoading}
               onClick={handleSyncRevocation}
-              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-[#F1C1C1] bg-white px-4 text-xs font-semibold text-status-red transition-colors hover:bg-surface disabled:opacity-60"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-status-red-border bg-white px-4 text-xs font-semibold text-status-red transition-colors hover:bg-surface disabled:opacity-60"
             >
               <RefreshCw size={13} aria-hidden="true" />
               <span>
@@ -411,7 +412,7 @@ export function ModerationClient({
         <div
           role="region"
           aria-label="Gerbang akses admin moderasi"
-          className="mt-4 flex flex-col justify-between gap-3 rounded-[24px] border border-[#EAD39C] bg-status-amber-bg p-5 sm:flex-row sm:items-center"
+          className="mt-4 flex flex-col justify-between gap-3 rounded-[24px] border border-status-amber-border bg-status-amber-bg p-5 sm:flex-row sm:items-center"
         >
           <div className="flex items-start gap-3">
             <ShieldCheck
@@ -422,7 +423,7 @@ export function ModerationClient({
               <p className="text-sm font-bold text-navy">
                 Halaman ini khusus akun Admin Moderasi
               </p>
-              <p className="mt-1 text-xs leading-relaxed text-status-amber">
+              <p className="mt-1 text-sm leading-relaxed text-status-amber">
                 {user
                   ? `Akun aktif saat ini adalah ${user.name} (${user.roleLabel}). `
                   : "Anda belum masuk ke sesi aktif. "}
@@ -432,12 +433,7 @@ export function ModerationClient({
             </div>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-            <Link
-              href="/masuk?next=/admin/moderasi"
-              className="inline-flex min-h-11 items-center rounded-full bg-navy px-5 text-xs font-semibold text-white transition-colors hover:bg-navy-soft disabled:opacity-60"
-            >
-              Masuk dengan kode petugas
-            </Link>
+            <LoginLink className="jd-primary text-center">Masuk sebagai admin</LoginLink>
           </div>
         </div>
       ) : (
@@ -448,7 +444,7 @@ export function ModerationClient({
             type="button"
             disabled={authLoading}
             onClick={handleLogout}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#DCE3DF] bg-white px-4 text-xs font-semibold text-navy hover:bg-[#EBF3EA] disabled:opacity-60"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong bg-white px-4 text-xs font-semibold text-navy hover:bg-sage disabled:opacity-60"
           >
             <LogOut size={13} />
             <span>{authLoading ? "Keluar..." : "Keluar"}</span>
@@ -479,8 +475,8 @@ export function ModerationClient({
                   onClick={() => setStatusFilter(pill.value)}
                   className={`min-h-11 rounded-lg border px-2 text-sm font-semibold tabular transition-colors sm:px-4 ${
                     isActive
-                      ? "border-[#0B1F3B] bg-[#0B1F3B] text-white"
-                      : "border-[#DCE3DF] bg-white text-[#0B1F3B] hover:bg-[#EBF3EA]"
+                      ? "border-navy bg-navy text-white"
+                      : "border-line-strong bg-white text-navy hover:bg-sage"
                   }`}
                 >
                   {pill.label}
@@ -520,7 +516,7 @@ export function ModerationClient({
                     setSearchQuery("");
                     searchInputRef.current?.focus();
                   }}
-                  className="absolute right-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-muted hover:bg-[#F4F7F5] hover:text-navy"
+                  className="absolute right-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-muted hover:bg-surface hover:text-navy"
                 >
                   <X size={14} aria-hidden="true" />
                 </button>
@@ -596,7 +592,7 @@ export function ModerationClient({
       </div>
 
       {filteredEntries.length === 0 ? (
-        <div className="mt-6 rounded-[24px] border border-[#E4EAE6] bg-white p-8 text-center text-sm text-muted">
+        <div className="mt-6 rounded-[24px] border border-line bg-white p-8 text-center text-sm text-muted">
           {allEntries.length ? "Tidak ada hasil. Ubah filter atau hapus kata pencarian." : "Belum ada laporan warga untuk ditinjau."}
         </div>
       ) : (
@@ -617,7 +613,7 @@ export function ModerationClient({
               >
                 <div className="grid gap-5 lg:grid-cols-12">
                   <div className="order-2 lg:order-none lg:col-span-3">
-                    <div className="relative overflow-hidden rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5]">
+                    <div className="relative overflow-hidden rounded-[20px] border border-line-soft bg-surface">
                       <IllustrationTag src={v.photoUrl} />
                       <img
                         src={v.photoUrl}
@@ -653,7 +649,7 @@ export function ModerationClient({
                         <span className="font-bold text-navy">
                           {v.userLabel}
                         </span>
-                        <span className="rounded-full border border-[#E2E8E4] bg-[#F4F7F5] px-2.5 py-0.5 text-muted tabular">
+                        <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-muted tabular">
                           Usia akun {v.accountAgeDays} hari
                         </span>
                         <span className="text-muted tabular">
@@ -677,14 +673,14 @@ export function ModerationClient({
                         <span
                           className={`inline-flex rounded-full px-3 py-0.5 text-xs font-semibold ${
                             isHidden
-                              ? "border border-[#E8C589] bg-[#FDF3D7] text-[#92540C]"
-                              : "bg-[#EBF3EA] text-field-green-dark"
+                              ? "border border-status-amber-border bg-status-amber-bg text-status-amber"
+                              : "bg-sage text-field-green-dark"
                           }`}
                         >
                           {isHidden ? "Disembunyikan" : "Terbit"}
                         </span>
 
-                        <span className="rounded-full border border-[#E2E8E4] bg-[#F4F7F5] px-3 py-0.5 text-xs text-muted tabular">
+                        <span className="rounded-full border border-line bg-surface px-3 py-0.5 text-xs text-muted tabular">
                           {v.distanceM} m,{" "}
                           {v.withinGeofence ? "dalam radius" : "luar radius"}
                         </span>
@@ -710,11 +706,11 @@ export function ModerationClient({
                         <p className="mb-2 text-sm font-semibold text-status-amber">Bukti cek perbaikan. Menyembunyikan bukti ini dapat membuka kembali temuan yang sudah selesai.</p>
                       )}
                       {v.countedForRedBadge ? (
-                        <span className="inline-flex rounded-full border border-[#F1C1C1] bg-status-red-bg px-3 py-1 text-xs font-semibold text-status-red">
+                        <span className="inline-flex rounded-full border border-status-red-border bg-status-red-bg px-3 py-1 text-xs font-semibold text-status-red">
                           Dihitung pada putaran terbaru
                         </span>
                       ) : (
-                        <span className="inline-flex rounded-full border border-[#E2E8E4] bg-[#F4F7F5] px-3 py-1 text-xs text-muted">
+                        <span className="inline-flex rounded-full border border-line bg-surface px-3 py-1 text-xs text-muted">
                           Tidak dihitung pada putaran terbaru
                         </span>
                       )}
@@ -751,7 +747,7 @@ export function ModerationClient({
                               className={`min-h-11 rounded-xl border px-3.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                                 reasonValue === preset
                                   ? "border-navy bg-navy text-white"
-                                  : "border-[#DCE3DF] bg-white text-navy hover:bg-[#EBF3EA]"
+                                  : "border-line-strong bg-white text-navy hover:bg-sage"
                               }`}
                             >
                               {preset}
@@ -789,7 +785,7 @@ export function ModerationClient({
                           className={`mt-1 min-h-11 w-full rounded-xl border bg-white px-3.5 text-xs text-navy disabled:cursor-not-allowed disabled:opacity-60 ${
                             reasonError
                               ? "border-status-red"
-                              : "border-[#DCE3DF]"
+                              : "border-line-strong"
                           }`}
                         />
 
@@ -803,7 +799,7 @@ export function ModerationClient({
                         ) : null}
 
                         {isConfirmingHide && isAdmin ? (
-                          <div className="mt-3 rounded-[20px] border border-[#EAD39C] bg-status-amber-bg p-3.5">
+                          <div className="mt-3 rounded-[20px] border border-status-amber-border bg-status-amber-bg p-3.5">
                             <p className="text-xs font-semibold text-navy">
                               Yakin sembunyikan laporan ini? Hitungan status
                               publik {p.code} akan diperbarui.
@@ -828,7 +824,7 @@ export function ModerationClient({
                                 type="button"
                                 disabled={isBusy}
                                 onClick={() => setConfirmHideId(null)}
-                                className="min-h-11 rounded-full border border-[#DCE3DF] bg-white px-4 text-xs font-semibold text-navy hover:bg-[#F4F7F5]"
+                                className="min-h-11 rounded-full border border-line-strong bg-white px-4 text-xs font-semibold text-navy hover:bg-surface"
                               >
                                 Batal
                               </button>
@@ -852,7 +848,7 @@ export function ModerationClient({
                           <p className="text-xs font-bold text-navy">
                             Alasan disembunyikan
                           </p>
-                          <p className="mt-1.5 rounded-[16px] border border-[#E6ECE8] bg-white p-3 text-xs leading-relaxed text-muted">
+                          <p className="mt-1.5 rounded-[16px] border border-line-soft bg-white p-3 text-xs leading-relaxed text-muted">
                             {v.moderationReason ||
                               "Disembunyikan oleh admin moderasi"}
                           </p>
@@ -862,7 +858,7 @@ export function ModerationClient({
                           type="button"
                           disabled={!isAdmin || isBusy}
                           onClick={() => handleModerationChange(entry, "terbit")}
-                          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-[#DCE8DA] bg-[#EBF3EA] px-5 text-xs font-semibold text-field-green-dark transition-colors hover:bg-[#DCE8DA] disabled:cursor-not-allowed disabled:opacity-50"
+                          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-sage-deep bg-sage px-5 text-xs font-semibold text-field-green-dark transition-colors hover:bg-sage-deep disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <Eye size={14} />
                           <span>
@@ -875,7 +871,7 @@ export function ModerationClient({
                     {logoutWarning ? (
         <div
           role="alert"
-          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#F1C1C1] bg-status-red-bg px-4 py-3 text-xs font-medium text-status-red"
+          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-status-red-border bg-status-red-bg px-4 py-3 text-xs font-medium text-status-red"
         >
           <p>{logoutWarning.message}</p>
           {logoutWarning.pendingSync ? (
@@ -883,7 +879,7 @@ export function ModerationClient({
               type="button"
               disabled={authLoading}
               onClick={handleSyncRevocation}
-              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-[#F1C1C1] bg-white px-4 text-xs font-semibold text-status-red transition-colors hover:bg-surface disabled:opacity-60"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-status-red-border bg-white px-4 text-xs font-semibold text-status-red transition-colors hover:bg-surface disabled:opacity-60"
             >
               <RefreshCw size={13} aria-hidden="true" />
               <span>
@@ -917,8 +913,8 @@ export function ModerationClient({
               aria-live="polite"
               className={`fixed bottom-5 right-5 z-[60] w-[min(92vw,420px)] rounded-[24px] border p-4 shadow-xl ${
                 toast.kind === "error"
-                  ? "border-[#F1C1C1] bg-status-red-bg text-status-red"
-                  : "border-[#DCE8DA] bg-white text-navy"
+                  ? "border-status-red-border bg-status-red-bg text-status-red"
+                  : "border-sage-deep bg-white text-navy"
               }`}
             >
               {toast.kind === "success" ? (

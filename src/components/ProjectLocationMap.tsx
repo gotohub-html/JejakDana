@@ -11,7 +11,7 @@ const ProjectLocationMapInner = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-full w-full items-center justify-center bg-[#EEF2EF] text-xs font-medium text-[#556270]">
+      <div className="flex h-full w-full items-center justify-center bg-map-base text-xs font-medium text-muted">
         Memuat peta lokasi...
       </div>
     ),

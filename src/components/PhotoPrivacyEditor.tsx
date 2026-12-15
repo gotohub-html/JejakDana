@@ -223,8 +223,8 @@ export function PhotoPrivacyEditor<T extends EditablePrivacyPhoto>({
   const showHighCoverageWarning = photo.faceBlur.coveragePct > 92;
 
   return (
-    <figure className="overflow-hidden rounded-[20px] border border-[#E6ECE8] bg-white">
-      <div className="bg-[#F4F7F5]">
+    <figure className="overflow-hidden rounded-[20px] border border-line-soft bg-white">
+      <div className="bg-surface">
         {editing ? (
           <div className="flex items-center justify-center p-2">
             <canvas
@@ -237,7 +237,7 @@ export function PhotoPrivacyEditor<T extends EditablePrivacyPhoto>({
               onPointerUp={handlePointerFinish}
               onPointerCancel={handlePointerFinish}
               aria-label={`Kanvas sensor manual ${label}`}
-              className="mx-auto block max-h-[340px] max-w-full cursor-crosshair rounded-xl border border-[#DCE3DF] touch-none"
+              className="mx-auto block max-h-[340px] max-w-full cursor-crosshair rounded-xl border border-line-strong touch-none"
             />
           </div>
         ) : (
@@ -249,7 +249,7 @@ export function PhotoPrivacyEditor<T extends EditablePrivacyPhoto>({
         )}
       </div>
 
-      <figcaption className="border-t border-[#E6ECE8] bg-white px-3.5 py-3">
+      <figcaption className="border-t border-line-soft bg-white px-3.5 py-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold text-navy">{label}</p>
@@ -263,8 +263,8 @@ export function PhotoPrivacyEditor<T extends EditablePrivacyPhoto>({
             onClick={() => setEditing((prev) => !prev)}
             className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors disabled:opacity-50 ${
               editing
-                ? "border-[#0B1F3B] bg-[#0B1F3B] text-white"
-                : "border-[#DCE3DF] bg-[#F4F7F5] text-navy hover:bg-[#EBF3EA]"
+                ? "border-navy bg-navy text-white"
+                : "border-line-strong bg-surface text-navy hover:bg-sage"
             }`}
           >
             {editing ? (
@@ -282,7 +282,7 @@ export function PhotoPrivacyEditor<T extends EditablePrivacyPhoto>({
         </div>
 
         {editing ? (
-          <div className="mt-3 space-y-2.5 rounded-xl border border-[#DCE8DA] bg-[#EBF3EA] p-3">
+          <div className="mt-3 space-y-2.5 rounded-xl border border-sage-deep bg-sage p-3">
             <p className="text-xs leading-relaxed text-navy">
               Usap bagian yang terlewat. Pilih kuas kecil untuk jari, tepi pakaian, atau orang di kejauhan.
             </p>
@@ -299,8 +299,8 @@ export function PhotoPrivacyEditor<T extends EditablePrivacyPhoto>({
                       onClick={() => setBrushSize(item)}
                       className={`min-h-11 rounded-xl border px-3 text-xs font-semibold transition-colors ${
                         selected
-                          ? "border-[#0B1F3B] bg-[#0B1F3B] text-white"
-                          : "border-[#DCE3DF] bg-white text-navy hover:bg-[#F4F7F5]"
+                          ? "border-navy bg-navy text-white"
+                          : "border-line-strong bg-white text-navy hover:bg-surface"
                       }`}
                     >
                       {item.label}
@@ -315,7 +315,7 @@ export function PhotoPrivacyEditor<T extends EditablePrivacyPhoto>({
                 onClick={() => {
                   void commitStrokes(strokes.slice(0, -1));
                 }}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#DCE3DF] bg-white px-3 text-xs font-semibold text-navy hover:bg-[#F4F7F5] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line-strong bg-white px-3 text-xs font-semibold text-navy hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Undo2 size={14} aria-hidden="true" />
                 <span>Urungkan</span>
@@ -327,7 +327,7 @@ export function PhotoPrivacyEditor<T extends EditablePrivacyPhoto>({
                 onClick={() => {
                   void commitStrokes([]);
                 }}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#DCE3DF] bg-white px-3 text-xs font-semibold text-navy hover:bg-[#F4F7F5] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line-strong bg-white px-3 text-xs font-semibold text-navy hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <RotateCcw size={14} aria-hidden="true" />
                 <span>Reset manual</span>
@@ -337,7 +337,7 @@ export function PhotoPrivacyEditor<T extends EditablePrivacyPhoto>({
         ) : null}
 
         {showHighCoverageWarning ? (
-          <div className="mt-2.5 flex items-start gap-2 rounded-xl border border-[#EAD39C] bg-status-amber-bg px-3 py-2 text-xs text-status-amber">
+          <div className="mt-2.5 flex items-start gap-2 rounded-xl border border-status-amber-border bg-status-amber-bg px-3 py-2 text-xs text-status-amber">
             <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
             <span>
               Hampir seluruh foto tertutup blok hitam. Pastikan objek pekerjaan proyek masih terlihat jelas sebelum dikirim.
@@ -346,7 +346,7 @@ export function PhotoPrivacyEditor<T extends EditablePrivacyPhoto>({
         ) : null}
 
         {editorError ? (
-          <p className="mt-2 rounded-xl border border-[#F1C1C1] bg-status-red-bg px-3 py-2 text-xs text-status-red">
+          <p className="mt-2 rounded-xl border border-status-red-border bg-status-red-bg px-3 py-2 text-xs text-status-red">
             {editorError}
           </p>
         ) : null}

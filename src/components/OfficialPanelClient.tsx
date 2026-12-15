@@ -1,6 +1,7 @@
 "use client";
 
 import { VolumeInput } from "./VolumeInput";
+import { LoginLink } from "./LoginLink";
 import { measuredProgress, workTarget, parseVolume, volumePct, progressDecreased, volumeText } from "@/lib/work-progress";
 import { LOW_GPS_ACCURACY_M } from "@/lib/types";
 import Link from "next/link";
@@ -585,7 +586,7 @@ export function OfficialPanelClient({
         <Link href="/" className="hover:text-navy hover:underline">
           Beranda
         </Link>
-        <span aria-hidden="true" className="mx-1.5 text-[#9AA3AE]">
+        <span aria-hidden="true" className="mx-1.5 text-separator">
           /
         </span>
         <span aria-current="page" className="font-semibold text-navy">Panel Perangkat Desa</span>
@@ -603,7 +604,7 @@ export function OfficialPanelClient({
       {logoutWarning ? (
         <div
           role="alert"
-          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#F1C1C1] bg-status-red-bg px-4 py-3 text-xs font-medium text-status-red"
+          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-status-red-border bg-status-red-bg px-4 py-3 text-xs font-medium text-status-red"
         >
           <p>{logoutWarning.message}</p>
           {logoutWarning.pendingSync ? (
@@ -611,7 +612,7 @@ export function OfficialPanelClient({
               type="button"
               disabled={authLoading}
               onClick={handleSyncRevocation}
-              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-[#F1C1C1] bg-white px-4 text-xs font-semibold text-status-red transition-colors hover:bg-surface disabled:opacity-60"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-status-red-border bg-white px-4 text-xs font-semibold text-status-red transition-colors hover:bg-surface disabled:opacity-60"
             >
               <RefreshCw size={13} aria-hidden="true" />
               <span>
@@ -626,7 +627,7 @@ export function OfficialPanelClient({
         <div
           role="region"
           aria-label="Gerbang akses perangkat desa"
-          className="mt-4 flex flex-col justify-between gap-3 rounded-[24px] border border-[#EAD39C] bg-status-amber-bg p-5 sm:flex-row sm:items-center"
+          className="mt-4 flex flex-col justify-between gap-3 rounded-[24px] border border-status-amber-border bg-status-amber-bg p-5 sm:flex-row sm:items-center"
         >
           <div className="flex items-start gap-3">
             <ShieldAlert
@@ -637,7 +638,7 @@ export function OfficialPanelClient({
               <p className="text-sm font-bold text-navy">
                 Panel ini khusus akun Perangkat Desa
               </p>
-              <p className="mt-1 text-xs leading-relaxed text-status-amber">
+              <p className="mt-1 text-sm leading-relaxed text-status-amber">
                 {user
                   ? `Akun aktif saat ini adalah ${user.name} (${user.roleLabel}). `
                   : "Anda belum masuk ke sesi aktif. "}
@@ -647,12 +648,9 @@ export function OfficialPanelClient({
             </div>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-            <Link
-              href="/masuk?next=/kelola"
-              className="inline-flex min-h-11 items-center rounded-full bg-navy px-5 text-xs font-semibold text-white transition-colors hover:bg-navy-soft disabled:opacity-60"
-            >
+            <LoginLink className="jd-primary text-center">
               Masuk sebagai perangkat desa
-            </Link>
+            </LoginLink>
           </div>
         </div>
       ) : (
@@ -663,7 +661,7 @@ export function OfficialPanelClient({
             type="button"
             disabled={authLoading}
             onClick={handleLogout}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#DCE3DF] bg-white px-4 text-xs font-semibold text-navy hover:bg-[#EBF3EA] disabled:opacity-60"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong bg-white px-4 text-xs font-semibold text-navy hover:bg-sage disabled:opacity-60"
           >
             <LogOut size={13} />
             <span>{authLoading ? "Keluar..." : "Keluar"}</span>
@@ -690,7 +688,7 @@ export function OfficialPanelClient({
                 </Link>
               )}
               {selectedProject.validMismatchCount > 0 ? (
-                <span className="rounded-full border border-[#F1C1C1] bg-status-red-bg px-3 py-1 text-xs font-semibold text-status-red tabular">
+                <span className="rounded-full border border-status-red-border bg-status-red-bg px-3 py-1 text-xs font-semibold text-status-red tabular">
                   {selectedProject.validMismatchCount} laporan tidak sesuai pada putaran terbaru
                 </span>
               ) : null}
@@ -788,13 +786,13 @@ export function OfficialPanelClient({
                   {uploadProgressBar}%
                 </span>
               </div>
-              <p className="mt-1.5 text-xs text-[#DCE9F7]">
+              <p className="mt-1.5 text-xs text-on-navy">
                 Menyimpan foto bertanda koordinat, waktu, dan sidik gambar
                 untuk proyek {selectedProject.code}.
               </p>
-              <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-[#173052]">
+              <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-navy-soft">
                 <div
-                  className="h-full rounded-full bg-field-green transition-all duration-150"
+                  className="h-full rounded-full bg-field-green motion-safe:transition-[width] motion-safe:duration-150"
                   style={{ width: `${uploadProgressBar}%` }}
                 />
               </div>
@@ -803,7 +801,7 @@ export function OfficialPanelClient({
 
           {uploadOutcome ? (
             uploadOutcome.progress.withinGeofence ? (
-              <div className="rounded-[24px] border border-[#DCE8DA] bg-[#EBF3EA] p-6">
+              <div className="rounded-[24px] border border-sage-deep bg-sage p-6">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex items-start gap-3">
                     <CheckCircle2
@@ -828,7 +826,7 @@ export function OfficialPanelClient({
                   <StatusBadge badge={uploadOutcome.project.badge} />
                 </div>
 
-                <div className="mt-4 grid gap-3 rounded-[20px] border border-[#DCE8DA] bg-white p-4 text-xs sm:grid-cols-3">
+                <div className="mt-4 grid gap-3 rounded-[20px] border border-sage-deep bg-white p-4 text-xs sm:grid-cols-3">
                   <div>
                     <p className="text-muted">Waktu pengambilan</p>
                     <p className="mt-0.5 font-semibold text-navy tabular">
@@ -850,7 +848,7 @@ export function OfficialPanelClient({
                 </div>
 
                 {uploadOutcome.duplicateWarning ? (
-                  <div className="mt-4 rounded-[20px] border border-[#F1C1C1] bg-status-red-bg p-3.5 text-xs text-status-red">
+                  <div className="mt-4 rounded-[20px] border border-status-red-border bg-status-red-bg p-3.5 text-xs text-status-red">
                     Penanda otomatis aktif: foto memiliki kemiripan{" "}
                     <span className="font-bold tabular">
                       {uploadOutcome.duplicateWarning.similarityPct}%
@@ -874,14 +872,14 @@ export function OfficialPanelClient({
                       setCapturedPhoto(null);
                       setDuplicateAlert(null);
                     }}
-                    className="min-h-11 rounded-full border border-[#DCE3DF] bg-white px-5 text-xs font-semibold text-navy hover:bg-[#F4F7F5]"
+                    className="min-h-11 rounded-full border border-line-strong bg-white px-5 text-xs font-semibold text-navy hover:bg-surface"
                   >
                     Unggah pembaruan lain
                   </button>
                 </div>
               </div>
             ) : (
-              <div className="rounded-[24px] border border-[#EAD39C] bg-status-amber-bg p-6">
+              <div className="rounded-[24px] border border-status-amber-border bg-status-amber-bg p-6">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex items-start gap-3">
                     <AlertTriangle
@@ -906,7 +904,7 @@ export function OfficialPanelClient({
                   <StatusBadge badge={uploadOutcome.project.badge} />
                 </div>
 
-                <div className="mt-4 overflow-hidden rounded-[20px] border border-[#EAD39C] bg-white">
+                <div className="mt-4 overflow-hidden rounded-[20px] border border-status-amber-border bg-white">
                   <ProjectLocationMap
                     route={uploadOutcome.project.route}
                     projectLat={uploadOutcome.project.lat}
@@ -923,7 +921,7 @@ export function OfficialPanelClient({
                     }}
                     heightClass="h-60"
                   />
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E6ECE8] bg-[#F4F7F5] px-4 py-2.5 text-xs text-muted tabular">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line-soft bg-surface px-4 py-2.5 text-xs text-muted tabular">
                     <span>
                       Area hijau menunjukkan batas 50 m dari {uploadOutcome.project.route ? "ruas" : "titik proyek"}{" "}
                       {uploadOutcome.project.code}
@@ -946,7 +944,7 @@ export function OfficialPanelClient({
                   </button>
                   <Link
                     href={`/proyek/${uploadOutcome.project.code}`}
-                    className="inline-flex min-h-11 items-center rounded-full border border-[#DCE3DF] bg-white px-5 text-xs font-semibold text-navy hover:bg-[#F4F7F5]"
+                    className="inline-flex min-h-11 items-center rounded-full border border-line-strong bg-white px-5 text-xs font-semibold text-navy hover:bg-surface"
                   >
                     Lihat di halaman publik
                   </Link>
@@ -957,7 +955,7 @@ export function OfficialPanelClient({
 
           <div className="grid gap-6 lg:grid-cols-12">
             <div className="space-y-4 lg:col-span-6">
-              <div className="rounded-[24px] border border-[#E4EAE6] bg-white p-5 sm:p-6">
+              <div className="rounded-[24px] border border-line bg-white p-5 sm:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <h3 className="text-base font-bold text-navy">
@@ -971,7 +969,7 @@ export function OfficialPanelClient({
                   <span
                     className={`rounded-full px-3 py-1 text-xs font-semibold tabular ${
                       coords?.withinGeofence
-                        ? "bg-[#EBF3EA] text-field-green-dark"
+                        ? "bg-sage text-field-green-dark"
                         : "bg-status-amber-bg text-status-amber"
                     }`}
                   >
@@ -979,7 +977,7 @@ export function OfficialPanelClient({
                   </span>
                 </div>
 
-                <label className="mt-4 flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5] px-4 py-2.5">
+                <label className="mt-4 flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-[20px] border border-line-soft bg-surface px-4 py-2.5">
                   <span className="text-xs font-semibold text-navy">
                     Sensor tubuh dan wajah otomatis
                   </span>
@@ -997,7 +995,7 @@ export function OfficialPanelClient({
                     type="button"
                     disabled={processingPhoto || !isOfficialRole}
                     onClick={handleStartCamera}
-                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#DCE3DF] bg-[#F4F7F5] px-4 text-xs font-semibold text-navy transition-colors hover:bg-[#EBF3EA] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-line-strong bg-surface px-4 text-xs font-semibold text-navy transition-colors hover:bg-sage disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Camera size={15} />
                     <span>Aktifkan kamera perangkat</span>
@@ -1023,7 +1021,7 @@ export function OfficialPanelClient({
                 {logoutWarning ? (
         <div
           role="alert"
-          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#F1C1C1] bg-status-red-bg px-4 py-3 text-xs font-medium text-status-red"
+          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-status-red-border bg-status-red-bg px-4 py-3 text-xs font-medium text-status-red"
         >
           <p>{logoutWarning.message}</p>
           {logoutWarning.pendingSync ? (
@@ -1031,7 +1029,7 @@ export function OfficialPanelClient({
               type="button"
               disabled={authLoading}
               onClick={handleSyncRevocation}
-              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-[#F1C1C1] bg-white px-4 text-xs font-semibold text-status-red transition-colors hover:bg-surface disabled:opacity-60"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-status-red-border bg-white px-4 text-xs font-semibold text-status-red transition-colors hover:bg-surface disabled:opacity-60"
             >
               <RefreshCw size={13} aria-hidden="true" />
               <span>
@@ -1043,20 +1041,20 @@ export function OfficialPanelClient({
       ) : null}
 
       {!isOfficialRole ? (
-                  <p className="mt-3 rounded-[20px] border border-[#EAD39C] bg-status-amber-bg px-4 py-2.5 text-xs text-status-amber">
+                  <p className="mt-3 rounded-[20px] border border-status-amber-border bg-status-amber-bg px-4 py-2.5 text-xs text-status-amber">
                     Aktifkan sesi Perangkat Desa di atas untuk mengambil dan
                     mengunggah foto progres.
                   </p>
                 ) : null}
 
                 {cameraError ? (
-                  <p className="mt-3 rounded-[20px] border border-[#F1C1C1] bg-status-red-bg px-4 py-2.5 text-xs text-status-red">
+                  <p className="mt-3 rounded-[20px] border border-status-red-border bg-status-red-bg px-4 py-2.5 text-xs text-status-red">
                     {cameraError}
                   </p>
                 ) : null}
 
                 {cameraOpen ? (
-                  <div className="mt-4 overflow-hidden rounded-[20px] border border-[#E6ECE8] bg-navy p-3.5">
+                  <div className="mt-4 overflow-hidden rounded-[20px] border border-line-soft bg-navy p-3.5">
                     <video
                       ref={videoRef}
                       playsInline
@@ -1075,7 +1073,7 @@ export function OfficialPanelClient({
                       <button
                         type="button"
                         onClick={stopCameraStream}
-                        className="min-h-11 rounded-full border border-[#2D4566] bg-[#162C4B] px-5 text-xs font-semibold text-white"
+                        className="min-h-11 rounded-full border border-navy-border bg-navy-soft px-5 text-xs font-semibold text-white"
                       >
                         Tutup kamera
                       </button>
@@ -1084,12 +1082,12 @@ export function OfficialPanelClient({
                 ) : null}
 
                 {DEMO_TOOLS_ENABLED ? (
-                <div className="mt-5 border-t border-[#E6ECE8] pt-4">
+                <div className="mt-5 border-t border-line-soft pt-4">
                   <button
                     type="button"
                     aria-expanded={showDemoOptions}
                     onClick={() => setShowDemoOptions((prev) => !prev)}
-                    className="flex min-h-11 w-full items-center justify-between gap-2 rounded-full border border-[#DCE3DF] bg-[#F4F7F5] px-4 text-left text-xs font-semibold text-navy hover:bg-[#EBF3EA]"
+                    className="flex min-h-11 w-full items-center justify-between gap-2 rounded-full border border-line-strong bg-surface px-4 text-left text-xs font-semibold text-navy hover:bg-sage"
                   >
                     <span className="inline-flex items-center gap-2">
                       <SlidersHorizontal size={14} className="text-muted" />
@@ -1110,7 +1108,7 @@ export function OfficialPanelClient({
                   </button>
 
                   {showDemoOptions ? (
-                    <div className="mt-3 space-y-3 rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5] p-4">
+                    <div className="mt-3 space-y-3 rounded-[20px] border border-line-soft bg-surface p-4">
                       <div>
                         <p className="text-xs font-bold text-navy">
                           Simulasi posisi GPS perangkat di lokasi
@@ -1121,8 +1119,8 @@ export function OfficialPanelClient({
                             onClick={() => setGpsMode("within")}
                             className={`min-h-11 rounded-full border px-4 text-left text-xs font-semibold transition-colors ${
                               gpsMode === "within"
-                                ? "border-field-green bg-[#EBF3EA] text-field-green-dark"
-                                : "border-[#DCE3DF] bg-white text-navy hover:bg-[#F4F7F5]"
+                                ? "border-field-green bg-sage text-field-green-dark"
+                                : "border-line-strong bg-white text-navy hover:bg-surface"
                             }`}
                           >
                             Di dalam radius proyek (14 m)
@@ -1132,8 +1130,8 @@ export function OfficialPanelClient({
                             onClick={() => setGpsMode("outside")}
                             className={`min-h-11 rounded-full border px-4 text-left text-xs font-semibold transition-colors ${
                               gpsMode === "outside"
-                                ? "border-[#EAD39C] bg-status-amber-bg text-status-amber"
-                                : "border-[#DCE3DF] bg-white text-navy hover:bg-[#F4F7F5]"
+                                ? "border-status-amber-border bg-status-amber-bg text-status-amber"
+                                : "border-line-strong bg-white text-navy hover:bg-surface"
                             }`}
                           >
                             Di luar radius proyek (84 m)
@@ -1141,7 +1139,7 @@ export function OfficialPanelClient({
                         </div>
                       </div>
 
-                      <div className="border-t border-[#E2E8E4] pt-3">
+                      <div className="border-t border-line pt-3">
                         <p className="text-xs font-bold text-navy">
                           Uji deteksi foto arsip lama (dHash)
                         </p>
@@ -1155,7 +1153,7 @@ export function OfficialPanelClient({
                           onClick={() =>
                             handleSimulatePhoto(ARCHIVE_ROAD_CM02_DHASH)
                           }
-                          className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-[#EAD39C] bg-status-amber-bg px-4 text-xs font-semibold text-status-amber hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                          className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-status-amber-border bg-status-amber-bg px-4 text-xs font-semibold text-status-amber hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <AlertTriangle size={14} />
                           <span>Uji foto arsip CM-02 TA 2025</span>
@@ -1172,7 +1170,7 @@ export function OfficialPanelClient({
               {capturedPhoto ? (
                 <form
                   onSubmit={handleSubmitProgress}
-                  className="rounded-[24px] border border-[#E4EAE6] bg-white p-5 sm:p-6"
+                  className="rounded-[24px] border border-line bg-white p-5 sm:p-6"
                 >
                   <h3 className="text-base font-bold text-navy">
                     Pratinjau foto, persentase progres, dan catatan lapangan
@@ -1187,7 +1185,7 @@ export function OfficialPanelClient({
                       onChange={setCapturedPhoto}
                       compact
                     />
-                    <div className="grid gap-3 rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5] p-4 text-xs sm:grid-cols-4">
+                    <div className="grid gap-3 rounded-[20px] border border-line-soft bg-surface p-4 text-xs sm:grid-cols-4">
                       <div>
                         <p className="text-muted">Ukuran berkas</p>
                         <p className="mt-0.5 font-semibold text-navy tabular">
@@ -1227,7 +1225,7 @@ export function OfficialPanelClient({
                   </div>
 
                   {duplicateAlert ? (
-                    <div className="mt-4 rounded-[20px] border border-[#F1C1C1] bg-status-red-bg p-4">
+                    <div className="mt-4 rounded-[20px] border border-status-red-border bg-status-red-bg p-4">
                       <div className="flex items-start gap-2.5">
                         <AlertTriangle
                           size={18}
@@ -1288,7 +1286,7 @@ export function OfficialPanelClient({
                                 );
                               }
                             }}
-                            className="min-h-11 w-20 rounded-xl border border-[#DCE3DF] bg-[#F4F7F5] px-2.5 text-right text-sm font-bold text-navy tabular disabled:opacity-60"
+                            className="min-h-11 w-20 rounded-xl border border-line-strong bg-surface px-2.5 text-right text-sm font-bold text-navy tabular disabled:opacity-60"
                           />
                           <span className="text-sm font-bold text-navy">%</span>
                         </div>
@@ -1306,7 +1304,7 @@ export function OfficialPanelClient({
                     </div>
                   )}
                   {isProgressDecreased ? (
-                    <div className="mt-4 rounded-[20px] border border-[#EAD39C] bg-status-amber-bg p-4">
+                    <div className="mt-4 rounded-[20px] border border-status-amber-border bg-status-amber-bg p-4">
                       <p className="text-xs font-bold text-status-amber">
                         Koreksi progres turun terdeteksi{" "}
                         {measurement && previousVolume !== undefined && completedVolume !== undefined
@@ -1331,7 +1329,7 @@ export function OfficialPanelClient({
                         value={decreaseReason}
                         onChange={(e) => setDecreaseReason(e.target.value)}
                         placeholder="Contoh: Pengukuran ulang volume cor segmen pertama dikoreksi dari 180 m menjadi 150 m."
-                        className="mt-1.5 w-full rounded-xl border border-[#EAD39C] bg-white px-3.5 py-2.5 text-xs text-navy disabled:opacity-60"
+                        className="mt-1.5 w-full rounded-xl border border-status-amber-border bg-white px-3.5 py-2.5 text-xs text-navy disabled:opacity-60"
                       />
                       <p className="mt-1 text-xs text-status-amber tabular">
                         {decreaseReason.trim().length} / minimal 8 karakter
@@ -1354,7 +1352,7 @@ export function OfficialPanelClient({
                       value={caption}
                       onChange={(e) => setCaption(e.target.value)}
                       placeholder="Jelaskan volume pekerjaan yang selesai, material di lokasi, atau kendala lapangan."
-                      className="mt-1.5 w-full rounded-xl border border-[#DCE3DF] bg-[#F4F7F5] px-3.5 py-2.5 text-sm text-navy disabled:opacity-60"
+                      className="mt-1.5 w-full rounded-xl border border-line-strong bg-surface px-3.5 py-2.5 text-sm text-navy disabled:opacity-60"
                     />
                     <p className="mt-1 text-xs text-muted tabular">
                       {caption.trim().length} / 320 karakter
@@ -1362,12 +1360,12 @@ export function OfficialPanelClient({
                   </div>
 
                   {uploadError ? (
-                    <p className="mt-3 rounded-[20px] border border-[#F1C1C1] bg-status-red-bg px-4 py-2.5 text-xs text-status-red">
+                    <p className="mt-3 rounded-[20px] border border-status-red-border bg-status-red-bg px-4 py-2.5 text-xs text-status-red">
                       {uploadError}
                     </p>
                   ) : null}
 
-                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#E6ECE8] pt-4">
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-4">
                     <span className="text-xs text-muted">
                       {selectedProject.openFindingCount
                         ? "Pembaruan membuka penilaian baru. Temuan sebelumnya tetap terbuka."
@@ -1391,7 +1389,7 @@ export function OfficialPanelClient({
                   </div>
                 </form>
               ) : (
-                <div className="flex h-full min-h-[260px] flex-col items-center justify-center rounded-[24px] border border-dashed border-[#DCE3DF] bg-[#F4F7F5] p-8 text-center">
+                <div className="flex h-full min-h-[260px] flex-col items-center justify-center rounded-[24px] border border-dashed border-line-strong bg-surface p-8 text-center">
                   <Camera size={24} className="text-muted" />
                   <p className="mt-3 text-sm font-bold text-navy">
                     Belum ada foto progres dipilih

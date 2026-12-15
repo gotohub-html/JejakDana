@@ -1,26 +1,12 @@
 import { BrandHeader } from "@/components/BrandHeader";
 import { Footer } from "@/components/Footer";
 import { LoginClient } from "@/components/LoginClient";
-import { getSessionUser, isDemoLoginEnabled } from "@/lib/auth";
+import { getSessionUser, isDemoLoginEnabled, safeNextPath } from "@/lib/auth";
 import { getProjectSnapshot } from "@/lib/store";
 import { DEMO_USERS } from "@/lib/seed-data";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Masuk | JejakDana" };
-
-function sanitizeNextPath(raw: string | string[] | undefined): string {
-  const value = Array.isArray(raw) ? raw[0] : raw;
-  if (
-    !value ||
-    !value.startsWith("/") ||
-    value.startsWith("//") ||
-    value === "/masuk" ||
-    value.startsWith("/masuk?")
-  ) {
-    return "/";
-  }
-  return value;
-}
 
 export default async function MasukPage({
   searchParams,
@@ -35,13 +21,14 @@ export default async function MasukPage({
     searchParams,
   ]);
 
-  const safeNext = sanitizeNextPath(resolvedSearchParams.next);
+  const { next } = resolvedSearchParams;
+  const safeNext = safeNextPath(Array.isArray(next) ? next[0] : next);
   const projectCode = safeNext.match(/^\/proyek\/([\w-]+)\/cek(?:[?#]|$)/)?.[1];
   const project = projectCode ? await getProjectSnapshot(projectCode) : null;
   const demoLoginEnabled = isDemoLoginEnabled() && project?.villageInfo?.isDemo !== false;
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas text-navy">
+    <div className="flex min-h-svh flex-col bg-canvas text-navy">
       <BrandHeader
         village={project?.villageInfo}
         initialUser={user}

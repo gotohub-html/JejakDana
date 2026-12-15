@@ -250,8 +250,8 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
 
   return (
     <section className="mt-6">
-      <div className="rounded-[24px] border border-[#E4EAE6] bg-white p-5 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E6ECE8] pb-4">
+      <div className="rounded-[24px] border border-line bg-white p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line-soft pb-4">
           <div>
             <p className="text-xs font-semibold text-muted tabular">
               {project.code}, {project.locationLabel}
@@ -263,13 +263,13 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
           <StatusBadge badge={project.badge} />
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5] px-4 py-3 text-xs text-muted tabular">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[20px] border border-line-soft bg-surface px-4 py-3 text-xs text-muted tabular">
           <span>
             {project.openFindingCount} temuan belum selesai · {project.validMismatchCount} laporan tidak sesuai memenuhi syarat pada putaran terbaru
           </span>
           <Link
             href={`/proyek/${project.code}`}
-            className="inline-flex min-h-11 items-center font-semibold text-field-green-dark underline decoration-[#DCE8DA] underline-offset-4 hover:text-navy"
+            className="inline-flex min-h-11 items-center font-semibold text-field-green-dark underline decoration-sage-deep underline-offset-4 hover:text-navy"
           >
             Lihat di halaman publik {project.code}
           </Link>
@@ -285,7 +285,7 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
           </h3>
 
           {sortedResponsesChronological.length === 0 ? (
-            <p className="mt-3 rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5] p-4 text-xs text-muted">
+            <p className="mt-3 rounded-[20px] border border-line-soft bg-surface p-4 text-xs text-muted">
               Belum ada hak jawab resmi untuk proyek ini. Tulis klarifikasi
               jadwal, kendala material, atau rencana tindak lanjut di bawah.
             </p>
@@ -296,7 +296,7 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
                 return (
                   <li
                     key={resp.id}
-                    className="rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5] p-4"
+                    className="rounded-[20px] border border-line-soft bg-surface p-4"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <span className="font-bold text-navy">
@@ -310,7 +310,7 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
                       {resp.message}
                     </p>
                     {resp.photoUrl ? (
-                      <div className="relative mt-3 max-w-xs overflow-hidden rounded-xl border border-[#DCE3DF] bg-white">
+                      <div className="relative mt-3 max-w-xs overflow-hidden rounded-xl border border-line-strong bg-white">
                         <IllustrationTag src={resp.photoUrl} position="bottom-left" />
                         <img
                           src={resp.photoUrl}
@@ -332,7 +332,7 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
 
         <form
           onSubmit={handleSubmitOfficialResponse}
-          className="mt-6 border-t border-[#E6ECE8] pt-5"
+          className="mt-6 border-t border-line-soft pt-5"
         >
           {project.findings.some(f => f.id && f.status !== "selesai") && (
             <div className="mb-5">
@@ -363,14 +363,14 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
             value={responseMessage}
             onChange={(e) => setResponseMessage(e.target.value)}
             placeholder="Contoh: Pengiriman material tahap kedua dijadwalkan ulang pada pekan pertama Desember karena penyesuaian akses truk ke Dusun Krajan."
-            className="mt-2 w-full rounded-xl border border-[#DCE3DF] bg-[#F4F7F5] px-3.5 py-2.5 text-sm text-navy disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-2 w-full rounded-xl border border-line-strong bg-surface px-3.5 py-2.5 text-sm text-navy disabled:cursor-not-allowed disabled:opacity-60"
           />
           <div className="mt-1.5 flex items-center justify-between text-xs text-muted tabular">
             <span>Minimal 15 karakter</span>
             <span>{responseMessage.trim().length} / 600 karakter</span>
           </div>
 
-          <div className="mt-5 rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5] p-4">
+          <div className="mt-5 rounded-[20px] border border-line-soft bg-surface p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-xs font-bold text-navy">
@@ -380,13 +380,13 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
                   Lampirkan foto bukti tindak lanjut atau pengiriman material (maksimal 1280 px, dikompres di bawah 480 KB).
                 </p>
               </div>
-              <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-[#DCE3DF] bg-white px-3 text-xs font-semibold text-navy">
+              <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-line-strong bg-white px-3 text-xs font-semibold text-navy">
                 <input
                   type="checkbox"
                   disabled={!isOfficialRole}
                   checked={privacyMaskEnabled}
                   onChange={(e) => setPrivacyMaskEnabled(e.target.checked)}
-                  className="h-4 w-4 accent-field-green disabled:cursor-not-allowed"
+                  className="h-4 w-4 shrink-0 accent-field-green disabled:cursor-not-allowed"
                 />
                 <span>Sensor tubuh &amp; wajah (blok hitam)</span>
               </label>
@@ -396,10 +396,11 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
               ref={fileInputRef}
               id="hak-jawab-photo-file"
               type="file"
+              hidden
+              aria-label="Foto lampiran hak jawab"
               accept="image/jpeg,image/png,image/webp"
               disabled={!isOfficialRole || photoProcessing}
               onChange={handleFileSelected}
-              className="sr-only"
             />
 
             <div className="mt-3 flex flex-wrap gap-2.5">
@@ -407,7 +408,7 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
                 type="button"
                 disabled={!isOfficialRole || photoProcessing}
                 onClick={handleOpenCamera}
-                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#DCE3DF] bg-white px-4 text-xs font-semibold text-navy transition-colors hover:bg-[#EBF3EA] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong bg-white px-4 text-xs font-semibold text-navy transition-colors hover:bg-sage disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Camera size={15} aria-hidden="true" />
                 <span>Buka kamera</span>
@@ -417,7 +418,7 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
                 type="button"
                 disabled={!isOfficialRole || photoProcessing}
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#DCE3DF] bg-white px-4 text-xs font-semibold text-navy transition-colors hover:bg-[#EBF3EA] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong bg-white px-4 text-xs font-semibold text-navy transition-colors hover:bg-sage disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Upload size={15} aria-hidden="true" />
                 <span>
@@ -430,7 +431,7 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
                   type="button"
                   disabled={!isOfficialRole || photoProcessing}
                   onClick={handleUseDemoPhoto}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#DCE8DA] bg-[#EBF3EA] px-4 text-xs font-semibold text-field-green-dark transition-colors hover:bg-[#DCE8DA] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-sage-deep bg-sage px-4 text-xs font-semibold text-field-green-dark transition-colors hover:bg-sage-deep disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <ImagePlus size={15} aria-hidden="true" />
                   <span>Gunakan foto ilustrasi demo</span>
@@ -439,7 +440,7 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
             </div>
 
             {cameraOpen ? (
-              <div className="mt-4 overflow-hidden rounded-[20px] border border-[#E6ECE8] bg-navy p-3.5">
+              <div className="mt-4 overflow-hidden rounded-[20px] border border-line-soft bg-navy p-3.5">
                 <video
                   ref={videoRef}
                   playsInline
@@ -459,7 +460,7 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
                   <button
                     type="button"
                     onClick={stopCameraStream}
-                    className="min-h-11 rounded-full border border-[#2D4566] bg-[#162C4B] px-5 text-xs font-semibold text-white"
+                    className="min-h-11 rounded-full border border-navy-border bg-navy-soft px-5 text-xs font-semibold text-white"
                   >
                     Tutup kamera
                   </button>
@@ -468,7 +469,7 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
             ) : null}
 
             {photoError ? (
-              <p className="mt-3 rounded-xl border border-[#F1C1C1] bg-status-red-bg px-3.5 py-2.5 text-xs text-status-red">
+              <p className="mt-3 rounded-xl border border-status-red-border bg-status-red-bg px-3.5 py-2.5 text-xs text-status-red">
                 {photoError}
               </p>
             ) : null}
@@ -487,7 +488,7 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
                   <button
                     type="button"
                     onClick={() => setAttachedPhoto(null)}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#F1C1C1] bg-status-red-bg px-4 text-xs font-semibold text-status-red hover:opacity-90"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-status-red-border bg-status-red-bg px-4 text-xs font-semibold text-status-red hover:opacity-90"
                   >
                     <Trash2 size={14} aria-hidden="true" />
                     <span>Hapus foto</span>
@@ -498,24 +499,24 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
           </div>
 
           {!isOfficialRole ? (
-            <p className="mt-3 rounded-[20px] border border-[#EAD39C] bg-status-amber-bg px-4 py-2.5 text-xs text-status-amber">
+            <p className="mt-3 rounded-[20px] border border-status-amber-border bg-status-amber-bg px-4 py-2.5 text-xs text-status-amber">
               Aktifkan sesi Perangkat Desa pada panel di atas untuk
               menerbitkan hak jawab resmi.
             </p>
           ) : null}
 
           {responseError ? (
-            <p className="mt-3 rounded-[20px] border border-[#F1C1C1] bg-status-red-bg px-4 py-2.5 text-xs text-status-red">
+            <p className="mt-3 rounded-[20px] border border-status-red-border bg-status-red-bg px-4 py-2.5 text-xs text-status-red">
               {responseError}
             </p>
           ) : null}
 
           {responseNotice ? (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[20px] border border-[#DCE8DA] bg-[#EBF3EA] px-4 py-2.5 text-xs font-semibold text-field-green-dark">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[20px] border border-sage-deep bg-sage px-4 py-2.5 text-xs font-semibold text-field-green-dark">
               <span>{responseNotice}</span>
               <Link
                 href={`/proyek/${project.code}`}
-                className="inline-flex min-h-11 items-center underline decoration-[#DCE8DA] underline-offset-4 hover:text-navy"
+                className="inline-flex min-h-11 items-center underline decoration-sage-deep underline-offset-4 hover:text-navy"
               >
                 Lihat di halaman publik
               </Link>

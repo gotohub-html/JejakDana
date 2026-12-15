@@ -490,7 +490,7 @@ export default async function ProjectDetailPage({
                         <div className="h-full bg-field-green-dark" style={{ width: community.pct + "%" }} />
                       </div>
                     )}
-                    <p className="mt-2 text-xs leading-relaxed text-muted">
+                    <p className="mt-2 text-sm leading-relaxed text-muted">
                       {community.median === null
                         ? "Perkiraan muncul setelah minimal tiga warga mencatat volume untuk progres terbaru."
                         : "Nilai tengah dari " + community.count + " pengamatan adalah " + volumeText(community.median, target.unit) + " dari target " + volumeText(target.total, target.unit) + "."}
@@ -501,7 +501,7 @@ export default async function ProjectDetailPage({
 
                 {project.gapPoints !== null &&
                 project.gapPoints > GAP_WARN_POINTS ? (
-                  <div className="mt-5 rounded-[20px] border border-[#EAD39C] bg-status-amber-bg px-4 py-3.5 text-xs font-medium text-status-amber tabular">
+                  <div className="mt-5 rounded-[20px] border border-status-amber-border bg-status-amber-bg px-4 py-3.5 text-sm font-medium text-status-amber tabular">
                     Selisih {project.gapPoints} poin: dana mendahului pekerjaan. Batas wajar yang kami pakai {GAP_WARN_POINTS} poin.
                   </div>
                 ) : null}
@@ -531,7 +531,7 @@ export default async function ProjectDetailPage({
                     </Link>
                   </div>
                 </div>
-                <p className="mt-1 text-xs text-muted">
+                <p className="mt-1 text-sm text-muted">
                   Ditulis oleh akun perangkat desa. Nama pribadi tidak ditampilkan.
                 </p>
 
@@ -568,7 +568,7 @@ export default async function ProjectDetailPage({
                   items={verificationItems}
                 />
 
-                <p className="mt-4 text-xs text-muted">
+                <p className="mt-4 text-sm text-muted">
                   Koordinat dan identitas penilai tidak ditampilkan ke publik.
                 </p>
               </div>
@@ -605,7 +605,7 @@ export default async function ProjectDetailPage({
                     {" "}tetap tercatat di riwayat temuan. Laporan ini tidak menambah hitungan dua foto pada putaran sekarang.
                   </p>
                 )}
-                <dl className="mt-5 divide-y divide-line border-t border-line text-xs">
+                <dl className="mt-5 divide-y divide-line border-t border-line text-sm">
                   <div className="py-3">
                     <dt className="text-muted">Syarat tindak lanjut pada putaran ini</dt>
                     <dd className="mt-1 font-semibold leading-relaxed text-navy tabular">
@@ -636,7 +636,7 @@ export default async function ProjectDetailPage({
                   </div>
                 </dl>
 
-                <p className="mt-2 border-t border-line pt-4 text-xs leading-relaxed text-muted">
+                <p className="mt-2 border-t border-line pt-4 text-sm leading-relaxed text-muted">
                   Hanya laporan dengan dua foto yang masuk hitungan baru. Penilaian biasa tidak menutup temuan.
                 </p>
               </div>
@@ -652,7 +652,7 @@ export default async function ProjectDetailPage({
                   radiusM={GEOFENCE_RADIUS_M}
                   heightClass="h-[220px]"
                 />
-                <p className="border-t border-line bg-surface px-4 py-3 text-xs text-muted tabular">
+                <p className="border-t border-line bg-surface px-4 py-3 text-sm text-muted tabular">
                   {snapshot.village.name}, {project.locationLabel} · {project.routeDemo ? "Simulasi ruas 600 m" : project.route ? "Ruas proyek" : "Titik proyek"} · batas{" "}
                   {GEOFENCE_RADIUS_M} m
                 </p>
@@ -669,7 +669,7 @@ export default async function ProjectDetailPage({
                 <h2 className="text-base font-bold tracking-tight text-navy">
                   Draf laporan LAPOR! siap disusun
                 </h2>
-                <p className="mt-1.5 text-xs leading-relaxed text-navy/80 tabular">
+                <p className="mt-1.5 text-sm leading-relaxed text-navy/80 tabular">
                   Periksa data pencairan, penilaian terbaru, dan riwayat temuan sebelum menyalin draf.
                 </p>
                 <Link

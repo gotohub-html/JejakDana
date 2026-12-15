@@ -539,7 +539,7 @@ export function LiveVillageMapCanvas({
   return (
     <div
       ref={rootRef}
-      className="relative h-full w-full overflow-hidden bg-[#EEF2EF]"
+      className="relative h-full w-full overflow-hidden bg-map-base"
     >
       <div
         ref={mapContainerRef}
@@ -549,7 +549,7 @@ export function LiveVillageMapCanvas({
       />
 
       {!mapLoaded ? (
-        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[#EEF2EF] text-xs font-medium text-[#556270]">
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-map-base text-xs font-medium text-muted">
           Memuat peta wilayah desa...
         </div>
       ) : null}
@@ -565,7 +565,7 @@ export function LiveVillageMapCanvas({
           onClick={() => setBasemap("peta")}
           className={`min-h-11 rounded-full px-4 text-xs font-semibold transition-colors ${
             basemap === "peta"
-              ? "bg-[#0B1F3B] text-white shadow-sm"
+              ? "bg-navy text-white shadow-sm"
               : "text-navy hover:bg-white/75"
           }`}
         >
@@ -577,7 +577,7 @@ export function LiveVillageMapCanvas({
           onClick={() => setBasemap("satelit")}
           className={`min-h-11 rounded-full px-4 text-xs font-semibold transition-colors ${
             basemap === "satelit"
-              ? "bg-[#0B1F3B] text-white shadow-sm"
+              ? "bg-navy text-white shadow-sm"
               : "text-navy hover:bg-white/75"
           }`}
         >
@@ -620,7 +620,7 @@ export function LiveVillageMapCanvas({
       {tileError ? (
         <div
           role="status"
-          className="bottom-16 left-4 right-4 sm:right-auto sm:max-w-sm z-20 absolute rounded-xl border border-[#EAD39C] bg-status-amber-bg px-3.5 py-2 text-xs font-semibold text-status-amber shadow-sm"
+          className="bottom-16 left-4 right-4 sm:right-auto sm:max-w-sm z-20 absolute rounded-xl border border-status-amber-border bg-status-amber-bg px-3.5 py-2 text-xs font-semibold text-status-amber shadow-sm"
         >
           Peta dasar gagal dimuat. Pin dan daftar proyek tetap bisa dipakai.
         </div>

@@ -17,9 +17,9 @@ export function Meteran({ disbursedPct, progressPct, tone = "light", size = "sm"
       ? `Dana cair ${disbursedPct}%, progres fisik belum dilaporkan`
       : `Dana cair ${disbursedPct}%, progres fisik ${progressPct}%${showGap ? `, selisih ${Math.abs(gap)} poin persentase` : ""}`;
 
-  const track = dark ? "bg-white/15" : "bg-[#E6ECE8]";
+  const track = dark ? "bg-white/15" : "bg-line-soft";
   const cash = dark ? "bg-white" : "bg-navy";
-  const work = dark ? "bg-[#A7E39F]" : "bg-field-green-dark";
+  const work = dark ? "bg-field-green-light" : "bg-field-green-dark";
   const barH = size === "lg" ? "h-2.5" : "h-2";
   const text = dark ? "text-white" : "text-navy";
   const muted = dark ? "text-white/75" : "text-muted";
@@ -46,7 +46,7 @@ export function Meteran({ disbursedPct, progressPct, tone = "light", size = "sm"
           {TICKS.map((t) => (
             <span
               key={t}
-              className={`absolute top-0 w-px ${dark ? "bg-white/40" : "bg-[#BAC4BE]"} ${t % 50 === 0 ? "h-2.5" : "h-1.5"}`}
+              className={`absolute top-0 w-px ${dark ? "bg-white/40" : "bg-meter-tick"} ${t % 50 === 0 ? "h-2.5" : "h-1.5"}`}
               style={{ left: `${t}%` }}
             />
           ))}
@@ -60,7 +60,7 @@ export function Meteran({ disbursedPct, progressPct, tone = "light", size = "sm"
         </span>
         <span aria-hidden="true" />
       </div>
-      {gap === null ? <p className={`text-xs ${muted}`}>Fisik belum dilaporkan</p> : showGap ? (
+      {gap === null ? <p className={`text-sm ${muted}`}>Fisik belum dilaporkan</p> : showGap ? (
         <p className={`text-sm tabular ${muted}`}>
           {size === "lg" ? (gap > 0 ? "Dana cair lebih tinggi" : "Progres fisik lebih tinggi") : "Selisih"} {Math.abs(gap)} poin persentase
         </p>

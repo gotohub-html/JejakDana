@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { isIllustrationPhoto } from "@/lib/illustration";
+import { currentProjectSection } from "@/lib/project-navigation";
 import { PillSelect } from "./PillSelect";
 import { useSyncedSession } from "@/lib/session-events";
 import {
@@ -81,7 +82,7 @@ export function ProjectQuickSwitcher({
   const router = useRouter();
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
       <label
         id="project-quick-switcher-label"
         htmlFor="project-quick-switcher"
@@ -104,10 +105,9 @@ export function ProjectQuickSwitcher({
           }
         }}
         variant="outline"
-        size="sm"
         align="right"
-        className="w-[210px] max-w-full sm:w-[280px]"
-        menuWidthClass="w-[290px] sm:w-[340px] max-w-[90vw]"
+        className="w-full sm:w-[280px]"
+        menuWidthClass="w-full sm:w-[340px]"
       />
     </div>
   );
@@ -155,73 +155,59 @@ export function ProjectSectionJumpBar({ hasFindings = false }: { hasFindings?: b
   useEffect(() => {
     const bar = navRef.current;
     const link = bar?.querySelector<HTMLElement>('[aria-current="location"]');
-    if (bar && link) bar.scrollLeft = link.offsetLeft - (bar.clientWidth - link.offsetWidth) / 2;
+    if (!bar || !link) return;
+    const centerLink = () => {
+      bar.scrollLeft = link.offsetLeft - (bar.clientWidth - link.offsetWidth) / 2;
+    };
+    centerLink();
+    window.addEventListener("resize", centerLink);
+    return () => window.removeEventListener("resize", centerLink);
   }, [activeId]);
   useEffect(() => {
-    const bar = navRef.current?.parentElement;
-    if (!bar) return;
-    const barHeight = () => bar.getBoundingClientRect().height;
+    const sections = JUMP_LINKS.map(item => document.getElementById(item.id))
+      .filter((el): el is HTMLElement => el !== null);
+    const firstSection = document.getElementById("pencairan-progres");
+    if (!firstSection) return;
+    const root = document.documentElement;
+    let frame = 0;
+    let anchorTop = 0;
+
     function updateActiveFromScroll() {
-      const elements = JUMP_LINKS.map((item) =>
-        document.getElementById(item.id),
-      ).filter((el): el is HTMLElement => el !== null);
-
-      const firstEl = elements[0];
-      if (!firstEl) {
-        return;
-      }
-
-      const threshold = barHeight() +
-        parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + 12;
-      const target = elements.find(el => "#" + el.id === window.location.hash);
-      if (target && Math.abs(target.getBoundingClientRect().top - threshold) <= 24) {
-        setActiveId(target.id);
-        return;
-      }
-
-      const isAtBottom =
-        window.innerHeight + window.scrollY >=
-        document.documentElement.scrollHeight - 24;
-
-      if (isAtBottom) {
-        let lowestEl = firstEl;
-        let lowestBottom = lowestEl.getBoundingClientRect().bottom;
-        for (const el of elements) {
-          const rect = el.getBoundingClientRect();
-          if (rect.bottom > lowestBottom + 4) {
-            lowestBottom = rect.bottom;
-            lowestEl = el;
-          }
-        }
-        setActiveId(lowestEl.id);
-        return;
-      }
-
-      let candidateId = firstEl.id;
-      let candidateTop = Number.NEGATIVE_INFINITY;
-
-      for (const el of elements) {
-        const top = el.getBoundingClientRect().top;
-        if (top <= threshold && top > candidateTop + 4) {
-          candidateTop = top;
-          candidateId = el.id;
-        }
-      }
-
-      setActiveId(candidateId);
+      frame = 0;
+      const bounds = sections.map(el => {
+        const { top, bottom } = el.getBoundingClientRect();
+        return { id: el.id, top, bottom };
+      });
+      setActiveId(currentProjectSection(bounds, anchorTop,
+        window.innerHeight + window.scrollY >= root.scrollHeight - 2, window.location.hash.slice(1)));
     }
 
-    updateActiveFromScroll();
-    window.addEventListener("hashchange", updateActiveFromScroll);
-    window.addEventListener("scroll", updateActiveFromScroll, { passive: true });
-    window.addEventListener("resize", updateActiveFromScroll, { passive: true });
+    function scheduleUpdate() {
+      if (!frame) frame = requestAnimationFrame(updateActiveFromScroll);
+    }
+
+    const measure = () => {
+      // Native fragment navigation adds the header padding and the section margin.
+      anchorTop = parseFloat(getComputedStyle(root).scrollPaddingTop) +
+        parseFloat(getComputedStyle(firstSection).scrollMarginTop);
+      scheduleUpdate();
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(root);
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", measure);
+    window.addEventListener("hashchange", scheduleUpdate);
 
     return () => {
-      window.removeEventListener("scroll", updateActiveFromScroll);
-      window.removeEventListener("resize", updateActiveFromScroll);
-      window.removeEventListener("hashchange", updateActiveFromScroll);
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("hashchange", scheduleUpdate);
     };
-  }, []);
+  }, [hasFindings]);
 
   const links = JUMP_LINKS.filter(item => hasFindings || item.id !== "tindak-lanjut");
   return (
@@ -345,20 +331,20 @@ export function PhotoLightboxModal({
       onKeyDown={handleDialogKeyDown}
       className="fixed inset-0 m-auto max-h-none max-w-none overflow-visible bg-transparent p-4 backdrop:bg-navy/80"
     >
-      <div className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-[28px] border border-[#2D4566] bg-navy text-white shadow-2xl">
-        <div className="flex items-center justify-between gap-3 border-b border-[#2D4566] px-4 py-3 sm:px-5">
+      <div className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-[28px] border border-navy-border bg-navy text-white shadow-2xl">
+        <div className="flex items-center justify-between gap-3 border-b border-navy-border px-4 py-3 sm:px-5">
           <div className="min-w-0">
             <p className="truncate text-sm font-bold text-white">
               {currentItem.title}
             </p>
-            <p className="mt-0.5 truncate text-xs text-[#DCE9F7] tabular">
+            <p className="mt-0.5 truncate text-xs text-on-navy tabular">
               {currentItem.timestampLabel}
             </p>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
             {hasMultiple ? (
-              <span className="rounded-xl border border-[#2D4566] bg-navy-soft px-3 py-1 text-xs font-semibold text-[#DCE9F7] tabular">
+              <span className="rounded-xl border border-navy-border bg-navy-soft px-3 py-1 text-xs font-semibold text-on-navy tabular">
                 {activeIndex + 1} / {items.length}
               </span>
             ) : null}
@@ -366,7 +352,7 @@ export function PhotoLightboxModal({
               type="button"
               onClick={onClose}
               aria-label="Tutup perbesaran foto"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#2D4566] bg-navy-soft px-4 text-xs font-semibold text-white transition-colors hover:bg-[#23436E]"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-navy-border bg-navy-soft px-4 text-xs font-semibold text-white transition-colors hover:bg-navy-hover"
             >
               <X size={14} aria-hidden="true" />
               <span>Tutup</span>
@@ -374,7 +360,7 @@ export function PhotoLightboxModal({
           </div>
         </div>
 
-        <div className="relative flex min-h-[260px] flex-1 items-center justify-center bg-[#08172D] p-2 sm:p-4">
+        <div className="relative flex min-h-[260px] flex-1 items-center justify-center bg-navy-deep p-2 sm:p-4">
           <img
             src={currentItem.photoUrl}
             alt={
@@ -412,14 +398,14 @@ export function PhotoLightboxModal({
           ) : null}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#2D4566] bg-navy px-4 py-3 text-xs sm:px-5">
-          <p className="text-[#DCE9F7]">{currentItem.caption}</p>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-navy-border bg-navy px-4 py-3 text-xs sm:px-5">
+          <p className="text-on-navy">{currentItem.caption}</p>
           {currentItem.withinGeofence !== undefined &&
           currentItem.distanceM !== undefined ? (
             <span
               className={`shrink-0 rounded-full px-3 py-1 font-semibold tabular ${
                 currentItem.withinGeofence
-                  ? "bg-[#2F6E38] text-white"
+                  ? "bg-status-green text-white"
                   : "bg-status-amber text-white"
               }`}
             >
@@ -428,7 +414,7 @@ export function PhotoLightboxModal({
                 : `Luar radius ${currentItem.distanceM} m`}
             </span>
           ) : (
-            <span className="shrink-0 rounded-full bg-navy-soft px-3 py-1 font-semibold text-[#DCE9F7]">
+            <span className="shrink-0 rounded-full bg-navy-soft px-3 py-1 font-semibold text-on-navy">
               Lampiran hak jawab resmi
             </span>
           )}
@@ -576,7 +562,7 @@ export function ProjectPhotoGallery({
                 <span
                   aria-hidden="true"
                   className={`h-2 w-2 shrink-0 rounded-full ${
-                    activeFrame.withinGeofence ? "bg-field-green" : "bg-[#D97706]"
+                    activeFrame.withinGeofence ? "bg-field-green" : "bg-status-amber-marker"
                   }`}
                 />
                 <span>
@@ -587,7 +573,7 @@ export function ProjectPhotoGallery({
                 </span>
               </div>
             </div>
-            <p className="mt-2.5 text-xs leading-relaxed text-white/85">
+            <p className="mt-2.5 text-sm leading-relaxed text-white/85">
               {!activeFrame.isLatest && <button type="button" onClick={() => setSelectedIndex(frames.length - 1)}
                 className="mr-3 inline-flex min-h-11 items-center font-bold underline underline-offset-4">Kembali ke foto terbaru</button>}
               {isIllustrationPhoto(activeFrame.photoUrl)
@@ -636,7 +622,7 @@ export function ProjectPhotoGallery({
                   className="h-full w-full object-cover"
                 />
               </div>
-              <p className="mt-2 flex items-center gap-1.5 text-xs font-bold text-navy tabular">
+              <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs font-bold text-navy tabular">
                 <span>Klaim progres {frame.progressPct}%</span>
                 {frame.isLatest ? (
                   <span className="rounded-full bg-sage px-2 py-0.5 text-xs font-semibold text-field-green-dark">
@@ -659,7 +645,7 @@ export function ProjectPhotoGallery({
                 </span>
               </p>
               {frame.decreaseReason ? (
-                <p className="mt-1.5 rounded-xl bg-status-amber-bg px-2.5 py-1 text-xs leading-snug text-status-amber">
+                <p className="mt-1.5 rounded-xl bg-status-amber-bg px-2.5 py-1 text-sm leading-snug text-status-amber">
                   Koreksi: {frame.decreaseReason}
                 </p>
               ) : null}
@@ -689,17 +675,41 @@ export function CitizenVerificationList({
 }) {
   const [filter, setFilter] = useState<VerificationFilter>("semua");
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const pendingReport = useRef<string | null>(null);
+
+  function changeFilter(next: VerificationFilter) {
+    const target = items.find(item => "#temuan-" + item.verification.id === window.location.hash);
+    if (target && next !== "semua" && target.verification.verdict !== next) {
+      // A second visit to the same hidden fragment would not fire hashchange.
+      window.history.replaceState(null, "", "#verifikasi-warga");
+      document.getElementById("verifikasi-warga")?.scrollIntoView({ block: "start" });
+    }
+    setFilter(next);
+    setLightboxIndex(null);
+  }
 
   useEffect(() => {
+    if (filter === "semua") {
+      const id = pendingReport.current;
+      pendingReport.current = null;
+      if (id && window.location.hash === "#" + id) {
+        const report = document.getElementById(id);
+        report?.focus({ preventScroll: true });
+        report?.scrollIntoView({ block: "start" });
+      }
+      return;
+    }
+
     function showLinkedReport() {
       const id = window.location.hash.slice(1);
       if (!id.startsWith("temuan-") || !items.some(item => "temuan-" + item.verification.id === id)) return;
+      pendingReport.current = id;
+      setLightboxIndex(null);
       setFilter("semua");
-      requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "start" }));
     }
     window.addEventListener("hashchange", showLinkedReport);
     return () => window.removeEventListener("hashchange", showLinkedReport);
-  }, [items]);
+  }, [filter, items]);
 
   const mismatchCount = useMemo(
     () => items.filter((item) => item.verification.verdict === "tidak_sesuai").length,
@@ -739,7 +749,7 @@ export function CitizenVerificationList({
         <p className="text-sm font-bold text-navy">
           Belum ada penilaian warga untuk proyek ini
         </p>
-        <p className="mt-1 text-xs text-muted">
+        <p className="mt-1 text-sm text-muted">
           Jika berada di sekitar lokasi proyek, kirimkan foto kondisi lapangan langsung lewat kamera.
         </p>
         {canVerify && <Link
@@ -776,10 +786,7 @@ export function CitizenVerificationList({
               key={btn.id}
               type="button"
               aria-pressed={isActive}
-              onClick={() => {
-                setFilter(btn.id);
-                setLightboxIndex(null);
-              }}
+              onClick={() => changeFilter(btn.id)}
               className={`min-h-11 rounded-xl px-4 text-xs font-semibold transition-colors tabular ${
                 isActive
                   ? "bg-navy text-white"
@@ -811,7 +818,8 @@ export function CitizenVerificationList({
             <article
               key={v.id}
               id={"temuan-" + v.id}
-              className="scroll-mt-36 py-5 target:bg-sage"
+              tabIndex={-1}
+              className="scroll-mt-16 py-5 target:bg-sage focus:bg-sage"
             >
               <div className="grid min-w-0 grid-cols-[auto_1fr] items-start gap-x-3.5 gap-y-2">
                 <button
@@ -863,7 +871,7 @@ export function CitizenVerificationList({
                       {v.note}
                     </p>
                     {v.signPresent !== undefined || v.observedVolume !== undefined ? (
-                      <p className="mt-1 text-xs text-navy tabular">
+                      <p className="mt-1 text-sm text-navy tabular">
                         {v.signPresent !== undefined
                           ? `Papan proyek: ${v.signPresent ? "ada" : "tidak ada"}`
                           : null}
@@ -883,18 +891,18 @@ export function CitizenVerificationList({
                         Lihat foto detail pekerjaan
                       </a>
                     ) : null}
-                    <p className="mt-1.5 text-xs text-muted tabular">
+                    <p className="mt-1.5 text-sm text-muted tabular">
                       {v.createdAtLabel}, bukti {v.distanceM} m dari titik
                       {!current ? ", progres sebelumnya" : !v.countedForRedBadge ? `, ${countLabel}` : ""}
                     </p>
                     {v.peerVerdict && v.peerVerificationId ? (
-                      <a href={"#temuan-" + v.peerVerificationId} onClick={() => setFilter("semua")}
+                      <a href={"#temuan-" + v.peerVerificationId}
                         className="inline-flex min-h-11 items-center text-xs font-semibold text-field-green-dark underline underline-offset-4">
                         {peerLabels[v.peerVerdict]} · Lihat temuan awal
                       </a>
                     ) : current && !v.isPeer && (
                       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-                        <p className="text-xs leading-relaxed text-muted">
+                        <p className="text-sm leading-relaxed text-muted">
                           {counts
                             ? [counts.menguatkan + " menguatkan", counts.berbeda + " berbeda", counts.perkembangan + " perkembangan"].join(" · ")
                             : "Menunggu cek ulang warga lain"}
@@ -974,7 +982,7 @@ export function OfficialResponseList({
           <article
             key={resp.id}
             id={"jawaban-" + resp.id}
-            className="scroll-mt-36 rounded-[24px] p-5 jejak-glass-card target:ring-2 target:ring-field-green"
+            className="scroll-mt-16 rounded-[24px] p-5 jejak-glass-card target:ring-2 target:ring-field-green"
           >
             <p className="text-sm leading-relaxed text-navy">
               {resp.findingId && (

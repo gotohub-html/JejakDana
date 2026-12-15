@@ -50,7 +50,7 @@ export function PillSelect<T extends string = string>({
     "";
 
   const [open, setOpen] = useState(false);
-  const [openUpward, setOpenUpward] = useState(false);
+  const [menuSpace, setMenuSpace] = useState({ upward: false, height: 288 });
   const [highlightedIndex, setHighlightedIndex] = useState<number>(selectedIndex);
 
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -59,13 +59,12 @@ export function PillSelect<T extends string = string>({
 
   function computeDirection() {
     const rect = buttonRef.current?.getBoundingClientRect();
-    if (!rect) {
-      setOpenUpward(false);
-      return;
-    }
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const spaceAbove = rect.top;
-    setOpenUpward(spaceBelow < 240 && spaceAbove > 260);
+    if (!rect) return;
+    const root = getComputedStyle(document.documentElement);
+    const spaceBelow = window.innerHeight - rect.bottom - (parseFloat(root.scrollPaddingBottom) || 0);
+    const spaceAbove = rect.top - (parseFloat(root.scrollPaddingTop) || 0);
+    const upward = spaceBelow < 240 && spaceAbove > spaceBelow;
+    setMenuSpace({ upward, height: Math.max(88, (upward ? spaceAbove : spaceBelow) - 8) });
   }
 
   function openMenu(initialIndex: number) {
@@ -113,9 +112,11 @@ export function PillSelect<T extends string = string>({
 
     document.addEventListener("pointerdown", handlePointerDown);
     document.addEventListener("keydown", handleDocumentKeyDown);
+    window.addEventListener("resize", computeDirection);
     return () => {
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleDocumentKeyDown);
+      window.removeEventListener("resize", computeDirection);
     };
   }, [open]);
 
@@ -203,7 +204,7 @@ export function PillSelect<T extends string = string>({
         : "border border-transparent bg-surface hover:bg-sage"
       : open
         ? "border border-navy bg-surface"
-        : "border border-[#DCE3DF] bg-canvas hover:border-navy/35 hover:bg-surface";
+        : "border border-line-strong bg-canvas hover:border-navy/35 hover:bg-surface";
 
   const activeDescendantId =
     open && options[highlightedIndex]
@@ -232,11 +233,11 @@ export function PillSelect<T extends string = string>({
         aria-activedescendant={activeDescendantId}
         onClick={toggleOpen}
         onKeyDown={handleKeyDown}
-        className={`inline-flex h-11 w-full items-center justify-between gap-2.5 rounded-xl px-4 text-left font-semibold text-navy transition-all duration-200 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-field-green focus-visible:outline-offset-2 ${
+        className={`inline-flex min-h-11 w-full items-center justify-between gap-2.5 rounded-xl px-4 py-2 text-left font-semibold text-navy transition-[background-color,border-color,box-shadow,scale] duration-200 motion-safe:active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-field-green focus-visible:outline-offset-2 ${
           size === "sm" ? "text-xs" : "text-sm"
         } ${triggerVariantClass}`}
       >
-        <span id={valueId} className="min-w-0 flex-1 truncate leading-normal">
+        <span id={valueId} className="min-w-0 flex-1 leading-snug sm:truncate">
           {selectedLabel}
         </span>
         <ChevronDown
@@ -254,8 +255,9 @@ export function PillSelect<T extends string = string>({
           role="listbox"
           aria-labelledby={labelId}
           onKeyDown={handleKeyDown}
-          className={`absolute z-50 min-w-full max-h-72 overflow-y-auto rounded-[20px] p-1.5 jejak-glass-panel jejak-popover-in ${
-            openUpward ? "bottom-full mb-2" : "top-full mt-2"
+          style={{ maxHeight: `min(18rem, ${menuSpace.height}px)` }}
+          className={`absolute z-50 min-w-full overflow-y-auto rounded-[20px] p-1.5 jejak-glass-panel jejak-popover-in ${
+            menuSpace.upward ? "bottom-full mb-2" : "top-full mt-2"
           } ${align === "right" ? "right-0" : "left-0"} ${
             menuWidthClass ?? "w-max max-w-[min(92vw,24rem)] min-w-full"
           }`}

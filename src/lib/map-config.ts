@@ -207,19 +207,14 @@ function createTeardropPinSvg(options: {
   readonly width: number;
   readonly height: number;
   readonly fillHex: string;
-  readonly extraClass?: string;
 }): SVGSVGElement {
-  const baseClass =
-    "drop-shadow-[0_6px_12px_rgba(11,31,59,0.28)]" +
-    (options.extraClass ? ` ${options.extraClass}` : "");
-
   const svg = createSvgElement("svg", {
     width: String(options.width),
     height: String(options.height),
     viewBox: "0 0 32 38",
     fill: "none",
     "aria-hidden": "true",
-    class: baseClass,
+    class: "drop-shadow-[0_6px_12px_rgba(11,31,59,0.28)]",
   });
 
   const teardrop = createSvgElement("path", {
@@ -249,7 +244,7 @@ export function createProjectPinElement(options: {
   button.setAttribute("aria-pressed", String(isSelected));
   button.style.zIndex = isSelected ? "30" : "20";
   button.className =
-    "group relative flex min-h-11 min-w-11 cursor-pointer items-end justify-center bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-[#4E9A47] focus-visible:outline-offset-2";
+    "group relative flex min-h-11 min-w-11 cursor-pointer items-end justify-center bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-field-green focus-visible:outline-offset-2";
 
   const wrapper = document.createElement("span");
   wrapper.className = "relative flex flex-col items-center";
@@ -258,7 +253,6 @@ export function createProjectPinElement(options: {
     width: isSelected ? 36 : 30,
     height: isSelected ? 44 : 36,
     fillHex: getPinFillHex(project.badge),
-    extraClass: "motion-safe:transition-transform motion-safe:group-hover:scale-105",
   });
 
   if (
@@ -312,9 +306,9 @@ export function createProjectPinElement(options: {
   const pill = document.createElement("span");
   const visibilityClass = isSelected
     ? ""
-    : "hidden group-focus-visible:block md:block";
+    : "hidden group-hover:block group-focus-visible:block md:block";
   pill.className =
-    "mt-0.5 rounded bg-[#0B1F3B] px-1.5 py-0.5 text-xs font-bold leading-none text-white tabular" +
+    "absolute top-full mt-0.5 whitespace-nowrap rounded bg-navy px-1.5 py-0.5 text-xs font-bold leading-none text-white tabular transition-colors group-hover:bg-navy-hover" +
     (visibilityClass ? ` ${visibilityClass}` : "");
   pill.textContent = project.code;
   wrapper.appendChild(pill);
@@ -368,7 +362,7 @@ export function createSinglePointPinElement(options: {
 
   const pill = document.createElement("span");
   pill.className =
-    "mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded bg-[#0B1F3B] px-2 py-0.5 text-xs font-bold leading-none text-white shadow-sm tabular";
+    "mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded bg-navy px-2 py-0.5 text-xs font-bold leading-none text-white shadow-sm tabular";
 
   if (options.badgeText) {
     const badgeSpan = document.createElement("span");

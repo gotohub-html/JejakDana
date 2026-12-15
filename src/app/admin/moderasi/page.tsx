@@ -18,7 +18,7 @@ export default async function ModerationPage() {
       : [];
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas text-navy">
+    <div className="flex min-h-svh flex-col bg-canvas text-navy">
       <BrandHeader initialUser={user} />
       <main className="relative flex-1 overflow-x-clip">
         <div

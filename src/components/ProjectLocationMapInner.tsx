@@ -538,7 +538,7 @@ export default function ProjectLocationMapInner({
   if (fallbackStatic && route?.length) return <p className="p-4 text-sm text-muted">Peta ruas tidak tersedia. Jarak tetap dihitung dari bagian jalan terdekat.</p>;
   if (fallbackStatic) {
     return (
-      <div className="relative h-full w-full overflow-hidden bg-[#EEF2EF]">
+      <div className="relative h-full w-full overflow-hidden bg-map-base">
         <img
           src="/images/map-village.webp"
           alt={`Peta lokasi proyek ${projectTitle}`}
@@ -546,11 +546,11 @@ export default function ProjectLocationMapInner({
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-[#0B1F3B]/15"
+          className="absolute inset-0 bg-navy/15"
         />
         <div
           aria-hidden="true"
-          className="absolute left-1/2 top-1/2 flex h-28 w-28 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-dashed border-[#256B28] bg-[#256B28]/15"
+          className="absolute left-1/2 top-1/2 flex h-28 w-28 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-dashed border-field-green-dark bg-field-green-dark/15"
         />
         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
           <div className="flex flex-col items-center">
@@ -560,7 +560,7 @@ export default function ProjectLocationMapInner({
             >
               P
             </span>
-            <span className="mt-1 whitespace-nowrap rounded bg-[#0B1F3B] px-2 py-0.5 text-xs font-bold leading-none text-white shadow-sm tabular">
+            <span className="mt-1 whitespace-nowrap rounded bg-navy px-2 py-0.5 text-xs font-bold leading-none text-white shadow-sm tabular">
               {projectCode} (radius {radiusM} m)
             </span>
           </div>
@@ -583,7 +583,7 @@ export default function ProjectLocationMapInner({
   return (
     <div
       role="region"
-      className="relative h-full w-full overflow-hidden bg-[#EEF2EF]"
+      className="relative h-full w-full overflow-hidden bg-map-base"
       aria-label={`Peta interaktif lokasi proyek ${projectTitle}`}
     >
       <div ref={containerRef} className="h-full w-full" />
@@ -600,7 +600,7 @@ export default function ProjectLocationMapInner({
             onClick={() => setBasemap("peta")}
             className={`min-h-11 rounded-full px-3 text-xs font-semibold transition-colors ${
               basemap === "peta"
-                ? "bg-[#0B1F3B] text-white"
+                ? "bg-navy text-white"
                 : "text-navy hover:bg-white/70"
             }`}
           >
@@ -612,7 +612,7 @@ export default function ProjectLocationMapInner({
             onClick={() => setBasemap("satelit")}
             className={`min-h-11 rounded-full px-3 text-xs font-semibold transition-colors ${
               basemap === "satelit"
-                ? "bg-[#0B1F3B] text-white"
+                ? "bg-navy text-white"
                 : "text-navy hover:bg-white/70"
             }`}
           >
@@ -645,7 +645,7 @@ export default function ProjectLocationMapInner({
       {tileError ? (
         <div
           role="status"
-          className="absolute bottom-16 left-3 right-3 z-10 rounded-xl border border-[#EAD39C] bg-status-amber-bg px-3.5 py-2 text-xs font-semibold text-status-amber shadow-sm sm:right-auto sm:max-w-sm"
+          className="absolute bottom-16 left-3 right-3 z-10 rounded-xl border border-status-amber-border bg-status-amber-bg px-3.5 py-2 text-xs font-semibold text-status-amber shadow-sm sm:right-auto sm:max-w-sm"
         >
           Peta dasar gagal dimuat. Pin dan daftar proyek tetap bisa dipakai.
         </div>

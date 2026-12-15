@@ -55,8 +55,8 @@ export function LangkahLokasi({
   const DEMO_TOOLS_ENABLED = demoConfigured && project.villageInfo?.isDemo === true;
   const ready = !isGeoPending && !isLocationDenied && !isLowAccuracy && !isOutsideRadius;
   return (
-    <section className="mt-5 rounded-[28px] border border-[#E4EAE6] bg-white p-5 shadow-[0_14px_40px_rgba(11,31,59,0.05)] sm:p-8">
-      <div className="border-b border-[#E6ECE8] pb-4">
+    <section className="mt-5 rounded-[28px] border border-line bg-white p-5 shadow-[0_14px_40px_rgba(11,31,59,0.05)] sm:p-8">
+      <div className="border-b border-line-soft pb-4">
         <h2 className="text-lg font-bold tracking-tight text-navy md:text-xl">
           Periksa lokasi Anda
         </h2>
@@ -87,7 +87,7 @@ export function LangkahLokasi({
         ) : null}
       </div>
 
-      <div className="mt-4 overflow-hidden rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5]">
+      <div className="mt-4 overflow-hidden rounded-[20px] border border-line-soft bg-surface">
         <ProjectLocationMap
           route={project.route}
           projectLat={project.lat}
@@ -146,7 +146,7 @@ export function LangkahLokasi({
       </div>
 
       {isLocationDenied ? (
-        <div className="mt-4 rounded-[20px] border border-[#F1C1C1] bg-status-red-bg p-4">
+        <div className="mt-4 rounded-[20px] border border-status-red-border bg-status-red-bg p-4">
           <div className="flex items-start gap-3">
             <ShieldAlert
               size={20}
@@ -173,7 +173,7 @@ export function LangkahLokasi({
                 <button
                   type="button"
                   onClick={onSimulateInside}
-                  className="min-h-11 rounded-full border border-[#DCE3DF] bg-white px-5 text-xs font-semibold text-navy hover:bg-[#F4F7F5]"
+                  className="min-h-11 rounded-full border border-line-strong bg-white px-5 text-xs font-semibold text-navy hover:bg-surface"
                 >
                   Kembali ke simulasi di lokasi
                 </button>
@@ -185,7 +185,7 @@ export function LangkahLokasi({
       ) : null}
 
       {isLowAccuracy ? (
-        <div className="mt-4 rounded-[20px] border border-[#EAD39C] bg-status-amber-bg p-4">
+        <div className="mt-4 rounded-[20px] border border-status-amber-border bg-status-amber-bg p-4">
           <div className="flex items-start gap-3">
             <AlertTriangle
               size={20}
@@ -212,7 +212,7 @@ export function LangkahLokasi({
                 <button
                   type="button"
                   onClick={onRequestGps}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#DCE3DF] bg-white px-5 text-xs font-semibold text-navy hover:bg-[#F4F7F5]"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong bg-white px-5 text-xs font-semibold text-navy hover:bg-surface"
                 >
                   <RefreshCw size={14} aria-hidden="true" />
                   <span>Coba kunci ulang GPS</span>
@@ -224,7 +224,7 @@ export function LangkahLokasi({
       ) : null}
 
       {!isLowAccuracy && isOutsideRadius ? (
-        <div className="mt-4 rounded-[20px] border border-[#EAD39C] bg-status-amber-bg p-4">
+        <div className="mt-4 rounded-[20px] border border-status-amber-border bg-status-amber-bg p-4">
           <div className="flex items-start gap-3">
             <AlertTriangle
               size={20}
@@ -252,7 +252,7 @@ export function LangkahLokasi({
                 <button
                   type="button"
                   onClick={onSimulateInside}
-                  className="min-h-11 rounded-full border border-[#DCE3DF] bg-white px-5 text-xs font-semibold text-navy hover:bg-[#F4F7F5]"
+                  className="min-h-11 rounded-full border border-line-strong bg-white px-5 text-xs font-semibold text-navy hover:bg-surface"
                 >
                   Uji simulasi dalam radius 18 m
                 </button>
@@ -264,7 +264,7 @@ export function LangkahLokasi({
       ) : null}
 
       {isGeoPending ? (
-        <div className="mt-4 rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5] p-4 sm:p-5">
+        <div className="mt-4 rounded-[20px] border border-line-soft bg-surface p-4 sm:p-5">
           <h3 className="text-sm font-bold text-navy sm:text-base">
             Menunggu pembacaan lokasi perangkat
           </h3>
@@ -276,7 +276,7 @@ export function LangkahLokasi({
 
       {!isGeoPending && !isLocationDenied && !isLowAccuracy && !isOutsideRadius ? (
         <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex-1 rounded-[20px] border border-[#DCE8DA] bg-[#EBF3EA] px-4 py-3.5">
+          <div className="flex-1 rounded-[20px] border border-sage-deep bg-sage px-4 py-3.5">
             <div className="flex items-start gap-2.5">
               <CheckCircle2
                 size={18}
