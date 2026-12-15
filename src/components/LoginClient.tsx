@@ -320,7 +320,7 @@ export function LoginClient({
             ) : null}
 
             <section aria-labelledby="masuk-warga" className="py-6 sm:py-8">
-              <h2 id="masuk-warga" className="text-lg font-bold tracking-tight text-navy">
+              <h2 id="masuk-warga" className="sr-only">
                 Gunakan email
               </h2>
               {sentTo ? (
@@ -340,8 +340,8 @@ export function LoginClient({
                 </div>
               ) : (
                 <form onSubmit={handleSendEmailLink} className="mt-3">
-                  <p className="text-sm leading-relaxed text-navy">
-                    Warga dan petugas bisa masuk lewat tautan sekali pakai yang kami kirim ke email.
+                  <p className="text-base leading-relaxed text-muted">
+                    Kami akan mengirim tautan sekali pakai ke email Anda.
                   </p>
                   <label htmlFor="email-warga" className="mt-4 block text-sm font-semibold text-navy">
                     Alamat email
@@ -354,7 +354,7 @@ export function LoginClient({
                     inputMode="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-canvas px-3.5 text-base text-navy"
+                    className="jd-input mt-1.5"
                   />
                   <button
                     type="submit"
@@ -377,7 +377,7 @@ export function LoginClient({
                     : "Coba tanpa email dengan akun contoh Warga #701"}
                 </button>
               ) : null}
-              <div className="mt-5 rounded-[20px] border border-line bg-surface p-4 text-xs leading-relaxed text-muted">
+              <div className="mt-5 border-t border-line py-4 text-sm leading-relaxed text-muted">
                 <p className="font-semibold text-navy">Yang tampil ke publik</p>
                 <p className="mt-1">
                   Hanya label anonim (misalnya Warga #3F9A2) dan usia akun. Email Anda tidak

@@ -127,15 +127,15 @@ export function ProjectActionBar({
     <div className="mt-3 flex flex-wrap items-center gap-2.5 lg:justify-end">
       <Link
         href={`/proyek/${projectCode}/cek`}
-        className="inline-flex min-h-11 items-center justify-center rounded-full bg-navy px-5 py-2.5 text-center text-sm font-semibold text-white transition-colors hover:bg-navy-soft"
+        className="jd-primary"
       >
-        Mulai Verifikasi Lapangan
+        Cek lapangan
       </Link>
       <Link
         href={`/proyek/${projectCode}/lapor`}
-        className="hidden min-h-11 items-center justify-center rounded-full border border-line bg-canvas px-5 py-2.5 text-center text-sm font-semibold text-navy transition-colors hover:bg-surface lg:inline-flex"
+        className="hidden min-h-11 items-center text-sm font-semibold text-field-green-dark underline underline-offset-4 lg:inline-flex"
       >
-        Buat draf LAPOR!
+        Susun draf
       </Link>
       {isOfficial ? (
         <Link
@@ -157,23 +157,25 @@ export function ProjectSectionJumpBar({ hasFindings = false }: { hasFindings?: b
     const link = bar?.querySelector<HTMLElement>('[aria-current="location"]');
     if (bar && link) bar.scrollLeft = link.offsetLeft - (bar.clientWidth - link.offsetWidth) / 2;
   }, [activeId]);
-  const clickLockRef = useRef<{ readonly id: string; readonly until: number } | null>(
-    null,
-  );
-
   useEffect(() => {
+    const bar = navRef.current?.parentElement;
+    if (!bar) return;
+    const barHeight = () => bar.getBoundingClientRect().height;
     function updateActiveFromScroll() {
-      const lock = clickLockRef.current;
-      if (lock && Date.now() < lock.until) {
-        return;
-      }
-
       const elements = JUMP_LINKS.map((item) =>
         document.getElementById(item.id),
       ).filter((el): el is HTMLElement => el !== null);
 
       const firstEl = elements[0];
       if (!firstEl) {
+        return;
+      }
+
+      const threshold = barHeight() +
+        parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + 12;
+      const target = elements.find(el => "#" + el.id === window.location.hash);
+      if (target && Math.abs(target.getBoundingClientRect().top - threshold) <= 24) {
+        setActiveId(target.id);
         return;
       }
 
@@ -200,7 +202,7 @@ export function ProjectSectionJumpBar({ hasFindings = false }: { hasFindings?: b
 
       for (const el of elements) {
         const top = el.getBoundingClientRect().top;
-        if (top <= 170 && top > candidateTop + 4) {
+        if (top <= threshold && top > candidateTop + 4) {
           candidateTop = top;
           candidateId = el.id;
         }
@@ -209,49 +211,51 @@ export function ProjectSectionJumpBar({ hasFindings = false }: { hasFindings?: b
       setActiveId(candidateId);
     }
 
-    function clearClickLock() {
-      clickLockRef.current = null;
-    }
-
     updateActiveFromScroll();
+    window.addEventListener("hashchange", updateActiveFromScroll);
     window.addEventListener("scroll", updateActiveFromScroll, { passive: true });
     window.addEventListener("resize", updateActiveFromScroll, { passive: true });
-    window.addEventListener("wheel", clearClickLock, { passive: true });
-    window.addEventListener("touchstart", clearClickLock, { passive: true });
 
     return () => {
       window.removeEventListener("scroll", updateActiveFromScroll);
       window.removeEventListener("resize", updateActiveFromScroll);
-      window.removeEventListener("wheel", clearClickLock);
-      window.removeEventListener("touchstart", clearClickLock);
+      window.removeEventListener("hashchange", updateActiveFromScroll);
     };
   }, []);
 
+  const links = JUMP_LINKS.filter(item => hasFindings || item.id !== "tindak-lanjut");
   return (
     <div className="sticky top-16 z-30 border-y border-line bg-white lg:top-20">
+      <label className="flex items-center gap-3 px-4 py-1 text-sm text-muted lg:hidden">
+        Bagian
+        <select
+          className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-white px-2 text-base font-semibold text-navy"
+          value={activeId}
+          onChange={event => {
+            const id = event.currentTarget.value;
+            if (window.location.hash === "#" + id) document.getElementById(id)?.scrollIntoView();
+            else window.location.hash = id;
+          }}
+        >
+          {links.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+        </select>
+      </label>
       <nav
         aria-label="Navigasi bagian halaman proyek"
         ref={navRef}
-        className="flex items-center gap-2 overflow-x-auto px-4 py-1 sm:px-8 lg:px-16 xl:px-20 2xl:px-28"
+        className="hidden items-center gap-2 overflow-x-auto px-4 py-1 lg:flex lg:px-16 xl:px-20 2xl:px-28"
       >
-        {JUMP_LINKS.filter(item => hasFindings || item.id !== "tindak-lanjut").map((item) => {
+        {links.map((item) => {
           const isActive = activeId === item.id;
           return (
             <a
               key={item.id}
               href={`#${item.id}`}
-              onClick={() => {
-                clickLockRef.current = {
-                  id: item.id,
-                  until: Date.now() + 700,
-                };
-                setActiveId(item.id);
-              }}
               aria-current={isActive ? "location" : undefined}
-              className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-lg px-3 text-sm font-semibold transition-colors ${
+              className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-2 px-2 text-sm font-semibold transition-colors ${
                 isActive
-                  ? "bg-navy text-white"
-                  : "border border-line bg-surface text-navy hover:border-navy hover:bg-sage"
+                  ? "border-field-green-dark text-navy"
+                  : "border-transparent text-muted hover:text-navy"
               }`}
             >
               {item.label}

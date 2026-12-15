@@ -61,9 +61,6 @@ export function HomeClient({ snapshot }: HomeClientProps) {
     current[0] ??
     null;
 
-  const heroThumbSrc = spotlightProject
-    ? (spotlightProject.latestPhoto?.photoUrl ?? spotlightProject.heroImage)
-    : null;
   const heroPhotoDate = spotlightProject?.latestPhoto
     ? spotlightProject.latestPhoto.capturedAtLabel
         .split(" ")
@@ -82,7 +79,7 @@ export function HomeClient({ snapshot }: HomeClientProps) {
         className="relative z-20 bg-canvas pt-3 pb-10 sm:pt-4 lg:pb-12"
       >
         <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 xl:px-12">
-          <div className="relative flex min-h-[460px] flex-col justify-between overflow-hidden rounded-[28px] bg-navy p-6 pb-12 sm:min-h-[520px] sm:p-10 sm:pb-14 lg:min-h-[580px] lg:p-14 lg:pb-16">
+          <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl bg-navy px-5 py-6 sm:min-h-[420px] sm:p-10 lg:min-h-[480px] lg:p-14">
             <Image
               src="/images/field-treemap.webp"
               alt={
@@ -98,22 +95,22 @@ export function HomeClient({ snapshot }: HomeClientProps) {
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-r from-[#0B1F3B]/88 via-[#0B1F3B]/55 to-[#0B1F3B]/15"
+              className="pointer-events-none absolute inset-0 z-10 bg-navy/70 md:bg-gradient-to-r md:from-navy/95 md:to-navy/20"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-40 bg-gradient-to-t from-[#0B1F3B]/65 to-transparent"
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-56 bg-gradient-to-t from-navy/90 to-transparent"
             />
 
             <IllustrationTag src="/images/field-treemap.webp" position="top-right" />
 
-            <div className="relative z-20 my-auto flex flex-col justify-between gap-6 pt-8 pb-4 sm:py-6 md:flex-row md:items-end md:pb-6 lg:pb-8">
+            <div className="relative z-20 my-auto flex flex-col justify-between gap-6 pt-8 sm:py-6 md:flex-row md:items-end">
               <div className="max-w-[600px]">
                 <h1 className="text-4xl font-bold leading-[1.06] tracking-[-0.03em] text-white sm:text-5xl lg:text-[56px] xl:text-[62px]">
                   Dari angka di baliho ke bukti di lapangan.
                 </h1>
 
-                <p className="mt-4 max-w-[500px] text-sm leading-relaxed text-white/85 sm:text-base">
+                <p className="mt-4 max-w-[500px] text-base leading-relaxed text-white">
                   {snapshot.village.name} · APBDes {fiscalYear}. Bandingkan dana yang
                   sudah cair dengan foto pekerjaan dan catatan warga.
                 </p>
@@ -135,40 +132,22 @@ export function HomeClient({ snapshot }: HomeClientProps) {
                 </div>
               </div>
 
-              {spotlightProject && heroThumbSrc ? (
-                <div className="relative z-20 mt-4 shrink-0 md:mt-0 md:self-end">
+              {spotlightProject ? (
+                <div className="relative z-20 border-t border-white/40 pt-4 md:w-72 md:shrink-0 md:self-end">
                   <Link
                     href={`/proyek/${spotlightProject.code}`}
-                    className="group flex w-full max-w-[360px] items-center gap-3.5 rounded-[20px] p-3 text-navy transition jejak-glass-panel hover:bg-canvas"
+                    className="group block text-white"
                   >
-                    <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-xl bg-surface">
-                      <Image
-                        src={heroThumbSrc}
-                        alt={
-                          isIllustrationPhoto(heroThumbSrc)
-                            ? "Foto ilustrasi, bukan foto proyek ini"
-                            : `Foto lapangan ${spotlightProject.title}`
-                        }
-                        fill
-                        sizes="96px"
-                        className="object-cover transition-transform duration-300 motion-safe:group-hover:scale-105"
-                      />
-                      <IllustrationTag
-                        src={heroThumbSrc}
-                        position="bottom-left"
-                      />
-                    </div>
-
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-semibold text-muted tabular">
+                      <p className="text-sm tabular">
                         {spotlightProject.code}
                         {heroPhotoDate ? `, ${heroPhotoDate}` : ""}
                       </p>
-                      <p className="mt-0.5 truncate text-sm font-bold text-navy">
+                      <p className="mt-1 text-base font-semibold underline underline-offset-4">
                         {spotlightProject.title}
                       </p>
-                      <p className="mt-0.5 text-xs font-medium text-field-green-dark tabular">
-                        Cair {spotlightProject.disbursedPct}% / Fisik{" "}
+                      <p className="mt-1 text-sm tabular">
+                        Cair {spotlightProject.disbursedPct}% · Fisik{" "}
                         {spotlightProject.latestProgressPct === null ? "belum dilaporkan" : spotlightProject.latestProgressPct + "%"}
                       </p>
                     </div>
@@ -178,7 +157,7 @@ export function HomeClient({ snapshot }: HomeClientProps) {
             </div>
           </div>
 
-          <div className="relative z-30 mx-auto -mt-6 max-w-[680px]">
+          <div className="mx-auto mt-5 max-w-[760px]">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -189,16 +168,16 @@ export function HomeClient({ snapshot }: HomeClientProps) {
                 list?.focus({ preventScroll: true });
                 list?.scrollIntoView({ block: "start" });
               }}
-              className="rounded-[20px] border border-line bg-canvas p-3 shadow-md"
+              className="bg-canvas"
             >
               <label
                 htmlFor="hero-quick-search"
-                className="mb-1.5 block text-xs font-semibold text-muted"
+                className="mb-2 block text-sm font-semibold text-navy"
               >
-                Cari cepat proyek desa
+                Cari proyek desa
               </label>
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <div className="relative flex-1">
+              <div className="flex items-center gap-2">
+                <div className="relative min-w-0 flex-1">
                   <Search
                     size={16}
                     aria-hidden="true"
@@ -206,20 +185,20 @@ export function HomeClient({ snapshot }: HomeClientProps) {
                   />
                   <input
                     id="hero-quick-search"
-                    type="text"
+                    type="search"
                     role="searchbox"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Cari kode, proyek, atau lokasi..."
-                    className="min-h-11 w-full rounded-xl border border-line bg-surface pl-10 pr-4 text-sm font-medium text-navy placeholder:text-muted focus:bg-canvas"
+                    placeholder="Kode atau nama"
+                    className="jd-input pl-10"
                   />
                 </div>
 
                 <button
                   type="submit"
-                  className="min-h-11 shrink-0 rounded-full bg-navy px-6 text-sm font-semibold text-white transition-colors hover:bg-navy-soft"
+                  className="jd-primary shrink-0"
                 >
-                  Cari Proyek
+                  Cari
                 </button>
               </div>
             </form>

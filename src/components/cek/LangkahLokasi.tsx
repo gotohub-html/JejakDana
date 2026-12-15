@@ -60,8 +60,8 @@ export function LangkahLokasi({
         <h2 className="text-lg font-bold tracking-tight text-navy md:text-xl">
           Periksa lokasi Anda
         </h2>
-        <p className="mt-1 text-xs text-muted sm:text-sm">
-          Jarak dihitung dari {project.route ? "bagian ruas terdekat" : "titik proyek"} dengan batas {GEOFENCE_RADIUS_M} m. {project.routeDemo && "Jalur ini simulasi 600 m."} Riwayat perjalanan Anda tidak disimpan.
+        <p className="mt-1 text-sm leading-relaxed text-muted">
+          Jarak dihitung dari {project.route ? "bagian ruas terdekat" : "titik proyek"} hingga posisi Anda. {project.routeDemo && "Jalur ini simulasi 600 m."} Riwayat perjalanan Anda tidak disimpan.
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-2.5">
           {ready && <div className="flex w-full flex-wrap items-center justify-between gap-2">
@@ -79,9 +79,6 @@ export function LangkahLokasi({
             <LocateFixed size={16} aria-hidden="true" />
             <span>{geoLoading ? "Mengunci GPS..." : "Gunakan lokasi saya"}</span>
           </button>
-          <span className="inline-flex min-h-11 items-center rounded-full border border-[#E6ECE8] bg-[#F4F7F5] px-4 text-xs font-semibold text-navy tabular">
-            Radius proyek {GEOFENCE_RADIUS_M} m
-          </span>
         </div>
         {isGeoPending && geoMessage ? (
           <p role="status" className="mt-2.5 text-sm font-medium text-status-red">
@@ -116,7 +113,7 @@ export function LangkahLokasi({
           }
         />
 
-        <div className="grid grid-cols-2 gap-3 border-t border-[#E6ECE8] bg-[#F4F7F5] p-4 text-xs sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 border-t border-line bg-surface p-4 text-sm sm:grid-cols-4">
           <div>
             <p className="text-muted">{project.route ? "Jarak ke ruas" : "Jarak ke titik"}</p>
             <p className="mt-0.5 text-sm font-bold text-navy tabular">
@@ -271,7 +268,7 @@ export function LangkahLokasi({
           <h3 className="text-sm font-bold text-navy sm:text-base">
             Menunggu pembacaan lokasi perangkat
           </h3>
-          <p className="mt-1 text-xs leading-relaxed text-muted sm:text-sm">
+          <p className="mt-1 text-sm leading-relaxed text-muted">
             Berdirilah di dekat lokasi proyek, lalu ketuk tombol <strong className="font-semibold text-navy">Gunakan lokasi saya</strong> di atas untuk menghitung jarak Anda ke lokasi pekerjaan.
           </p>
         </div>
@@ -288,9 +285,9 @@ export function LangkahLokasi({
               />
               <div>
                 <h3 className="text-sm font-bold text-navy">
-                  {simulated ? "Simulasi di dalam radius" : "Lokasi di dalam radius"} {GEOFENCE_RADIUS_M} m
+                  {simulated ? "Lokasi latihan sesuai" : "Lokasi sesuai"}
                 </h3>
-                <p className="mt-0.5 text-xs text-field-green-dark tabular">
+                <p className="mt-0.5 text-sm text-field-green-dark tabular">
                   Jarak {activeGeo.distanceM} m dari {project.route ? "ruas" : "titik proyek"}, akurasi GPS ±{activeGeo.gpsAccuracyM} m.
                   {user === null
                     ? " Masuk sebagai warga agar usia akun dicek untuk kuorum."

@@ -7,7 +7,7 @@ export function FindingHistory({ project }: { project: ComputedProject }) {
     .filter(v => v.moderation === "terbit").map(v => [v.id, v]));
   const current = project.latestPhoto?.id ?? null;
   return (
-    <section id="tindak-lanjut" className="scroll-mt-36 border-t border-line pt-8">
+    <section id="tindak-lanjut" className="scroll-mt-16 border-t border-line pt-5">
       <h2 className="text-xl font-bold tracking-tight text-navy">Tindak lanjut warga</h2>
       <p className="mt-2 text-sm leading-relaxed text-muted">
         Setelah ada progres baru dan jawaban desa berfoto, tiga warga lain perlu memeriksa bagian yang dilaporkan pada putaran yang sama. Hasil yang bertentangan membuat temuan tetap terbuka.

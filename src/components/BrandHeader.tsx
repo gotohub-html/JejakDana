@@ -7,7 +7,7 @@ import {
   ChevronDown,
   FileText,
   Home,
-  List,
+  FolderOpen,
   LogOut,
   MapPin,
   Menu,
@@ -23,7 +23,7 @@ import {
   performClientLogout,
   useSyncedSession,
 } from "@/lib/session-events";
-import type { DemoUser, UserRole } from "@/lib/types";
+import type { DemoUser } from "@/lib/types";
 import { StampChip } from "./StatusBadge";
 
 export interface NavItem {
@@ -50,18 +50,6 @@ export function formatShortUserName(user: DemoUser): string {
   }
   const cleaned = user.name.replace(/\s*\([^)]*\)\s*/g, "").trim();
   return cleaned.length > 0 ? cleaned : user.roleLabel;
-}
-
-export function formatShortRoleTag(role: UserRole): string {
-  switch (role) {
-    case "perangkat_desa":
-      return "Perangkat";
-    case "admin":
-      return "Admin";
-    case "warga":
-    case "warga_baru":
-      return "Warga";
-  }
 }
 
 const SESSION_SWITCH_ERROR = "Gagal mengganti sesi masuk. Coba lagi.";
@@ -297,14 +285,11 @@ function AccountNavMenu({
             clearSessionError();
             setOpen((prev) => !prev);
           }}
-          className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-surface px-3 text-xs font-semibold text-navy transition-colors hover:bg-sage xl:px-4"
+          className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border border-line px-3 text-sm font-semibold text-navy hover:bg-sage"
         >
           <User size={14} aria-hidden="true" className="shrink-0 text-field-green-dark" />
           <span className="max-w-[96px] truncate xl:max-w-[128px]">
             {formatShortUserName(user)}
-          </span>
-          <span className="hidden shrink-0 rounded-full bg-navy px-2.5 py-0.5 text-xs font-semibold text-white xl:inline">
-            {formatShortRoleTag(user.role)}
           </span>
           <ChevronDown
             size={14}
@@ -542,7 +527,7 @@ const PUBLIC_LINKS = [
 const MOBILE_LINKS = [
   { ...PUBLIC_LINKS[0], icon: Home },
   { ...PUBLIC_LINKS[2], icon: MapPin },
-  { ...PUBLIC_LINKS[3], icon: List },
+  { ...PUBLIC_LINKS[3], icon: FolderOpen },
 ];
 
 export function BrandHeader({
@@ -588,6 +573,8 @@ export function BrandHeader({
   const isReportPage = pathname === reportHref;
   const showCitizenCta =
     user?.role !== "perangkat_desa" && user?.role !== "admin";
+  const inWorkspace = pathname === "/kelola" || pathname === "/admin/moderasi";
+  const showMobileReport = !inWorkspace && !isReportPage && !pathname.endsWith("/cek");
 
   useEffect(() => {
     if (!isHome) return;
@@ -703,7 +690,7 @@ export function BrandHeader({
         />
       ) : null}
 
-      <header className="sticky top-0 z-40 w-full jejak-glass-bar">
+      <header className="sticky top-0 z-40 w-full border-b border-line bg-white">
         <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between gap-2.5 px-4 sm:px-6 lg:h-20 lg:px-6 xl:gap-4 xl:px-12">
           <div className="flex shrink-0 items-center gap-3">
             <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2.5">
@@ -725,7 +712,7 @@ export function BrandHeader({
           <div className="hidden lg:flex items-center">
             <nav
               aria-label="Navigasi utama"
-              className="flex items-center gap-1 rounded-full p-1 jejak-glass-dock"
+              className="flex items-center gap-1"
             >
               {PUBLIC_LINKS.map((item) => {
                 const { NavLink, href, active } = navState(item);
@@ -734,10 +721,10 @@ export function BrandHeader({
                     key={item.id}
                     href={href}
                     aria-current={active ? (item.id === "beranda" ? "page" : "location") : undefined}
-                    className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 py-2 text-[13.5px] font-semibold transition-colors xl:px-4 ${
+                    className={`inline-flex min-h-11 items-center whitespace-nowrap border-b-2 px-3 py-2 text-sm font-semibold transition-colors xl:px-4 ${
                       active
-                        ? "bg-navy text-white shadow-sm"
-                        : "text-navy hover:bg-white/75 hover:text-field-green-dark"
+                        ? "border-field-green-dark text-navy"
+                        : "border-transparent text-muted hover:text-field-green-dark"
                     }`}
                   >
                     {item.label}
@@ -778,18 +765,14 @@ export function BrandHeader({
               </Link>
             ) : null}
 
-            {showCitizenCta ? (
+            {showCitizenCta && !projectCode && !isReportPage && !inWorkspace ? (
               <Link
                 href={reportHref}
                 aria-current={isReportPage ? "page" : undefined}
-                className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-3.5 text-xs font-semibold text-white transition-colors xl:px-4 ${
-                  isReportPage
-                    ? "bg-navy shadow-sm"
-                    : "bg-field-green-dark hover:bg-navy"
-                }`}
+                className="jd-primary gap-2 whitespace-nowrap"
               >
                 <MapPin size={14} aria-hidden="true" />
-                <span>{projectCode ? "Draf LAPOR!" : "Cek & Lapor"}</span>
+                <span>Cek & lapor</span>
               </Link>
             ) : null}
 
@@ -807,10 +790,10 @@ export function BrandHeader({
         data-mobile-bottom-nav
         aria-hidden={drawerOpen}
         aria-label="Navigasi bawah"
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(0.875rem+env(safe-area-inset-bottom))] z-40 px-3 lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
-        <div className="mx-auto flex w-full max-w-[430px] items-center gap-2">
-          <div className="pointer-events-auto grid flex-1 grid-cols-4 items-center gap-0.5 rounded-full p-1.5 jejak-glass-dock">
+        <div className={`mx-auto grid w-full max-w-xl ${showMobileReport ? "grid-cols-5" : "grid-cols-4"}`}>
+          <div className="contents">
             {MOBILE_LINKS.map((item) => {
               const { NavLink, href, active } = navState(item);
               const Icon = item.icon;
@@ -820,13 +803,13 @@ export function BrandHeader({
                   href={href}
                   aria-current={active ? (item.id === "beranda" ? "page" : "location") : undefined}
                   onClick={() => setDrawerOpen(false)}
-                  className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-full px-0.5 text-xs font-semibold transition-all duration-200 active:scale-95 ${
+                  className={`flex min-h-15 flex-col items-center justify-center gap-1 border-t-2 px-0.5 text-xs font-semibold ${
                     active
-                      ? "bg-white/95 text-navy shadow-[0_3px_12px_rgba(11,31,59,0.10),inset_0_1px_0_rgba(255,255,255,1)]"
-                      : "text-muted hover:text-navy"
+                      ? "border-field-green-dark text-field-green-dark"
+                      : "border-transparent text-muted hover:text-navy"
                   }`}
                 >
-                  <Icon size={16} strokeWidth={active ? 2.3 : 1.9} aria-hidden="true" />
+                  <Icon size={19} strokeWidth={active ? 2.3 : 1.9} aria-hidden="true" />
                   <span className="whitespace-nowrap leading-none">{item.label}</span>
                 </NavLink>
               );
@@ -841,35 +824,26 @@ export function BrandHeader({
                 clearSessionError();
                 setDrawerOpen((prev) => !prev);
               }}
-              className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-full px-0.5 text-xs font-semibold transition-all duration-200 active:scale-95 ${
-                drawerOpen
-                  ? "bg-white/95 text-navy shadow-[0_3px_12px_rgba(11,31,59,0.10),inset_0_1px_0_rgba(255,255,255,1)]"
-                  : "text-muted hover:text-navy"
-              }`}
+              className="flex min-h-15 flex-col items-center justify-center gap-1 border-t-2 border-transparent text-xs font-semibold text-muted hover:text-navy"
             >
               {drawerOpen ? (
                 <X size={16} strokeWidth={2.2} aria-hidden="true" />
               ) : (
-                <Menu size={16} strokeWidth={1.9} aria-hidden="true" />
+                <Menu size={19} strokeWidth={1.9} aria-hidden="true" />
               )}
               <span className="whitespace-nowrap leading-none">Menu</span>
             </button>
           </div>
 
-          <Link
+          {showMobileReport && <Link
             href={reportHref}
-            aria-current={isReportPage ? "page" : undefined}
             aria-label={projectCode ? "Draf pengaduan " + projectCode : "Cek dan lapor proyek"}
             onClick={() => setDrawerOpen(false)}
-            className={`pointer-events-auto flex h-[62px] w-[62px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-full text-white ring-[3px] ring-white/85 transition-all duration-200 active:scale-95 ${
-              isReportPage
-                ? "bg-field-green-dark shadow-[0_14px_30px_rgba(37,107,40,0.34)]"
-                : "bg-navy shadow-[0_14px_30px_rgba(11,31,59,0.26)] hover:bg-navy-soft"
-            }`}
+            className="flex min-h-15 flex-col items-center justify-center gap-1 border-t-2 border-transparent text-xs font-semibold text-navy"
           >
-            <FileText size={16} strokeWidth={2.1} aria-hidden="true" />
-            <span className="text-center text-xs font-bold leading-none">{projectCode ? "Draf" : "Cek & lapor"}</span>
-          </Link>
+            <FileText size={19} aria-hidden="true" />
+            <span className="leading-none">{projectCode ? "Draf" : "Lapor"}</span>
+          </Link>}
         </div>
       </nav>
 
@@ -907,6 +881,9 @@ export function BrandHeader({
             aria-label="Menu navigasi seluler"
             className="flex flex-col divide-y divide-line"
           >
+            {!isReportPage && <Link href={reportHref} className="jd-link justify-start" onClick={() => setDrawerOpen(false)}>
+              {projectCode ? "Susun draf pengaduan" : "Cek dan lapor proyek"}
+            </Link>}
             {PUBLIC_LINKS.map((item) => {
               const { NavLink, href, active } = navState(item);
               return (

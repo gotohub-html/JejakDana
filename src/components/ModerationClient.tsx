@@ -345,7 +345,7 @@ export function ModerationClient({
 
   return (
     <div className="mx-auto w-full max-w-[1320px] bg-white px-5 py-6 sm:px-8 lg:px-12 md:py-10">
-      <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+      <div className="mb-3 hidden flex-wrap items-center gap-x-5 gap-y-2 sm:flex">
         <nav
           aria-label="Breadcrumb"
           className="flex flex-wrap items-center gap-y-1 text-xs text-muted"
@@ -370,11 +370,11 @@ export function ModerationClient({
         </Link>
       </div>
 
-      <header className="border-b border-line pb-4 text-navy">
+      <header className="text-navy">
         <h1 className="text-2xl font-bold tracking-tight md:text-4xl">
           Moderasi laporan warga
         </h1>
-        <details className="mt-2 max-w-prose text-base text-muted">
+        <details className="max-w-prose text-base text-muted">
           <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-field-green-dark underline">Aturan moderasi</summary>
           <p className="mt-2 leading-relaxed">
             Aturan moderasi terbuka: menyembunyikan foto buram, di luar konteks,
@@ -441,12 +441,9 @@ export function ModerationClient({
           </div>
         </div>
       ) : (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[20px] border border-[#E4EAE6] bg-[#F4F7F5] px-4 py-2.5 text-xs font-semibold text-muted">
-          <div className="flex flex-wrap items-center gap-2">
-            <span>
-              Sesi aktif: {user.name} ({user.roleLabel})
-            </span>
-          </div>
+        <details className="text-sm text-muted">
+          <summary className="min-h-11 cursor-pointer py-3 font-medium">Akun moderator</summary>
+          <span className="mr-3 break-words">{user.name}</span>
           <button
             type="button"
             disabled={authLoading}
@@ -456,11 +453,11 @@ export function ModerationClient({
             <LogOut size={13} />
             <span>{authLoading ? "Keluar..." : "Keluar"}</span>
           </button>
-        </div>
+        </details>
       )}
 
       {isAdmin && <>
-      <div className="mt-5 space-y-3 border-y border-line py-4">
+      <div className="space-y-2 border-t border-line pt-3">
         <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-end">
           <div className="flex flex-wrap gap-2">
             {(
@@ -480,7 +477,7 @@ export function ModerationClient({
                   type="button"
                   aria-pressed={isActive}
                   onClick={() => setStatusFilter(pill.value)}
-                  className={`min-h-11 rounded-xl border px-4 text-xs font-semibold tabular transition-colors ${
+                  className={`min-h-11 rounded-lg border px-2 text-sm font-semibold tabular transition-colors sm:px-4 ${
                     isActive
                       ? "border-[#0B1F3B] bg-[#0B1F3B] text-white"
                       : "border-[#DCE3DF] bg-white text-[#0B1F3B] hover:bg-[#EBF3EA]"
@@ -495,7 +492,7 @@ export function ModerationClient({
           <div className="w-full lg:w-80">
             <label
               htmlFor="moderation-search"
-              className="mb-1 block text-xs font-semibold text-muted"
+              className="mb-1 block text-sm font-semibold text-muted"
             >
               Cari laporan
             </label>
@@ -512,8 +509,8 @@ export function ModerationClient({
                 role="searchbox"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari catatan warga, kode proyek, atau pelapor..."
-                className="min-h-11 w-full rounded-xl border border-[#DCE3DF] bg-white py-2 pl-9 pr-11 text-xs text-navy placeholder:text-subtle focus:border-field-green"
+                placeholder="Catatan, kode, atau pelapor"
+                className="jd-input pl-9 pr-11"
               />
               {searchQuery.length > 0 ? (
                 <button
@@ -532,8 +529,12 @@ export function ModerationClient({
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-[#E2E8E4] pt-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-3">
+        <details>
+          <summary className="min-h-11 cursor-pointer py-3 text-sm text-navy">
+            <strong>Filter ({Number(verdictFilter !== "semua") + Number(projectFilter !== "semua")})</strong>
+            <span role="status" className="ml-3 text-muted tabular">{filteredEntries.length} dari {allEntries.length} laporan</span>
+          </summary>
+          <div className="flex flex-wrap items-center gap-3 pb-4 [&_label]:text-sm">
             <div className="flex items-center gap-2">
               <label
                 id="moderation-verdict-label"
@@ -591,10 +592,7 @@ export function ModerationClient({
             </div>
           </div>
 
-          <p className="text-xs text-muted tabular">
-            Menampilkan {filteredEntries.length} dari {allEntries.length} laporan
-          </p>
-        </div>
+        </details>
       </div>
 
       {filteredEntries.length === 0 ? (
@@ -602,7 +600,7 @@ export function ModerationClient({
           {allEntries.length ? "Tidak ada hasil. Ubah filter atau hapus kata pencarian." : "Belum ada laporan warga untuk ditinjau."}
         </div>
       ) : (
-        <ul className="mt-5 divide-y divide-line border-y border-line">
+        <ul className="divide-y divide-line border-y border-line">
           {filteredEntries.map((entry) => {
             const v = entry.verification;
             const p = entry.project;
@@ -618,7 +616,7 @@ export function ModerationClient({
                 className="py-5 sm:py-6 [&_details_button]:rounded-xl [&_details_button]:text-sm [&_details_p]:text-sm"
               >
                 <div className="grid gap-5 lg:grid-cols-12">
-                  <div className="lg:col-span-3">
+                  <div className="order-2 lg:order-none lg:col-span-3">
                     <div className="relative overflow-hidden rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5]">
                       <IllustrationTag src={v.photoUrl} />
                       <img
@@ -639,19 +637,19 @@ export function ModerationClient({
                     )}
                   </div>
 
-                  <div className="flex flex-col justify-between gap-3 lg:col-span-5">
+                  <div className="order-1 flex flex-col gap-3 lg:order-none lg:col-span-5">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
                           href={`/proyek/${p.code}#verifikasi-warga`}
-                          className="text-xs font-bold text-navy underline decoration-[#DCE3DF] underline-offset-4 hover:text-field-green-dark tabular"
+                          className="inline-flex min-h-11 items-center text-base font-semibold text-navy underline decoration-line underline-offset-4 hover:text-field-green-dark tabular"
                         >
                           {p.code} {p.title}
                         </Link>
                         <StatusBadge badge={p.badge} compact />
                       </div>
 
-                      <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
                         <span className="font-bold text-navy">
                           {v.userLabel}
                         </span>
@@ -723,7 +721,7 @@ export function ModerationClient({
                     </div>
                   </div>
 
-                  <details className="self-start border-t border-line pt-2 lg:col-span-4 lg:border-t-0 lg:border-l lg:pl-5">
+                  <details className="order-3 self-start border-t border-line pt-2 lg:order-none lg:col-span-4 lg:border-t-0 lg:border-l lg:pl-5">
                     <summary className="min-h-11 cursor-pointer py-3 text-base font-semibold text-navy underline underline-offset-4">
                       {isHidden ? "Lihat alasan moderasi" : "Tinjau laporan"} · {v.userLabel}
                     </summary>
