@@ -221,65 +221,29 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
 
   return (
     <div className="jd-task -my-8 bg-white py-8 md:-my-12 md:py-12">
-      <div className="mx-auto w-full max-w-[960px] space-y-6 px-5 sm:px-8 lg:px-12">
-        <div className="border-b border-[#E6ECE8] pb-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-3">
-              <nav
-                aria-label="Navigasi draf laporan"
-                className="flex flex-wrap items-center text-xs font-medium text-muted tabular"
-              >
-                <Link href="/" className="inline-flex min-h-11 items-center hover:text-navy">
-                  Beranda
-                </Link>
-                <span aria-hidden="true" className="mx-1.5 text-[#9AA3AE]">
-                  /
-                </span>
-                <Link href="/#daftar-proyek" className="inline-flex min-h-11 items-center hover:text-navy">
-                  Proyek
-                </Link>
-                <span aria-hidden="true" className="mx-1.5 text-[#9AA3AE]">
-                  /
-                </span>
-                <Link
-                  href={`/proyek/${project.code}`}
-                  className="inline-flex min-h-11 items-center font-semibold text-navy hover:underline"
-                >
-                  {project.code}
-                </Link>
-                <span aria-hidden="true" className="mx-1.5 text-[#9AA3AE]">
-                  /
-                </span>
-                <span aria-current="page" className="font-semibold text-navy">Draf LAPOR!</span>
-              </nav>
-
-              <Link
-                href={`/proyek/${project.code}`}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#DCE3DF] bg-[#F4F7F5] px-4 text-xs font-semibold text-navy transition-colors hover:bg-[#EBF3EA]"
-              >
-                <ArrowLeft size={14} aria-hidden="true" />
-                <span>Kembali ke detail {project.code}</span>
-              </Link>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <StatusBadge badge={project.badge} compact />
-              {project.anomalies.slice(0, 2).map((signal) => (
-                <SignalChip
-                  key={`${signal.kind}-${signal.relatedCode ?? ""}`}
-                  signal={signal}
-                />
-              ))}
-            </div>
-          </div>
-
-          <h1 className="mt-4 text-2xl font-bold leading-tight tracking-tight text-navy md:text-4xl">
+      <div className="mx-auto w-full max-w-[960px] space-y-3 px-5 sm:px-8 lg:px-12">
+        <div>
+          <Link href={`/proyek/${project.code}`} className="jd-link gap-2">
+            <ArrowLeft size={16} aria-hidden="true" />
+            Kembali ke proyek {project.code}
+          </Link>
+          <h1 className="mt-2 text-2xl font-bold leading-tight tracking-tight text-navy md:text-4xl">
             Draf pengaduan
           </h1>
           <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted md:text-base">
-            {project.code} · <strong className="text-navy">{project.title}</strong> · TA {project.fiscalYear}
+            <strong className="text-navy">{project.title}</strong> · TA {project.fiscalYear}
           </p>
           {practice && <p role="note" className="mt-4 border-l-4 border-status-amber bg-status-amber-bg p-3 text-sm font-semibold">Latihan dengan data contoh. Jangan kirim draf ini ke kanal pengaduan resmi.</p>}
+          <details className="mt-2">
+            <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-navy">Dasar pengaduan</summary>
+            <div className="flex flex-wrap items-center gap-2 pb-2">
+              <StatusBadge badge={project.badge} compact />
+              {project.anomalies.map(signal => (
+                <SignalChip key={`${signal.kind}-${signal.relatedCode ?? ""}`} signal={signal} />
+              ))}
+            </div>
+            <p className="max-w-prose text-sm leading-relaxed text-muted">Periksa termin pembayaran dan bukti lapangan. Selisih angka saja belum membuktikan pelanggaran.</p>
+          </details>
         </div>
 
         <section className="rounded-[24px] border border-[#E4EAE6] bg-white px-5 py-5 shadow-[0_8px_24px_rgba(11,31,59,0.04)] sm:px-8 sm:py-7">
@@ -290,7 +254,7 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
             >
               {practice ? "Isi pengaduan latihan" : "Isi pengaduan SP4N-LAPOR!"}
             </label>
-            <span className="text-xs font-medium text-muted tabular">
+            <span className="text-sm text-muted tabular">
               {draft.length.toLocaleString("id-ID")} karakter
             </span>
           </div>

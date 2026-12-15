@@ -577,10 +577,10 @@ export function OfficialPanelClient({
   }
 
   return (
-    <div className="w-full bg-white px-5 py-8 sm:px-8 lg:px-16 xl:px-20 2xl:px-28 md:py-12">
+    <div className="mx-auto w-full max-w-[1320px] bg-white px-4 py-5 sm:px-8 lg:px-12 md:py-8">
       <nav
         aria-label="Breadcrumb"
-        className="mb-4 flex flex-wrap items-center gap-y-1 text-xs text-muted"
+        className="mb-2 hidden items-center text-sm text-muted md:flex"
       >
         <Link href="/" className="hover:text-navy hover:underline">
           Beranda
@@ -595,7 +595,7 @@ export function OfficialPanelClient({
         <h1 className="text-2xl font-bold tracking-tight text-navy md:text-[34px] md:leading-[1.15]">
           Panel Perangkat Desa
         </h1>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted md:text-base">
+        <p className="mt-2 hidden max-w-3xl text-base leading-relaxed text-muted md:block">
           Kelola bukti progres, pencairan, dan hak jawab untuk proyek yang dipilih.
         </p>
       </div>
@@ -656,15 +656,9 @@ export function OfficialPanelClient({
           </div>
         </div>
       ) : (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-y border-line py-2.5 text-sm text-muted">
-          <div className="flex flex-wrap items-center gap-2">
-            <span>
-              Akun aktif · {user.name}
-            </span>
-            <span className="rounded-full border border-[#DCE8DA] bg-white px-3 py-0.5 text-xs text-navy tabular">
-              {selectedProject.villageInfo?.name} · TA {selectedProject.fiscalYear}
-            </span>
-          </div>
+        <details className="mt-1 text-sm text-muted">
+          <summary className="min-h-11 cursor-pointer py-3 font-medium">{selectedProject.villageInfo?.name} · Akun perangkat</summary>
+          <span className="mr-3 break-words">{user.name}</span>
           <button
             type="button"
             disabled={authLoading}
@@ -674,25 +668,25 @@ export function OfficialPanelClient({
             <LogOut size={13} />
             <span>{authLoading ? "Keluar..." : "Keluar"}</span>
           </button>
-        </div>
+        </details>
       )}
 
       {isOfficialRole && <div className="jd-task">
-      <div className="relative mt-6 border-t border-line py-5">
+      <div className="relative border-t border-line py-4">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-navy px-3 py-1 text-xs font-bold text-white tabular">
+              <span className="text-sm font-semibold text-navy tabular">
                 {selectedProject.code}
               </span>
-              <span className="rounded-full border border-[#DCE3DF] bg-white px-3 py-1 text-xs font-semibold text-muted tabular">
+              <span className="text-sm text-muted tabular">
                 TA {selectedProject.fiscalYear}
               </span>
               <StatusBadge badge={selectedProject.badge} compact />
               {selectedProject.openFindingCount > 0 && (
                 <Link href={"/proyek/" + selectedProject.code + "#tindak-lanjut"}
-                  className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
-                  {selectedProject.openFindingCount} temuan belum selesai
+                  className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
+                  {selectedProject.openFindingCount} temuan terbuka
                 </Link>
               )}
               {selectedProject.validMismatchCount > 0 ? (
@@ -704,13 +698,13 @@ export function OfficialPanelClient({
                 <button type="button" className="jd-link" onClick={() => {
                   handleTabChange("hak_jawab");
                   requestAnimationFrame(() => document.getElementById("panel-hak_jawab")?.focus());
-                }}>Tanggapi temuan</button>
+                }}>Tanggapi</button>
               ) : null}
             </div>
             <h2 className="mt-2.5 break-words text-2xl font-bold leading-tight tracking-tight text-navy sm:text-3xl">
               {selectedProject.title}
             </h2>
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted tabular">
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted tabular">
               <span>{selectedProject.locationLabel}</span>
               <span>Cair {selectedProject.disbursedPct}%</span>
               <span>
@@ -737,9 +731,9 @@ export function OfficialPanelClient({
 
             <Link
               href={`/proyek/${selectedProject.code}`}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#DCE3DF] bg-white px-4 text-xs font-semibold text-navy transition-colors hover:bg-[#F4F7F5]"
+              className="jd-link gap-1"
             >
-              <span>Lihat Halaman Publik</span>
+              <span>Lihat proyek</span>
               <ExternalLink size={13} />
             </Link>
           </div>
@@ -749,48 +743,36 @@ export function OfficialPanelClient({
       <div
         role="group"
         aria-label="Menu pengelolaan perangkat desa"
-        className="mt-5 grid grid-cols-1 gap-2 rounded-[24px] border border-[#E4EAE6] bg-[#F4F7F5] p-1.5 sm:inline-grid sm:grid-cols-3 sm:rounded-full"
+        className="grid grid-cols-3 border-b border-line sm:max-w-2xl"
       >
         <button
           type="button"
           aria-pressed={activeTab === "progres"}
           onClick={() => handleTabChange("progres")}
-          className={`flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-full px-5 py-2 text-center text-xs font-semibold transition-colors sm:text-sm ${
-            activeTab === "progres"
-              ? "bg-navy text-white shadow-xs"
-              : "text-navy hover:bg-white"
-          }`}
+          className="jd-work-tab"
         >
-          <Camera size={16} />
-          <span>Unggah progres</span>
+          <Camera size={16} aria-hidden="true" className="hidden sm:block"/>
+          <span className="sm:hidden">Progres</span><span className="hidden sm:inline">Unggah progres</span>
         </button>
 
         <button
           type="button"
           aria-pressed={activeTab === "pencairan"}
           onClick={() => handleTabChange("pencairan")}
-          className={`flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-full px-5 py-2 text-center text-xs font-semibold transition-colors sm:text-sm ${
-            activeTab === "pencairan"
-              ? "bg-navy text-white shadow-xs"
-              : "text-navy hover:bg-white"
-          }`}
+          className="jd-work-tab"
         >
-          <ClipboardCheck size={16} />
-          <span>Termin pencairan</span>
+          <ClipboardCheck size={16} aria-hidden="true" className="hidden sm:block"/>
+          <span>Termin<span className="sr-only sm:not-sr-only"> pencairan</span></span>
         </button>
 
         <button
           type="button"
           aria-pressed={activeTab === "hak_jawab"}
           onClick={() => handleTabChange("hak_jawab")}
-          className={`flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-full px-5 py-2 text-center text-xs font-semibold transition-colors sm:text-sm ${
-            activeTab === "hak_jawab"
-              ? "bg-navy text-white shadow-xs"
-              : "text-navy hover:bg-white"
-          }`}
+          className="jd-work-tab"
         >
-          <MessageSquareText size={16} />
-          <span>Hak jawab resmi</span>
+          <MessageSquareText size={16} aria-hidden="true" className="hidden sm:block"/>
+          <span>Hak jawab<span className="sr-only sm:not-sr-only"> resmi</span></span>
         </button>
       </div>
 
@@ -979,9 +961,9 @@ export function OfficialPanelClient({
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <h3 className="text-base font-bold text-navy">
-                      Ambil / pilih foto progres lapangan
+                      Foto progres lapangan
                     </h3>
-                    <p className="mt-1 text-xs leading-relaxed text-muted">
+                    <p className="mt-1 text-sm leading-relaxed text-muted">
                       Foto diproses di perangkat Anda. Periksa siluet hitam dan
                       tutup bagian yang terlewat dengan kuas sebelum mengunggah.
                     </p>

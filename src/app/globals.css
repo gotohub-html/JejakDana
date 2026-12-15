@@ -42,7 +42,7 @@ html {
 
 @media (max-width: 63.99rem) {
   html {
-    --mobile-nav-offset: calc(92px + env(safe-area-inset-bottom));
+    --mobile-nav-offset: calc(72px + env(safe-area-inset-bottom));
     scroll-padding-top: 4rem;
     scroll-padding-bottom: var(--mobile-nav-offset);
   }
@@ -115,6 +115,19 @@ body {
 .jd-task :is(section, form) { box-shadow: none; border-radius: 0; border: 0; padding: 0; }
 .jd-task :is(h2, h3)[tabindex="-1"] { scroll-margin-top: 1.25rem; }
 .jd-task :is(button, a):disabled { cursor: not-allowed; }
+.jd-work-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  min-height: 48px;
+  border-bottom: 3px solid transparent;
+  color: var(--color-muted);
+  font-weight: 600;
+  font-size: .875rem;
+}
+.jd-work-tab:hover { background: var(--color-surface); }
+.jd-work-tab[aria-pressed="true"] { border-color: var(--color-field-green-dark); color: var(--color-navy); }
 .jd-input {
   width: 100%;
   min-width: 0;
@@ -127,7 +140,8 @@ body {
   border-radius: 12px;
   padding: .5rem .75rem;
 }
-.jd-input[type="search"] { padding-left: 2.5rem; }
+.jd-input[type="search"], .jd-input[role="searchbox"] { padding-left: 2.5rem; }
+.jd-input[type="text"][role="searchbox"] { padding-right: 2.5rem; }
 .jd-input::placeholder { color: #556270; }
 .jd-label { display: grid; min-width: 0; gap: .375rem; font-size: .875rem; font-weight: 600; }
 @media (max-width: 63.99rem) {

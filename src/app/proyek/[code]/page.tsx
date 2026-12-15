@@ -111,13 +111,14 @@ function getTopMismatchReason(
 function formatAnomalyChipText(
   signal: AnomalySignal,
   duplicateDistanceM: number | null,
+  relatedYear?: number,
 ): string {
   if (
     signal.kind === "titik_ganda" &&
     duplicateDistanceM !== null &&
     signal.relatedCode
   ) {
-    return `Titik ganda (${duplicateDistanceM} m dari ${signal.relatedCode})`;
+    return `Lokasi berjarak ${duplicateDistanceM} m dari proyek ${signal.relatedCode}${relatedYear ? " (TA " + relatedYear + ")" : ""}.`;
   }
   return signal.label;
 }
@@ -273,12 +274,12 @@ export default async function ProjectDetailPage({
 
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <StatusBadge badge={project.badge} />
-                {project.anomalies.map((signal) => (
+                {project.anomalies.filter(signal => signal.kind !== "selisih_cair_fisik").map((signal) => (
                   <span
                     key={`${signal.kind}-${signal.relatedCode ?? ""}`}
                     className="text-sm text-muted tabular"
                   >
-                    {formatAnomalyChipText(signal, duplicateDistanceM)}
+                    {formatAnomalyChipText(signal, duplicateDistanceM, relatedProject?.fiscalYear)}
                   </span>
                 ))}
               </div>
@@ -287,12 +288,11 @@ export default async function ProjectDetailPage({
                 {project.title}
               </h1>
 
-              <p className="mt-2.5 text-sm text-muted tabular">
-                {snapshot.village.name}, TA {project.fiscalYear}
-                {project.targetVolume !== null && project.targetUnit
-                  ? `, target ${project.targetVolume.toLocaleString("id-ID")} ${project.targetUnit}`
-                  : ""}
-                , lokasi: {project.locationLabel}
+              <p className="mt-2 text-base text-navy">{project.locationLabel}, {snapshot.village.name}</p>
+              <p className="mt-1 text-sm text-muted tabular">
+                TA {project.fiscalYear}
+                {project.targetVolume !== null && project.targetUnit &&
+                  ` · Target ${project.targetVolume.toLocaleString("id-ID")} ${project.targetUnit}`}
               </p>
             </div>
 
@@ -370,7 +370,7 @@ export default async function ProjectDetailPage({
         <div className="relative z-[1] w-full px-5 sm:px-8 lg:px-16 xl:px-20 2xl:px-28">
           <section className="mt-10 grid gap-8 border-t border-line pt-10 lg:grid-cols-12 lg:items-start">
             <div className="min-w-0 space-y-10 lg:col-span-8">
-              <div id="pencairan-progres" className="scroll-mt-36">
+              <div id="pencairan-progres" className="scroll-mt-16">
                 <h2 className="text-xl font-bold tracking-tight text-navy">
                   Alur pencairan &amp; progres fisik
                 </h2>
@@ -511,7 +511,7 @@ export default async function ProjectDetailPage({
 
               <div
                 id="hak-jawab"
-                className="scroll-mt-36 border-t border-line pt-8"
+                className="scroll-mt-16 border-t border-line pt-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-xl font-bold tracking-tight text-navy">
@@ -543,7 +543,7 @@ export default async function ProjectDetailPage({
 
               <div
                 id="verifikasi-warga"
-                className="scroll-mt-36 border-t border-line pt-8"
+                className="scroll-mt-16 border-t border-line pt-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-xl font-bold tracking-tight text-navy">
@@ -576,7 +576,7 @@ export default async function ProjectDetailPage({
 
             <aside
               id="peta-anomali"
-              className="min-w-0 scroll-mt-36 space-y-5 lg:col-span-4"
+              className="min-w-0 scroll-mt-16 space-y-5 lg:col-span-4"
             >
               <div className="rounded-[24px] p-6 jejak-glass-card">
                 <h2 className="text-sm font-bold text-navy tabular">
