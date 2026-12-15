@@ -45,7 +45,7 @@ export function VillageTreemap({ fields, totalBudgetMillion, activeField, onSele
                 <strong className="font-kpi text-base">{field.sharePct.toLocaleString("id-ID", { maximumFractionDigits: 1 })}%</strong>
                 <span className="col-span-2 row-start-3 h-2 overflow-hidden rounded-sm bg-[#d9e2db]" aria-hidden="true">
                   <span className={chosen ? "block h-full bg-field-green-dark" : "block h-full bg-navy"}
-                    style={{ width: allocationWidth(field.sharePct, largest?.sharePct ?? 0) + "%" }} />
+                    style={{ width: allocationWidth(field.sharePct) + "%" }} />
                 </span>
                 <span className="col-span-2 row-start-2 text-xs tabular text-muted">{formatCompactMillion(field.budgetMillion)}</span>
               </button>

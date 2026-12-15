@@ -221,7 +221,7 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
 
   return (
     <div className="jd-task -my-8 bg-white py-8 md:-my-12 md:py-12">
-      <div className="mx-auto w-full max-w-[1320px] space-y-6 px-5 sm:px-8 lg:px-12">
+      <div className="mx-auto w-full max-w-[960px] space-y-6 px-5 sm:px-8 lg:px-12">
         <div className="border-b border-[#E6ECE8] pb-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3">
@@ -273,25 +273,22 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
             </div>
           </div>
 
-          <h1 className="mt-4 text-3xl font-bold leading-tight tracking-tight text-navy md:text-5xl">
-            Draf Pengaduan
+          <h1 className="mt-4 text-2xl font-bold leading-tight tracking-tight text-navy md:text-4xl">
+            Draf pengaduan
           </h1>
           <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted md:text-base">
-            <strong className="text-navy">{project.title}</strong> · TA {project.fiscalYear}
+            {project.code} · <strong className="text-navy">{project.title}</strong> · TA {project.fiscalYear}
           </p>
           {practice && <p role="note" className="mt-4 border-l-4 border-status-amber bg-status-amber-bg p-3 text-sm font-semibold">Latihan dengan data contoh. Jangan kirim draf ini ke kanal pengaduan resmi.</p>}
         </div>
 
         <section className="rounded-[24px] border border-[#E4EAE6] bg-white px-5 py-5 shadow-[0_8px_24px_rgba(11,31,59,0.04)] sm:px-8 sm:py-7">
-          <p className="mb-2 text-xs font-bold text-field-green-dark tabular">
-            {practice ? "Draf latihan" : "SP4N-LAPOR!"} · {project.code}
-          </p>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6ECE8] pb-3">
             <label
               htmlFor="lapor-draft-textarea"
               className="text-base font-bold text-navy"
             >
-              Isi draf
+              {practice ? "Isi pengaduan latihan" : "Isi pengaduan SP4N-LAPOR!"}
             </label>
             <span className="text-xs font-medium text-muted tabular">
               {draft.length.toLocaleString("id-ID")} karakter
@@ -319,7 +316,7 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
             value={draft}
             onChange={(e) => handleDraftChange(e.target.value)}
             rows={11}
-            className="mt-4 w-full resize-y rounded-[20px] border border-[#E2E8E4] bg-[#F4F7F5] p-4 text-base leading-relaxed text-navy tabular focus-visible:outline-field-green-dark sm:p-5"
+            className="mt-4 w-full resize-y rounded-xl border border-muted bg-white p-4 text-base leading-relaxed text-navy tabular focus-visible:outline-field-green-dark sm:p-5"
           />
 
           {aiEnabled && !stale && !checking && <WritingHelp kind="draft" project={project} value={draft} original={initialDraft} change={handleDraftChange} />}

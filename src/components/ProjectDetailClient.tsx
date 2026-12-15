@@ -228,11 +228,11 @@ export function ProjectSectionJumpBar({ hasFindings = false }: { hasFindings?: b
   }, []);
 
   return (
-    <div className="sticky top-16 z-30 jejak-glass-bar lg:top-20">
+    <div className="sticky top-16 z-30 border-y border-line bg-white lg:top-20">
       <nav
         aria-label="Navigasi bagian halaman proyek"
         ref={navRef}
-        className="no-scrollbar flex items-center gap-2 overflow-x-auto px-5 py-2.5 sm:px-8 lg:px-16 xl:px-20 2xl:px-28"
+        className="flex items-center gap-2 overflow-x-auto px-4 py-1 sm:px-8 lg:px-16 xl:px-20 2xl:px-28"
       >
         {JUMP_LINKS.filter(item => hasFindings || item.id !== "tindak-lanjut").map((item) => {
           const isActive = activeId === item.id;
@@ -248,7 +248,7 @@ export function ProjectSectionJumpBar({ hasFindings = false }: { hasFindings?: b
                 setActiveId(item.id);
               }}
               aria-current={isActive ? "location" : undefined}
-              className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xl px-4 text-xs font-semibold transition-colors ${
+              className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-lg px-3 text-sm font-semibold transition-colors ${
                 isActive
                   ? "bg-navy text-white"
                   : "border border-line bg-surface text-navy hover:border-navy hover:bg-sage"

@@ -656,10 +656,10 @@ export function OfficialPanelClient({
           </div>
         </div>
       ) : (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[20px] border border-[#E4EAE6] bg-[#F4F7F5] px-4 py-2.5 text-xs font-semibold text-muted">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-y border-line py-2.5 text-sm text-muted">
           <div className="flex flex-wrap items-center gap-2">
             <span>
-              Sesi aktif: {user.name} ({user.roleLabel})
+              Akun aktif · {user.name}
             </span>
             <span className="rounded-full border border-[#DCE8DA] bg-white px-3 py-0.5 text-xs text-navy tabular">
               {selectedProject.villageInfo?.name} · TA {selectedProject.fiscalYear}

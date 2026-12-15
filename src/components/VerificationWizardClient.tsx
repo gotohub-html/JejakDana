@@ -46,6 +46,7 @@ import {
   type PhysicalState,
 } from "@/lib/types";
 import { PhotoPrivacyEditor } from "./PhotoPrivacyEditor";
+import { assessmentIssue } from "@/lib/assessment";
 import { StatusBadge } from "./StatusBadge";
 import { HasilTerkirim } from "./cek/HasilTerkirim";
 import { LangkahLokasi } from "./cek/LangkahLokasi";
@@ -229,27 +230,18 @@ export function VerificationWizardClient({
     return null;
   }, [mismatchReason, physicalState, verdict, project.latestProgressPct, project.latestPhoto]);
 
-  const trimmedNoteLength = note.trim().length;
-  const isNoteValid =
-    trimmedNoteLength <= 280 &&
-    (verdict !== "tidak_sesuai" || trimmedNoteLength >= 10);
-
   const measurement = claimTarget(project);
   const observed = parseVolume(observedVolume);
   const invalidVolume = !!measurement && observedVolume.trim() !== "" &&
     (volumePct(measurement, observed) === null || (physicalState === "belum_ada" && observed !== 0) ||
       (physicalState === "sudah_selesai" && observed === 0));
   useEffect(() => setCheckedPhotos(false), [capturedPhoto, detailPhoto]);
-  const isStep3SelectionComplete =
-    checkedPhotos &&
-    (!resolution || resolutionVerdict === "masih_ada" ||
-      (resolutionVerdict === "teratasi" && verdict === "sesuai" && physicalState !== "belum_ada")) &&
-    !invalidVolume && (!peer || peerVerdict !== null) &&
-    signPresent !== null &&
-    physicalState !== null &&
-    verdict !== null &&
-    (verdict === "sesuai" || mismatchReason !== null) &&
-    isNoteValid;
+  const pendingIssue = assessmentIssue({
+    photosReady: !!capturedPhoto && !!detailPhoto && checkedPhotos,
+    physicalState, signPresent, invalidVolume, verdict, mismatchReason, note,
+    peerPending: !!peer && !peerVerdict,
+    resolution: resolution ? resolutionVerdict ?? "pending" : null,
+  });
 
   const currentProjectBadge = submittedResult
     ? submittedResult.project.badge
@@ -447,7 +439,7 @@ export function VerificationWizardClient({
         img.onload = () => resolve();
         img.onerror = () =>
           reject(new Error("Gagal memuat gambar proyek untuk simulasi kamera."));
-        img.src = project.heroImage;
+        img.src = project.workType === "penerangan_jalan" ? "/images/demo-lampu.svg" : project.heroImage;
       });
 
       const isSecondPhoto = capturedPhoto !== null;
@@ -488,45 +480,9 @@ export function VerificationWizardClient({
       return;
     }
 
-    if (signPresent === null) {
-      setSubmitError("Jawab dulu apakah papan proyek terpasang.");
-      return;
-    }
-
-    if (resolution && (!resolutionVerdict ||
-        (resolutionVerdict === "teratasi" && (verdict !== "sesuai" || physicalState === "belum_ada")))) {
-      setSubmitError("Periksa hasil cek perbaikan dan kondisi pekerjaan.");
-      return;
-    }
-    if (invalidVolume || (peer && !peerVerdict)) {
-      setSubmitError(invalidVolume ? "Periksa volume pekerjaan." : "Pilih hasil cek ulang temuan warga.");
-      return;
-    }
-    if (!physicalState || !verdict) {
-      setSubmitError("Pilih kondisi fisik dan penilaian Anda terlebih dahulu.");
-      return;
-    }
-
-    if (verdict === "tidak_sesuai" && !mismatchReason) {
-      setSubmitError("Pilih alasan ketidaksesuaian yang Anda temukan.");
-      return;
-    }
-
     const trimmedNote = note.trim();
-    if (trimmedNote.length > 280) {
-      setSubmitError("Catatan lapangan maksimal 280 karakter.");
-      return;
-    }
-
-    if (verdict === "tidak_sesuai" && trimmedNote.length < 10) {
-      setSubmitError(
-        "Tulis catatan faktual minimal 10 karakter untuk penilaian tidak sesuai.",
-      );
-      return;
-    }
-
-    if (contradictionMessage) {
-      setSubmitError(contradictionMessage);
+    if (pendingIssue || contradictionMessage) {
+      setSubmitError(pendingIssue ?? contradictionMessage);
       return;
     }
 
@@ -657,7 +613,7 @@ export function VerificationWizardClient({
   }
 
   return (
-    <div className="jd-task bg-white pb-8">
+    <div className="jd-task bg-white pb-8 [&_fieldset_legend]:text-base [&_fieldset_label]:rounded-xl [&_fieldset_label_span.text-xs]:text-sm">
       <div className="mx-auto max-w-[880px] px-4 sm:px-8">
         <header className="border-b border-line py-3 sm:py-5">
           <div className="flex flex-wrap items-center justify-between gap-x-3">
@@ -982,11 +938,10 @@ export function VerificationWizardClient({
                       {DEMO_TOOLS_ENABLED ? (
                       <button
                         type="button"
+                        disabled={capturing}
                         onClick={() => {
-                          setCameraUnavailableMsg(null);
-                          if (scenario === "s6_no_camera") {
-                            setScenario("normal");
-                          }
+                          if (scenario === "s6_no_camera") setScenario("normal");
+                          void handleCaptureDemoPhoto();
                         }}
                         className="min-h-11 rounded-full bg-navy px-4 text-xs font-semibold text-white hover:bg-navy-soft"
                       >
@@ -1033,7 +988,7 @@ export function VerificationWizardClient({
               <div className="mt-5 space-y-4">
                 <p className="text-sm font-semibold text-navy">
                   {capturedPhoto
-                    ? "Foto 2 dari 2: dekatkan kamera ke detail pekerjaan, misalnya permukaan cor, sambungan, atau ukuran."
+                    ? "Foto 2 dari 2: dekatkan kamera ke bagian pekerjaan yang ingin Anda periksa."
                     : "Foto 1 dari 2: ambil gambaran luas lokasi proyek. Foto papan proyek saja tidak dihitung sebagai bukti."}
                 </p>
                 {captureError ? (
@@ -1254,7 +1209,7 @@ export function VerificationWizardClient({
                         value={option.value}
                         checked={selected}
                         onChange={() => setPhysicalState(option.value)}
-                        className="sr-only"
+                        className="float-left mr-3 mt-0.5 size-5 accent-navy"
                       />
                       <span className="block text-sm font-bold text-navy">
                         {option.title}
@@ -1290,7 +1245,7 @@ export function VerificationWizardClient({
                       name="signPresent"
                       checked={signPresent === option.value}
                       onChange={() => setSignPresent(option.value)}
-                      className="sr-only"
+                      className="mr-2 size-5 accent-navy"
                     />
                     {option.label}
                   </label>
@@ -1318,7 +1273,7 @@ export function VerificationWizardClient({
                 <label
                   className={`cursor-pointer rounded-[20px] border p-4 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-navy ${
                     verdict === "sesuai"
-                      ? "border-field-green bg-[#EBF3EA]"
+                      ? "border-navy bg-sage"
                       : "border-[#E6ECE8] bg-[#F4F7F5] hover:border-navy"
                   }`}
                 >
@@ -1331,7 +1286,7 @@ export function VerificationWizardClient({
                       setVerdict("sesuai");
                       setMismatchReason(null);
                     }}
-                    className="sr-only"
+                    className="float-left mr-3 size-5 accent-navy"
                   />
                   <span className="block text-sm font-bold text-navy">
                     Sesuai laporan desa
@@ -1344,7 +1299,7 @@ export function VerificationWizardClient({
                 <label
                   className={`cursor-pointer rounded-[20px] border p-4 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-navy ${
                     verdict === "tidak_sesuai"
-                      ? "border-status-red bg-status-red-bg"
+                      ? "border-navy bg-sage"
                       : "border-[#E6ECE8] bg-[#F4F7F5] hover:border-navy"
                   }`}
                 >
@@ -1354,7 +1309,7 @@ export function VerificationWizardClient({
                     value="tidak_sesuai"
                     checked={verdict === "tidak_sesuai"}
                     onChange={() => setVerdict("tidak_sesuai")}
-                    className="sr-only"
+                    className="float-left mr-3 size-5 accent-navy"
                   />
                   <span className="block text-sm font-bold text-navy">
                     Tidak sesuai laporan
@@ -1477,7 +1432,7 @@ export function VerificationWizardClient({
               </div>
               {verdict === "tidak_sesuai" ? (
                 <p id="verification-note-help" className="mt-1 text-xs text-muted">
-                  Tulis fakta yang kamu lihat, tanpa nama orang. Minimal 10 karakter, maksimal 280 karakter.
+                  Tulis yang Anda lihat tanpa nama orang. Gunakan 10 sampai 280 karakter.
                 </p>
               ) : null}
               <textarea
@@ -1490,9 +1445,9 @@ export function VerificationWizardClient({
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder={
-                  verdict === "tidak_sesuai"
-                    ? "Tulis fakta yang kamu lihat, tanpa nama orang. Contoh: Panjang jalan dicor sekitar 180 m, ujung timur masih tanah."
-                    : "Tulis fakta yang kamu lihat, tanpa nama orang."
+                  project.workType === "penerangan_jalan"
+                    ? "Berapa titik lampu yang terpasang? Di mana letaknya?"
+                    : "Sebutkan bagian yang sudah dikerjakan dan lokasinya."
                 }
                 className="mt-2 w-full rounded-[20px] border border-[#DCE3DF] bg-[#F4F7F5] px-4 py-3 text-sm text-navy placeholder:text-subtle focus:border-field-green"
               />
@@ -1581,20 +1536,12 @@ export function VerificationWizardClient({
               </button>
 
               <div className="flex flex-wrap items-center gap-3">
-                {!isStep3SelectionComplete ? (
-                  <span className="text-xs font-medium text-muted">
-                    {verdict === "tidak_sesuai" &&
-                    mismatchReason !== null &&
-                    trimmedNoteLength < 10
-                      ? "Tulis catatan faktual minimal 10 karakter sebelum mengirim"
-                      : resolution && !resolutionVerdict ? "Pilih hasil cek perbaikan" : invalidVolume ? "Periksa volume pekerjaan" : peer && !peerVerdict ? "Pilih hasil cek ulang" : "Pilih kondisi fisik dan penilaian Anda terlebih dahulu"}
-                  </span>
-                ) : null}
+                <span role="status" className="text-sm text-muted">{pendingIssue}</span>
                 <button
                   type="submit"
                   disabled={
                     submitting ||
-                    !isStep3SelectionComplete ||
+                    pendingIssue !== null ||
                     contradictionMessage !== null
                   }
                   className="min-h-11 rounded-full bg-field-green-dark px-6 text-sm font-semibold text-white transition-colors hover:bg-navy disabled:cursor-not-allowed disabled:opacity-60"

@@ -100,7 +100,7 @@ export function ProjectListSection({
       </div>
       {!matches.length && (
         <div className="border-t border-line py-8">
-          {other ? <Link className="jd-link" href={"/proyek/" + other.code}>Buka {other.code} · {other.title} (TA {other.fiscalYear})</Link>
+          {other ? <Link className="jd-link" href={"/proyek/" + other.code}>Buka {other.code} · {other.title}{!other.title.includes(`(TA ${other.fiscalYear})`) && ` (TA ${other.fiscalYear})`}</Link>
             : field?.key === "pemerintahan" && field.projectCount === 0
               ? <p>{formatCompactMillion(field.budgetMillion)} untuk operasional desa. Tidak ada lokasi proyek di bidang ini.</p>
               : <p>Proyek belum ditemukan. Coba nama dusun atau ubah tahun anggaran.</p>}

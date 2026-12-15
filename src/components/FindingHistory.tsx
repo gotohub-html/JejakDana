@@ -19,7 +19,7 @@ export function FindingHistory({ project }: { project: ComputedProject }) {
           const label = closed ? "Selesai · dikonfirmasi warga"
             : f.status === "ditinjau" ? "Bukti ditinjau"
             : f.reviewReady ? "Menunggu cek warga"
-            : replies.length ? "Perlu tindak lanjut" : "Menunggu jawaban desa";
+            : replies.length ? "Perlu tindak lanjut" : "Desa belum menjawab temuan ini";
           const checks = f.checkIds ?? [];
           const review = f.status === "ditinjau";
           return (

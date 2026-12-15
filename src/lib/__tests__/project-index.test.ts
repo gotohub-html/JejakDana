@@ -44,10 +44,12 @@ describe("Daftar dan bukti proyek desa", () => {
     expect(index.find(p => p.code === "CM-07")?.latestProgressPct).toBeNull();
   });
 
-  test("skala grafik tetap linear dan tidak membagi dengan nol", () => {
-    expect(allocationWidth(73.2, 73.2)).toBe(100);
-    expect(allocationWidth(17.5, 73.2).toFixed(2)).toBe("23.91");
-    expect(allocationWidth(0, 0)).toBe(0);
+  test("lebar batang memakai seluruh APBDes sebagai pembanding", () => {
+    expect(allocationWidth(73.2)).toBe(73.2);
+    expect(allocationWidth(17.5)).toBe(17.5);
+    expect(allocationWidth(0)).toBe(0);
+    expect(allocationWidth(101)).toBe(100);
+    expect(allocationWidth(NaN)).toBe(0);
   });
 
   test("draf memisahkan riwayat lama dari bukti dua foto", () => {

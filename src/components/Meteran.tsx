@@ -26,14 +26,14 @@ export function Meteran({ disbursedPct, progressPct, tone = "light", size = "sm"
 
   return (
     <div role="img" aria-label={label} data-motion="compare" className={`w-full ${text}`}>
-      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 text-xs sm:text-sm">
+      <div className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 ${size === "lg" ? "text-sm sm:text-base" : "text-sm"}`}>
         <span className={muted}>Dana cair</span>
         <span className={`relative overflow-hidden rounded-full ${barH} ${track}`}>
           <span data-fill className={`absolute inset-y-0 left-0 rounded-full ${cash}`} style={{ width: `${disbursedPct}%` }} />
         </span>
         <strong className="font-kpi text-right tabular">{disbursedPct}%</strong>
 
-        <span className={muted}>Fisik</span>
+        <span className={muted}>{size === "lg" ? "Fisik menurut desa" : "Fisik"}</span>
         <span className={`relative overflow-hidden rounded-full ${barH} ${track}`}>
           {progressPct !== null ? (
             <span data-fill className={`absolute inset-y-0 left-0 rounded-full ${work}`} style={{ width: `${progressPct}%` }} />
@@ -61,8 +61,8 @@ export function Meteran({ disbursedPct, progressPct, tone = "light", size = "sm"
         <span aria-hidden="true" />
       </div>
       {gap === null ? <p className={`text-xs ${muted}`}>Fisik belum dilaporkan</p> : showGap ? (
-        <p className={`text-xs font-semibold tabular ${muted}`}>
-          {gap > 0 ? "Dana cair" : "Progres fisik"} lebih tinggi {Math.abs(gap)} poin persentase
+        <p className={`text-sm tabular ${muted}`}>
+          {size === "lg" ? (gap > 0 ? "Dana cair lebih tinggi" : "Progres fisik lebih tinggi") : "Selisih"} {Math.abs(gap)} poin persentase
         </p>
       ) : null}
     </div>
