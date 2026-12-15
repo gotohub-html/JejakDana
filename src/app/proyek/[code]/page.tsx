@@ -273,20 +273,17 @@ export default async function ProjectDetailPage({
 
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <StatusBadge badge={project.badge} />
-                <span className="inline-flex items-center rounded-full bg-sage px-3 py-1 text-xs font-semibold text-field-green-dark">
-                  {project.fieldLabel}
-                </span>
                 {project.anomalies.map((signal) => (
                   <span
                     key={`${signal.kind}-${signal.relatedCode ?? ""}`}
-                    className="inline-flex items-center rounded-full border border-dashed border-line bg-surface px-3 py-1 text-xs font-medium text-navy tabular"
+                    className="text-sm text-muted tabular"
                   >
                     {formatAnomalyChipText(signal, duplicateDistanceM)}
                   </span>
                 ))}
               </div>
 
-              <h1 className="mt-3 text-[clamp(1.7rem,5vw,3.5rem)] font-bold leading-[1.08] tracking-tight text-navy">
+              <h1 className="mt-3 text-[26px] font-bold leading-tight tracking-tight text-navy sm:text-4xl">
                 {project.title}
               </h1>
 
@@ -300,7 +297,7 @@ export default async function ProjectDetailPage({
             </div>
 
             <div className="min-w-0 lg:col-span-5 lg:pt-6">
-              <div className="grid grid-cols-3 gap-2.5 rounded-[24px] p-4 sm:gap-4 sm:p-5 jejak-glass-card">
+              <div className="grid grid-cols-3 gap-2 border-y border-line py-4 sm:gap-4">
                 <div className="min-w-0">
                   <p className="text-xs font-medium text-muted">
                     Pagu anggaran
@@ -327,6 +324,13 @@ export default async function ProjectDetailPage({
                 </div>
               </div>
 
+              <div className="mt-4">
+                <Meteran size="lg" disbursedPct={project.disbursedPct} progressPct={project.latestProgressPct}/>
+                {measured && <p className="mt-2 text-sm text-muted">Menurut desa, {measured} selesai.</p>}
+                {project.openFindingCount > 0 && (
+                  <a className="jd-link" href="#tindak-lanjut">Lihat {project.openFindingCount} temuan terbuka</a>
+                )}
+              </div>
               <ProjectActionBar projectCode={project.code} initialUser={user} />
             </div>
           </section>
@@ -343,8 +347,7 @@ export default async function ProjectDetailPage({
                   <h2 className="mb-4 text-base font-bold text-white">
                     Kondisi terbaru {project.latestPhoto && "· " + formatShortDate(project.latestPhoto.capturedAtLabel)}
                   </h2>
-                  <Meteran tone="dark" size="lg" disbursedPct={project.disbursedPct} progressPct={project.latestProgressPct}/>
-                  <p className="mt-2 text-xs text-white/85">Progres fisik mengikuti laporan terakhir dari desa.</p>
+                  <p className="mt-2 text-sm text-white/90">{project.latestProgressPct === null ? "Desa belum melaporkan progres fisik." : "Desa melaporkan " + project.latestProgressPct + "% pekerjaan selesai."}</p>
                   {project.findings.length > 0 && (
                     <a href="#tindak-lanjut" className="mt-2 flex min-h-11 items-center text-sm font-semibold text-white underline underline-offset-4">
                       {project.openFindingCount ? project.openFindingCount + " temuan belum selesai" : "Temuan selesai"} · Lihat bukti
@@ -512,7 +515,7 @@ export default async function ProjectDetailPage({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-xl font-bold tracking-tight text-navy">
-                    Tanggapan perangkat desa (hak jawab)
+                    Keterangan umum desa (hak jawab)
                   </h2>
                   <div className="flex items-center gap-3 text-xs">
                     {chronologicalResponses[0] ? (
@@ -588,7 +591,10 @@ export default async function ProjectDetailPage({
                       {" "}menilai tidak sesuai
                     </p>
                     <p className="mt-2 text-sm leading-relaxed text-muted">
-                      {project.validMismatchCount} laporan tidak sesuai memenuhi syarat tindak lanjut.
+                      {project.validMismatchCount > 0
+                        ? project.validMismatchCount + " laporan tidak sesuai dengan dua foto memenuhi syarat pada putaran ini."
+                        : "Belum ada laporan tidak sesuai dengan dua foto yang memenuhi syarat pada putaran ini."}
+                      {project.openFindingCount > 0 && " Temuan yang masih terbuka tetap perlu ditindaklanjuti."}
                     </p>
                   </>
                 )}

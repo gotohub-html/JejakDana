@@ -321,7 +321,7 @@ export function LoginClient({
 
             <section aria-labelledby="masuk-warga" className="py-6 sm:py-8">
               <h2 id="masuk-warga" className="text-lg font-bold tracking-tight text-navy">
-                Masuk dengan tautan email
+                Gunakan email
               </h2>
               {sentTo ? (
                 <div role="status" className="mt-3 rounded-[20px] border border-sage-border bg-sage p-4 text-sm leading-relaxed text-navy">
@@ -361,7 +361,7 @@ export function LoginClient({
                     disabled={loadingTarget === "email"}
                     className="mt-4 flex min-h-11 w-full items-center justify-center rounded-full bg-navy px-5 text-sm font-semibold text-white transition-colors hover:bg-navy-soft disabled:opacity-60"
                   >
-                    {loadingTarget === "email" ? "Mengirim tautan..." : "Kirim tautan masuk"}
+                    {loadingTarget === "email" ? "Mengirim tautan..." : "Kirim tautan"}
                   </button>
                 </form>
               )}

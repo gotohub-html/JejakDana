@@ -31,6 +31,6 @@ export function filterProjects(projects: readonly ProjectSummary[], filters: Fil
   );
 }
 
-export function allocationWidth(share: number, maximum: number) {
-  return maximum > 0 ? Math.max(0, Math.min(100, 100 * share / maximum)) : 0;
+export function allocationWidth(share: number) {
+  return Number.isFinite(share) ? Math.max(0, Math.min(100, share)) : 0;
 }

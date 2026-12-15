@@ -303,7 +303,7 @@ function AccountNavMenu({
           <span className="max-w-[96px] truncate xl:max-w-[128px]">
             {formatShortUserName(user)}
           </span>
-          <span className="shrink-0 rounded-full bg-navy px-2.5 py-0.5 text-xs font-semibold text-white">
+          <span className="hidden shrink-0 rounded-full bg-navy px-2.5 py-0.5 text-xs font-semibold text-white xl:inline">
             {formatShortRoleTag(user.role)}
           </span>
           <ChevronDown
@@ -759,7 +759,7 @@ export function BrandHeader({
                 }`}
               >
                 <Wrench size={13} aria-hidden="true" />
-                <span>Panel Perangkat</span>
+                <span>Panel<span className="hidden xl:inline"> Perangkat</span></span>
               </Link>
             ) : null}
 

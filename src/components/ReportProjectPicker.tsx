@@ -31,7 +31,15 @@ export function ReportProjectPicker({ projects }: { projects: readonly ReportPro
           <li key={p.code}>
             <button type="button" className="flex w-full items-center justify-between gap-4 py-4 text-left hover:bg-surface"
               aria-expanded={open === p.code} aria-controls={"pilihan-" + p.code}
-              onClick={() => setOpen(open === p.code ? null : p.code)}>
+              onClick={event => {
+                const trigger = event.currentTarget;
+                setOpen(open === p.code ? null : p.code);
+                if (open !== p.code) requestAnimationFrame(() => {
+                  const row = trigger.closest("li");
+                  if (row && row.getBoundingClientRect().bottom > window.innerHeight - 100)
+                    row.scrollIntoView({block: "center"});
+                });
+              }}>
               <span>
                 <span className="flex flex-wrap items-center gap-2 text-xs text-muted">
                   {p.code} · TA {p.fiscalYear}<StatusBadge badge={p.badge} compact />

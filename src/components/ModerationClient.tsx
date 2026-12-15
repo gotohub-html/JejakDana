@@ -344,7 +344,7 @@ export function ModerationClient({
   }
 
   return (
-    <div className="w-full bg-white px-5 py-8 sm:px-8 lg:px-16 xl:px-20 2xl:px-28 md:py-12">
+    <div className="mx-auto w-full max-w-[1320px] bg-white px-5 py-6 sm:px-8 lg:px-12 md:py-10">
       <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2">
         <nav
           aria-label="Breadcrumb"
@@ -370,12 +370,12 @@ export function ModerationClient({
         </Link>
       </div>
 
-      <header className="rounded-[28px] bg-[#0B1F3B] p-6 text-white sm:p-7">
+      <header className="border-b border-line pb-4 text-navy">
         <h1 className="text-2xl font-bold tracking-tight md:text-4xl">
-          Moderasi Laporan Warga
+          Moderasi laporan warga
         </h1>
-        <details className="mt-2 max-w-3xl text-sm text-white/90">
-          <summary className="cursor-pointer font-semibold">Aturan moderasi</summary>
+        <details className="mt-2 max-w-prose text-base text-muted">
+          <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-field-green-dark underline">Aturan moderasi</summary>
           <p className="mt-2 leading-relaxed">
             Aturan moderasi terbuka: menyembunyikan foto buram, di luar konteks,
             atau duplikat akan mengeluarkannya dari hitungan publik dan langsung
@@ -602,7 +602,7 @@ export function ModerationClient({
           {allEntries.length ? "Tidak ada hasil. Ubah filter atau hapus kata pencarian." : "Belum ada laporan warga untuk ditinjau."}
         </div>
       ) : (
-        <ul className="mt-5 space-y-4">
+        <ul className="mt-5 divide-y divide-line border-y border-line">
           {filteredEntries.map((entry) => {
             const v = entry.verification;
             const p = entry.project;
@@ -615,11 +615,7 @@ export function ModerationClient({
             return (
               <li
                 key={v.id}
-                className={`rounded-[24px] border p-5 sm:p-6 ${
-                  isHidden
-                    ? "border-[#E8C589] bg-[#FFFBF2]"
-                    : "border-[#E4EAE6] bg-white"
-                }`}
+                className="py-5 sm:py-6 [&_details_button]:rounded-xl [&_details_button]:text-sm [&_details_p]:text-sm"
               >
                 <div className="grid gap-5 lg:grid-cols-12">
                   <div className="lg:col-span-3">
@@ -696,14 +692,14 @@ export function ModerationClient({
                         </span>
                       </div>
 
-                      <p className="mt-2.5 text-xs font-semibold text-navy">
+                      <p className="mt-2.5 text-sm text-muted">
                         Kondisi fisik: {formatPhysicalState(v.physicalState)}
                         {v.mismatchReason
                           ? `, alasan: ${formatMismatchReason(v.mismatchReason)}`
                           : ""}
                       </p>
 
-                      <p className="mt-1.5 text-sm leading-relaxed text-navy">
+                      <p className="mt-2 max-w-prose text-base leading-relaxed text-navy [overflow-wrap:anywhere]">
                         {v.note || "Tidak ada catatan tambahan dari warga."}
                       </p>
                     </div>
@@ -727,15 +723,14 @@ export function ModerationClient({
                     </div>
                   </div>
 
-                  <div className="flex flex-col justify-between gap-3 rounded-[20px] border border-[#E6ECE8] bg-[#F4F7F5] p-4 lg:col-span-4">
+                  <details className="self-start border-t border-line pt-2 lg:col-span-4 lg:border-t-0 lg:border-l lg:pl-5">
+                    <summary className="min-h-11 cursor-pointer py-3 text-base font-semibold text-navy underline underline-offset-4">
+                      {isHidden ? "Lihat alasan moderasi" : "Tinjau laporan"} · {v.userLabel}
+                    </summary>
                     {!isHidden ? (
                       <div>
-                        <p className="text-xs font-bold text-navy">
-                          Tindakan moderasi
-                        </p>
-                        <p className="mt-1 text-xs text-muted">
-                          Pilih alasan cepat atau tulis alasan khusus sebelum
-                          menyembunyikan laporan dari tampilan publik.
+                        <p className="mt-1 text-sm text-muted">
+                          Pilih atau tulis alasan sebelum menyembunyikan laporan.
                         </p>
 
                         <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -907,7 +902,7 @@ export function ModerationClient({
                         tindakan.
                       </p>
                     ) : null}
-                  </div>
+                  </details>
                 </div>
               </li>
             );

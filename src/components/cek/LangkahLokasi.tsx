@@ -74,13 +74,13 @@ export function LangkahLokasi({
             type="button"
             disabled={geoLoading}
             onClick={onRequestGps}
-            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-navy px-5 text-sm font-semibold text-white transition-colors hover:bg-navy-soft disabled:opacity-60"
+            className={ready ? "jd-secondary gap-2" : "jd-primary gap-2"}
           >
             <LocateFixed size={16} aria-hidden="true" />
             <span>{geoLoading ? "Mengunci GPS..." : "Gunakan lokasi saya"}</span>
           </button>
           <span className="inline-flex min-h-11 items-center rounded-full border border-[#E6ECE8] bg-[#F4F7F5] px-4 text-xs font-semibold text-navy tabular">
-            Batas kuorum {GEOFENCE_RADIUS_M} m
+            Radius proyek {GEOFENCE_RADIUS_M} m
           </span>
         </div>
         {isGeoPending && geoMessage ? (
