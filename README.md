@@ -194,4 +194,4 @@ anti-slop/             Catatan audit desain dan kode
 
 ## Tim
 
-Tim JejakDana, Techcomfest 2027.
+Tim Bismillah, JejakDana, Techcomfest 2027.
