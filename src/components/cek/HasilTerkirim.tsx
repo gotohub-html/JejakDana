@@ -63,7 +63,11 @@ export function HasilTerkirim({ project, result, publicRecord }: HasilTerkirimPr
                 : submittedResult.verification.accountAgeDays <
                     MIN_ACCOUNT_AGE_DAYS
                   ? `Laporan diterbitkan untuk transparansi, namun akun berusia ${submittedResult.verification.accountAgeDays} hari (kurang dari ${MIN_ACCOUNT_AGE_DAYS} hari) sehingga tidak dihitung ke kuorum status merah.`
-                  : "Laporan Anda tercatat sebagai konfirmasi bahwa kondisi fisik di lapangan sesuai dengan laporan."}
+                  : submittedResult.verification.verdict === "tidak_sesuai"
+                    ? "Laporan tidak sesuai tercatat. Periksa status terbaru di halaman proyek."
+                    : project.latestProgressPct === null
+                      ? "Anda menilai pekerjaan sesuai rencana. Desa belum melaporkan progres fisik."
+                      : "Anda menilai kondisi fisik di lapangan sesuai dengan laporan desa."}
         </p>
         {submittedResult.project.findings.length > 0 && (
           <Link href={"/proyek/" + project.code + "#tindak-lanjut"}

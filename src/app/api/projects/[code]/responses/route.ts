@@ -86,7 +86,7 @@ export async function POST(
     const result = await addOfficialResponse({
       projectCode: code,
       uploadedBy: user,
-      authorName: user.name.split(" (")[0] || "Perangkat Desa",
+      authorName: "Perangkat Desa",
       findingId: parsed.data.findingId,
       message: parsed.data.message,
       photoDataUrl: parsed.data.photoDataUrl,

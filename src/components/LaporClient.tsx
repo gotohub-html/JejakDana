@@ -88,7 +88,7 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
     draft.includes("127.0.0.1");
 
   async function verifyDraftSource() {
-    if (stale || checking) return false;
+    if (stale || checking || !draft.trim()) return false;
     setChecking(true);
     try {
       const res = await fetch("/api/projects/" + encodeURIComponent(project.code), { cache: "no-store" });
@@ -267,6 +267,7 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
 
           {aiEnabled && !stale && !checking && <WritingHelp kind="draft" project={project} value={draft} original={initialDraft} change={handleDraftChange} />}
 
+          {!draft.trim() && <p role="status" className="mt-2 text-sm text-muted">Isi draf atau pilih Reset draf sebelum menyalin atau mengunduh.</p>}
           {copyError ? (
             <p role="alert" className="mt-2 text-sm font-medium text-status-red">
               {copyError}
@@ -276,7 +277,7 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
           <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t border-line-soft pt-4">
             <button
               type="button"
-              disabled={checking || stale}
+              disabled={checking || stale || !draft.trim()}
               onClick={handleCopy}
               className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold text-white transition-colors disabled:opacity-60 ${
                 copied
@@ -299,7 +300,7 @@ export function LaporClient({ project, origin, aiEnabled }: LaporClientProps) {
 
             <button
               type="button"
-              disabled={checking || stale}
+              disabled={checking || stale || !draft.trim()}
               onClick={handleDownloadTxt}
               className="jd-secondary disabled:opacity-60"
             >

@@ -1027,6 +1027,7 @@ describe("JejakDana deterministic badge & anomaly rules", () => {
     ).toBe(false);
     expect(canAccessHiddenEvidenceVillages(demoAdmin, [villageA])).toBe(false);
     expect(canAccessHiddenEvidenceVillages(demoAdmin, [villageDemo])).toBe(true);
+    expect(canAccessHiddenEvidenceVillages(globalNonDemoAdmin, [villageDemo])).toBe(false);
     expect(
       canAccessHiddenEvidenceVillages(globalNonDemoAdmin, [villageA, villageB]),
     ).toBe(true);

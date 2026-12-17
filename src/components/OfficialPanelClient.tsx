@@ -21,14 +21,15 @@ import {
   SlidersHorizontal,
   Upload,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { detectDuplicatePhoto } from "@/lib/anomaly";
 import {
   applyManualBlackoutToPhoto,
+  hasPrivacyMask,
   processFieldPhotoFromSource,
   type CapturedFieldPhoto,
 } from "@/lib/camera";
-import { warmupPersonPrivacyEngine } from "@/lib/person-privacy";
+import { useFieldCamera } from "./useFieldCamera";
 import { DEMO_TOOLS_ENABLED as demoConfigured } from "@/lib/demo-tools";
 import { readDeviceLocation } from "@/lib/device-location";
 import { projectGeofence, offsetCoordinatesMeters } from "@/lib/geo";
@@ -158,21 +159,9 @@ export function OfficialPanelClient({
   const [activeTab, setActiveTab] = useState<OfficialPanelTab>(initialTab);
   const [selectedCode, setSelectedCode] = useState<string>(defaultSelectedCode);
 
-
   useEffect(() => {
     setActiveTab(initialTab);
   }, [initialTab]);
-
-  useEffect(() => {
-    if (initialProjectCode) {
-      const matched = projects.find(
-        (p) => p.code.toUpperCase() === initialProjectCode.toUpperCase(),
-      );
-      if (matched) {
-        setSelectedCode(matched.code);
-      }
-    }
-  }, [initialProjectCode, projects]);
 
   const selectedProject = useMemo(() => {
     return (
@@ -191,7 +180,6 @@ export function OfficialPanelClient({
     readonly lng: number;
     readonly accuracyM: number;
   } | null>(null);
-  const [cameraOpen, setCameraOpen] = useState<boolean>(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [processingPhoto, setProcessingPhoto] = useState<boolean>(false);
   const [capturedPhoto, setCapturedPhoto] =
@@ -213,28 +201,11 @@ export function OfficialPanelClient({
   );
 
 
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-
-  function stopCameraStream() {
-    if (streamRef.current) {
-      for (const track of streamRef.current.getTracks()) {
-        track.stop();
-      }
-      streamRef.current = null;
-    }
-    setCameraOpen(false);
-  }
-
-  useEffect(() => {
-    return () => {
-      if (streamRef.current) {
-        for (const track of streamRef.current.getTracks()) {
-          track.stop();
-        }
-      }
-    };
-  }, []);
+  const isOfficialRole = user?.role === "perangkat_desa";
+  const { videoRef, cameraOpen, opening, start, stop: stopCameraStream } = useFieldCamera(
+    isOfficialRole && activeTab === "progres" ? selectedProject?.code : undefined,
+    setCameraError,
+  );
 
   const simulatedCoords = useMemo(() => {
     if (!selectedProject) {
@@ -264,7 +235,6 @@ export function OfficialPanelClient({
     return { ...deviceGeo, distanceM: check.distanceM, withinGeofence: check.withinGeofence };
   }, [DEMO_TOOLS_ENABLED, deviceGeo, selectedProject, simulatedCoords]);
 
-  const isOfficialRole = user?.role === "perangkat_desa";
 
   const prevProgressPct = selectedProject?.latestProgressPct ?? null;
   const measurement = workTarget(selectedProject);
@@ -278,6 +248,7 @@ export function OfficialPanelClient({
 
 
   function handleTabChange(nextTab: OfficialPanelTab) {
+    if (nextTab !== "progres") stopCameraStream();
     setActiveTab(nextTab);
     if (selectedProject) {
       syncPanelQueryParams(selectedProject.code, nextTab);
@@ -285,9 +256,10 @@ export function OfficialPanelClient({
   }
 
   function handleSelectProject(code: string) {
+    if (code === selectedCode || processingPhoto || isUploading) return;
     stopCameraStream();
+    setDeviceGeo(null);
     setSelectedCode(code);
-    syncPanelQueryParams(code, activeTab);
     const nextProject = projects.find((p) => p.code === code);
     setCapturedPhoto(null);
     setDuplicateAlert(null);
@@ -299,6 +271,11 @@ export function OfficialPanelClient({
     setVolumeInput("");
     setManualPct(nextProject?.latestProgressPct ?? 0);
   }
+
+  useEffect(() => {
+    const code = initialProjectCode?.toUpperCase();
+    if (code && projects.some(p => p.code === code)) handleSelectProject(code);
+  }, [initialProjectCode]);
 
   async function handleLogout() {
     setAuthLoading(true);
@@ -349,48 +326,9 @@ export function OfficialPanelClient({
     }
   }
 
-  async function handleStartCamera() {
-    if (!isOfficialRole) {
-      return;
-    }
-    warmupPersonPrivacyEngine();
-    if (!DEMO_TOOLS_ENABLED) {
-      try {
-        setDeviceGeo(await readDeviceLocation());
-      } catch (err) {
-        setCameraError(err instanceof Error ? err.message : "Lokasi belum terbaca.");
-        return;
-      }
-    }
+  function handleStartCamera() {
     setCameraError(null);
-    if (
-      typeof navigator === "undefined" ||
-      !navigator.mediaDevices ||
-      typeof navigator.mediaDevices.getUserMedia !== "function"
-    ) {
-      setCameraError(
-        "Perangkat atau peramban ini tidak mendukung akses kamera langsung. Gunakan tombol ambil foto progres simulasi.",
-      );
-      return;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment" },
-        audio: false,
-      });
-      streamRef.current = stream;
-      setCameraOpen(true);
-      requestAnimationFrame(() => {
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          void videoRef.current.play().catch(() => {});
-        }
-      });
-    } catch {
-      setCameraError(
-        "Izin kamera ditolak atau kamera tidak tersedia. Gunakan simulasi foto progres untuk melanjutkan uji.",
-      );
-    }
+    void start();
   }
 
   async function handleCaptureFromCamera() {
@@ -404,7 +342,6 @@ export function OfficialPanelClient({
     try {
       const location = DEMO_TOOLS_ENABLED ? coords : await readDeviceLocation();
       if (!location || !videoRef.current) throw new Error("Kamera atau lokasi belum siap.");
-      if (!DEMO_TOOLS_ENABLED) setDeviceGeo(location);
       const gps = projectGeofence(location.lat, location.lng, selectedProject);
       const result = await processFieldPhotoFromSource({
         source: videoRef.current,
@@ -413,6 +350,8 @@ export function OfficialPanelClient({
         coordinates: { lat: location.lat, lng: location.lng },
         faceBlurEnabled,
       });
+      if (!videoRef.current) return;
+      setDeviceGeo(location);
       setCapturedPhoto(result);
       const dup = detectDuplicatePhoto(
         result.photoHash,
@@ -433,9 +372,7 @@ export function OfficialPanelClient({
   }
 
   async function handleSimulatePhoto(overrideHash?: string) {
-    if (!selectedProject || !isOfficialRole) {
-      return;
-    }
+    if (!selectedProject || !isOfficialRole || !DEMO_TOOLS_ENABLED) return;
     stopCameraStream();
     setProcessingPhoto(true);
     setCameraError(null);
@@ -508,9 +445,7 @@ export function OfficialPanelClient({
             lat: coords.lat,
             lng: coords.lng,
             gpsAccuracyM: coords.accuracyM,
-            faceBlurApplied:
-              capturedPhoto.faceBlur.method !== "off" ||
-              capturedPhoto.faceBlur.manualStrokes > 0,
+            faceBlurApplied: hasPrivacyMask(capturedPhoto),
             decreaseReason: isProgressDecreased
               ? decreaseReason.trim()
               : undefined,
@@ -539,6 +474,7 @@ export function OfficialPanelClient({
         ),
       );
       setUploadOutcome(outcome);
+      setManualPct(outcome.progress.progressPct);
       setVolumeInput("");
       setCapturedPhoto(null);
       setDuplicateAlert(null);
@@ -724,7 +660,11 @@ export function OfficialPanelClient({
             <ProjectPicker
               projects={urgencyProjects}
               selectedCode={selectedProject.code}
-              onSelect={handleSelectProject}
+              disabled={processingPhoto || isUploading}
+              onSelect={code => {
+                handleSelectProject(code);
+                syncPanelQueryParams(code, activeTab);
+              }}
             />
 
             <Link
@@ -973,7 +913,7 @@ export function OfficialPanelClient({
                         : "bg-status-amber-bg text-status-amber"
                     }`}
                   >
-                    {coords ? `GPS ${coords.distanceM} m` : "GPS belum terbaca"}
+                    {coords ? `GPS ${coords.distanceM} m` : "GPS dibaca saat memotret"}
                   </span>
                 </div>
 
@@ -993,12 +933,12 @@ export function OfficialPanelClient({
                 <div className={`mt-4 grid gap-2.5 ${DEMO_TOOLS_ENABLED ? "sm:grid-cols-2" : ""}`}>
                   <button
                     type="button"
-                    disabled={processingPhoto || !isOfficialRole}
+                    disabled={processingPhoto || !isOfficialRole || opening || cameraOpen || isUploading}
                     onClick={handleStartCamera}
                     className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-line-strong bg-surface px-4 text-xs font-semibold text-navy transition-colors hover:bg-sage disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Camera size={15} />
-                    <span>Aktifkan kamera perangkat</span>
+                    <span>{opening ? "Membuka kamera..." : "Aktifkan kamera perangkat"}</span>
                   </button>
 
                   {DEMO_TOOLS_ENABLED ? (
@@ -1116,6 +1056,7 @@ export function OfficialPanelClient({
                         <div className="mt-2 grid gap-2 sm:grid-cols-2">
                           <button
                             type="button"
+                            disabled={!!capturedPhoto || processingPhoto}
                             onClick={() => setGpsMode("within")}
                             className={`min-h-11 rounded-full border px-4 text-left text-xs font-semibold transition-colors ${
                               gpsMode === "within"
@@ -1127,6 +1068,7 @@ export function OfficialPanelClient({
                           </button>
                           <button
                             type="button"
+                            disabled={!!capturedPhoto || processingPhoto}
                             onClick={() => setGpsMode("outside")}
                             className={`min-h-11 rounded-full border px-4 text-left text-xs font-semibold transition-colors ${
                               gpsMode === "outside"

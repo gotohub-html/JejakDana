@@ -51,6 +51,7 @@ export default async function KelolaPage({ searchParams }: KelolaPageProps) {
       <main className="relative flex-1 overflow-x-clip">
         <div className="relative z-20">
           <OfficialPanelClient
+            key={user?.id}
             initialProjects={snapshot.projects}
             initialUser={user}
             initialProjectCode={initialProjectCode}

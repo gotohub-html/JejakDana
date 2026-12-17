@@ -71,7 +71,7 @@ export const verificationSubmitSchema = z
     lat: z.number().min(-90).max(90),
     lng: z.number().min(-180).max(180),
     gpsAccuracyM: z.number().min(0).max(5000),
-    faceBlurApplied: z.boolean().default(true),
+    faceBlurApplied: z.boolean().default(false),
     simulateRateLimit: z.boolean().optional(),
   })
   .superRefine((data, ctx) => {
@@ -136,7 +136,7 @@ export const progressSubmitSchema = z.object({
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),
   gpsAccuracyM: z.number().min(0).max(5000),
-  faceBlurApplied: z.boolean().default(true),
+  faceBlurApplied: z.boolean().default(false),
   decreaseReason: z.string().trim().max(300).optional(),
 }).refine(data => (data.completedVolume === undefined) !== (data.progressPct === undefined), {
   message: "Kirim satu nilai progres sesuai metode pengukuran proyek.",
