@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Camera, FileText, ImagePlus, Trash2, Upload } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   applyManualBlackoutToResponsePhoto,
   compressOfficialResponsePhoto,
@@ -11,7 +11,7 @@ import {
 } from "@/lib/camera";
 import { DEMO_TOOLS_ENABLED } from "@/lib/demo-tools";
 import { isIllustrationPhoto } from "@/lib/illustration";
-import { warmupPersonPrivacyEngine } from "@/lib/person-privacy";
+import { useFieldCamera } from "../useFieldCamera";
 import type { ComputedProject } from "@/lib/types";
 import { IllustrationTag } from "../IllustrationTag";
 import { PhotoPrivacyEditor } from "../PhotoPrivacyEditor";
@@ -49,77 +49,18 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
   const [privacyMaskEnabled, setPrivacyMaskEnabled] = useState<boolean>(true);
   const [photoProcessing, setPhotoProcessing] = useState<boolean>(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
-  const [cameraOpen, setCameraOpen] = useState<boolean>(false);
-
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
+  const { videoRef, cameraOpen, opening, start, stop: stopCameraStream } =
+    useFieldCamera(isOfficialRole ? project.code : undefined, setPhotoError);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-
-  function stopCameraStream() {
-    if (streamRef.current) {
-      for (const track of streamRef.current.getTracks()) {
-        track.stop();
-      }
-      streamRef.current = null;
-    }
-    if (videoRef.current) {
-      videoRef.current.srcObject = null;
-    }
-    setCameraOpen(false);
-  }
-
-  useEffect(() => {
-    return () => {
-      if (streamRef.current) {
-        for (const track of streamRef.current.getTracks()) {
-          track.stop();
-        }
-        streamRef.current = null;
-      }
-    };
-  }, []);
 
   const sortedResponsesChronological = useMemo(
     () => [...project.responses].sort((a, b) => a.createdAtIso.localeCompare(b.createdAtIso)),
     [project],
   );
 
-  async function handleOpenCamera() {
-    if (!isOfficialRole) {
-      return;
-    }
-    warmupPersonPrivacyEngine();
+  function handleOpenCamera() {
     setPhotoError(null);
-    if (
-      typeof navigator === "undefined" ||
-      !navigator.mediaDevices ||
-      typeof navigator.mediaDevices.getUserMedia !== "function"
-    ) {
-      setPhotoError(
-        "Perangkat atau peramban ini tidak mendukung kamera langsung. Gunakan tombol Pilih foto lampiran.",
-      );
-      return;
-    }
-    try {
-      stopCameraStream();
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment" },
-        audio: false,
-      });
-      streamRef.current = stream;
-      setCameraOpen(true);
-      requestAnimationFrame(() => {
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          void videoRef.current.play().catch(() => {});
-        }
-      });
-    } catch {
-      stopCameraStream();
-      setPhotoError(
-        "Izin kamera ditolak atau kamera tidak tersedia. Gunakan tombol Pilih foto lampiran.",
-      );
-    }
+    void start();
   }
 
   async function handleCaptureCameraPhoto() {
@@ -132,6 +73,7 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
       const compressed = await compressOfficialResponsePhoto(videoRef.current, {
         privacyMaskEnabled,
       });
+      if (!videoRef.current) return;
       setAttachedPhoto(compressed);
       stopCameraStream();
     } catch (err) {
@@ -406,7 +348,7 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
             <div className="mt-3 flex flex-wrap gap-2.5">
               <button
                 type="button"
-                disabled={!isOfficialRole || photoProcessing}
+                disabled={!isOfficialRole || photoProcessing || opening || cameraOpen}
                 onClick={handleOpenCamera}
                 className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong bg-white px-4 text-xs font-semibold text-navy transition-colors hover:bg-sage disabled:cursor-not-allowed disabled:opacity-50"
               >
@@ -426,7 +368,7 @@ export function HakJawabTab({ project, isOfficialRole, onProjectUpdated }: TabPr
                 </span>
               </button>
 
-              {DEMO_TOOLS_ENABLED ? (
+              {DEMO_TOOLS_ENABLED && project.villageInfo?.isDemo ? (
                 <button
                   type="button"
                   disabled={!isOfficialRole || photoProcessing}

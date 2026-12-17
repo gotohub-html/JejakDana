@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import type { DemoUser } from "@/lib/types";
 
 export const SESSION_EVENT_NAME = "jejakdana:session-changed";
@@ -14,10 +14,28 @@ export interface ClientLogoutResult {
   readonly error?: string;
 }
 
+type SessionData = { user: DemoUser | null; demoLoginEnabled: boolean };
+let pending: Promise<SessionData | null> | undefined;
+
+function readSession() {
+  if (pending) return pending;
+  const request = fetch("/api/auth/session", { cache: "no-store" })
+    .then(res => res.ok ? res.json() as Promise<SessionData> : null)
+    .catch(() => null)
+    .then(data => {
+      if (pending !== request) return null;
+      pending = undefined;
+      return data;
+    });
+  pending = request;
+  return request;
+}
+
 export function emitSessionChanged(user: DemoUser | null): void {
   if (typeof window === "undefined") {
     return;
   }
+  pending = undefined;
   window.dispatchEvent(
     new CustomEvent<DemoUser | null>(SESSION_EVENT_NAME, { detail: user }),
   );
@@ -74,7 +92,6 @@ export function useSyncedSession(
   user: DemoUser | null;
   setUser: (next: DemoUser | null) => void;
   demoLoginEnabled: boolean;
-  refreshSession: () => Promise<DemoUser | null>;
 } {
   const [user, setUser] = useState<DemoUser | null>(initialUser ?? null);
   const [demoLoginEnabled, setDemoLoginEnabled] = useState<boolean>(
@@ -98,30 +115,11 @@ export function useSyncedSession(
       return;
     }
     let active = true;
-    fetch("/api/auth/session")
-      .then((res) => (res.ok ? res.json() : null))
-      .then(
-        (
-          data: {
-            readonly user?: DemoUser | null;
-            readonly demoLoginEnabled?: boolean;
-          } | null,
-        ) => {
-          if (!active || !data) {
-            return;
-          }
-          if (initialUser === undefined && "user" in data) {
-            setUser(data.user ?? null);
-          }
-          if (
-            initialDemoLoginEnabled === undefined &&
-            typeof data.demoLoginEnabled === "boolean"
-          ) {
-            setDemoLoginEnabled(data.demoLoginEnabled);
-          }
-        },
-      )
-      .catch(() => {});
+    readSession().then(data => {
+      if (!active || !data) return;
+      if (initialUser === undefined) setUser(data.user);
+      if (initialDemoLoginEnabled === undefined) setDemoLoginEnabled(data.demoLoginEnabled);
+    });
 
     return () => {
       active = false;
@@ -140,27 +138,5 @@ export function useSyncedSession(
     };
   }, []);
 
-  const refreshSession = useCallback(async (): Promise<DemoUser | null> => {
-    try {
-      const res = await fetch("/api/auth/session");
-      if (!res.ok) {
-        return null;
-      }
-      const data = (await res.json()) as {
-        readonly user?: DemoUser | null;
-        readonly demoLoginEnabled?: boolean;
-      };
-      const nextUser = data.user ?? null;
-      setUser(nextUser);
-      if (typeof data.demoLoginEnabled === "boolean") {
-        setDemoLoginEnabled(data.demoLoginEnabled);
-      }
-      emitSessionChanged(nextUser);
-      return nextUser;
-    } catch {
-      return null;
-    }
-  }, []);
-
-  return { user, setUser, demoLoginEnabled, refreshSession };
+  return { user, setUser, demoLoginEnabled };
 }

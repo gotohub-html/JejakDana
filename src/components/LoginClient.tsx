@@ -22,7 +22,7 @@ interface LoginClientProps {
 
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
   tautan: "Tautan masuk tidak lengkap. Minta tautan baru.",
-  kedaluwarsa: "Tautan masuk sudah kedaluwarsa atau sudah dipakai. Minta tautan baru.",
+  kedaluwarsa: "Tautan tidak berlaku atau dibuka di peramban lain. Minta tautan baru dan buka di peramban yang sama.",
   server: "Server gagal menyiapkan akun Anda. Coba lagi beberapa saat lagi.",
 };
 
@@ -107,36 +107,6 @@ export function LoginClient({
     }
   }
 
-  async function handleEnterAsCitizen() {
-    setLoadingTarget("warga-demo");
-    setErrorMsg(null);
-    setNoticeMsg(null);
-    try {
-      const response = await fetch("/api/auth/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role: "warga" }),
-      });
-      const payload = (await response.json().catch(() => ({}))) as {
-        readonly user?: DemoUser;
-        readonly error?: string;
-      };
-      if (!response.ok || !payload.user) {
-        setErrorMsg(payload.error ?? "Gagal masuk sebagai warga.");
-        return;
-      }
-      setCurrentUser(payload.user);
-      emitSessionChanged(payload.user);
-      const destination = getRoleDestination("warga", nextPath);
-      router.push(destination);
-      router.refresh();
-    } catch {
-      setErrorMsg("Koneksi terganggu saat memproses sesi masuk.");
-    } finally {
-      setLoadingTarget(null);
-    }
-  }
-
   async function handleSwitchRole(role: UserRole) {
     const isStaff = role === "perangkat_desa" || role === "admin";
     if (isStaff && !accessCode.trim()) {
@@ -160,6 +130,7 @@ export function LoginClient({
         setErrorMsg(payload.error ?? "Gagal mengganti peran demo.");
         return;
       }
+      setAccessCode("");
       setCurrentUser(payload.user);
       emitSessionChanged(payload.user);
       const destination = getRoleDestination(role, nextPath);
@@ -276,7 +247,7 @@ export function LoginClient({
                 </div>
                 <button
                   type="button"
-                  disabled={loadingTarget === "logout"}
+                  disabled={loadingTarget !== null}
                   onClick={handleLogout}
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-canvas px-4 text-xs font-semibold text-navy transition-colors hover:bg-surface disabled:opacity-60"
                 >
@@ -327,8 +298,7 @@ export function LoginClient({
                 <div role="status" className="mt-3 rounded-[20px] border border-sage-border bg-sage p-4 text-sm leading-relaxed text-navy">
                   <p className="font-semibold">Tautan masuk sudah dikirim ke {sentTo}.</p>
                   <p className="mt-1">
-                    Buka email itu di HP ini lalu ketuk tautannya. Cek folder spam kalau belum
-                    muncul dalam satu menit.
+                    Buka tautan di peramban dan perangkat yang sama dengan yang Anda gunakan sekarang. Jika email belum masuk, periksa folder spam.
                   </p>
                   <button
                     type="button"
@@ -358,7 +328,7 @@ export function LoginClient({
                   />
                   <button
                     type="submit"
-                    disabled={loadingTarget === "email"}
+                    disabled={loadingTarget !== null}
                     className="mt-4 flex min-h-11 w-full items-center justify-center rounded-full bg-navy px-5 text-sm font-semibold text-white transition-colors hover:bg-navy-soft disabled:opacity-60"
                   >
                     {loadingTarget === "email" ? "Mengirim tautan..." : "Kirim tautan"}
@@ -366,16 +336,22 @@ export function LoginClient({
                 </form>
               )}
               {isDemoLoginActive ? (
-                <button
-                  type="button"
-                  disabled={loadingTarget === "warga-demo"}
-                  onClick={handleEnterAsCitizen}
-                  className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-navy underline underline-offset-4 disabled:opacity-60"
-                >
-                  {loadingTarget === "warga-demo"
-                    ? "Membuka sesi..."
-                    : "Coba tanpa email dengan akun contoh Warga #701"}
-                </button>
+                <div className="mt-4">
+                  <p className="text-sm text-muted">
+                    Akun contoh dipakai bersama. Jika sudah ada penilaian, pilih proyek lain atau masuk dengan email sendiri.
+                    Gunakan foto latihan tanpa data pribadi.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={loadingTarget !== null}
+                    onClick={() => handleSwitchRole("warga")}
+                    className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-navy underline underline-offset-4 disabled:opacity-60"
+                  >
+                    {loadingTarget === "warga"
+                      ? "Membuka sesi..."
+                      : "Coba tanpa email dengan akun contoh Warga #701"}
+                  </button>
+                </div>
               ) : null}
               <div className="mt-5 border-t border-line py-4 text-sm leading-relaxed text-muted">
                 <p className="font-semibold text-navy">Yang tampil ke publik</p>

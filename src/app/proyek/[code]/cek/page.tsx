@@ -44,12 +44,11 @@ export default async function ProjectCheckPage({
   if (alreadySubmitted && village && sessionUser) {
     const candidates = village.projects.filter(p => p.code !== project.code && p.fiscalYear === village.village.fiscalYear)
       .sort((a, b) => (b.gapPoints ?? -1) - (a.gapPoints ?? -1));
-    for (const candidate of candidates.slice(0, 3)) {
-      if (!await hasSubmittedClaim(candidate.code, candidate.latestPhoto?.id ?? null, sessionUser.id)) {
-        nextProject = { code: candidate.code, title: candidate.title };
-        break;
-      }
-    }
+    const suggestions = candidates.slice(0, 3);
+    const submitted = await Promise.all(suggestions.map(candidate =>
+      hasSubmittedClaim(candidate.code, candidate.latestPhoto?.id ?? null, sessionUser.id)));
+    const available = suggestions.find((_, index) => !submitted[index]);
+    if (available) nextProject = { code: available.code, title: available.title };
   }
   return (
     <div className="flex min-h-svh flex-col bg-canvas text-navy">
@@ -59,7 +58,7 @@ export default async function ProjectCheckPage({
           <VerificationWizardClient
             nextProject={nextProject}
             aiEnabled={enabledAI("note")}
-            key={JSON.stringify([claim, temuan, perbaikan])}
+            key={JSON.stringify([project.code, sessionUser?.id, claim, temuan, perbaikan])}
             project={project}
             peerId={report?.id}
             resolutionId={finding?.id}

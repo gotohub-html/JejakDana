@@ -28,6 +28,7 @@ export default async function ModerationPage() {
           </div>
         <div className="relative z-[1]">
           <ModerationClient
+            key={user?.id}
             initialProjects={projects}
             initialUser={user}
           />

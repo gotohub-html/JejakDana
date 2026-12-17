@@ -121,30 +121,21 @@ export function ProjectActionBar({
   readonly initialUser: DemoUser | null;
 }) {
   const { user } = useSyncedSession(initialUser);
-  const isOfficial = user?.role === "perangkat_desa";
+  const action = user?.role === "perangkat_desa"
+    ? { href: `/kelola?proyek=${projectCode}`, label: "Kelola proyek" }
+    : user?.role === "admin"
+      ? { href: "/admin/moderasi", label: "Buka moderasi" }
+      : { href: `/proyek/${projectCode}/cek`, label: "Cek lapangan" };
 
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2.5 lg:justify-end">
-      <Link
-        href={`/proyek/${projectCode}/cek`}
-        className="jd-primary"
-      >
-        Cek lapangan
-      </Link>
+      <Link href={action.href} className="jd-primary">{action.label}</Link>
       <Link
         href={`/proyek/${projectCode}/lapor`}
         className="hidden min-h-11 items-center text-sm font-semibold text-field-green-dark underline underline-offset-4 lg:inline-flex"
       >
         Susun draf
       </Link>
-      {isOfficial ? (
-        <Link
-          href={`/kelola?proyek=${projectCode}`}
-          className="inline-flex min-h-11 items-center justify-center rounded-full border border-sage-border bg-sage px-5 py-2.5 text-center text-sm font-semibold text-field-green-dark transition-colors hover:bg-sage-border"
-        >
-          Kelola proyek
-        </Link>
-      ) : null}
     </div>
   );
 }
@@ -485,12 +476,12 @@ export function ProjectPhotoGallery({
               </p>
 
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                <Link
+                {!isOfficial && user?.role !== "admin" && <Link
                   href={`/proyek/${projectCode}/cek`}
                   className="inline-flex min-h-11 items-center rounded-full bg-navy px-5 text-sm font-semibold text-white transition-colors hover:bg-navy-soft"
                 >
-                  Kirim verifikasi warga pertama
-                </Link>
+                  Kirim verifikasi warga
+                </Link>}
 
                 {isOfficial ? (
                   <Link

@@ -1,5 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 
 function requirePublicEnv(name: string): string {
@@ -12,10 +12,13 @@ function requirePublicEnv(name: string): string {
   return value;
 }
 
-/**
- * Membuat Supabase client server-side dengan anon key untuk pembacaan data publik
- * di Server Components dan Route Handlers (tunduk pada kebijakan RLS).
- */
+// Cache publik dipakai lintas pengunjung, jadi pembacaannya tidak boleh membawa sesi pengguna.
+export function createPublicClient() {
+  return createClient(requirePublicEnv("NEXT_PUBLIC_SUPABASE_URL"), requirePublicEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY"), {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+}
+
 export async function createSupabaseServerClient(): Promise<SupabaseClient> {
   const supabaseUrl = requirePublicEnv("NEXT_PUBLIC_SUPABASE_URL");
   const supabaseAnonKey = requirePublicEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");

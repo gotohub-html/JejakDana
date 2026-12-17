@@ -150,10 +150,11 @@ describe("login email warga", () => {
     expect(label).toBe("Warga #3F9A2");
     const now = Date.parse("2026-12-10T00:00:00Z");
     const user = profileRowToUser(
-      { id: "x", display_name: label, role_label: "Warga", email: "a@b.id", created_at: "2026-12-01T00:00:00Z" },
+      { id: "3f9a2c10-0000-4000-8000-000000000000", display_name: "Nama pribadi", role_label: "Warga", email: "a@b.id", created_at: "2026-12-01T00:00:00Z" },
       now,
     );
     expect(user.role).toBe("warga");
+    expect(user.name).toBe(label);
     expect(user.accountAgeDays).toBe(9);
   });
 });

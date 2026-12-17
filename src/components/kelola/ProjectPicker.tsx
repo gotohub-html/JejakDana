@@ -8,10 +8,11 @@ import { StatusBadge } from "../StatusBadge";
 interface ProjectPickerProps {
   readonly projects: readonly ComputedProject[];
   readonly selectedCode: string;
+  readonly disabled: boolean;
   readonly onSelect: (code: string) => void;
 }
 
-export function ProjectPicker({ projects, selectedCode, onSelect }: ProjectPickerProps) {
+export function ProjectPicker({ projects, selectedCode, disabled, onSelect }: ProjectPickerProps) {
   const [pickerOpen, setPickerOpen] = useState<boolean>(false);
   const [pickerQuery, setPickerQuery] = useState<string>("");
   const pickerRef = useRef<HTMLDivElement | null>(null);
@@ -70,6 +71,7 @@ export function ProjectPicker({ projects, selectedCode, onSelect }: ProjectPicke
     <div ref={pickerRef} className="relative">
       <button
         type="button"
+        disabled={disabled}
         aria-expanded={pickerOpen}
         aria-haspopup="listbox"
         onClick={() => setPickerOpen((prev) => !prev)}

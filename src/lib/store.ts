@@ -17,7 +17,7 @@ import {
   SEED_VILLAGE,
 } from "./seed-data";
 import { getSupabaseAdmin } from "./supabase/admin";
-import { createSupabaseServerClient } from "./supabase/server";
+import { createPublicClient } from "./supabase/server";
 import {
   EvidenceImageInvalidError,
   EvidenceProcessingUnavailableError,
@@ -511,6 +511,14 @@ export function checkVillageStaffAccess(params: {
     return demoCheck;
   }
 
+  if (params.requiredRole === "admin" && params.targetVillageIsDemo && !isDemoUserAccountId(params.user.id)) {
+    return {
+      ok: false,
+      status: 403,
+      code: "VILLAGE_SCOPE_FORBIDDEN",
+      error: "Moderasi desa contoh hanya tersedia bagi admin demo.",
+    };
+  }
   const userVillageId = params.user.villageId?.trim() || null;
   if (params.requiredRole === "perangkat_desa") {
     if (!userVillageId || userVillageId !== params.targetVillageId) {
@@ -646,7 +654,7 @@ async function fetchProjectRowByCode(code: string): Promise<ProjectRow | null> {
   const { data, error } = await admin
     .from("projects")
     .select("*")
-    .ilike("code", code.trim())
+    .eq("code", code.trim().toUpperCase())
     .maybeSingle();
 
   if (error) {
@@ -725,24 +733,13 @@ export function filterVillagesForAdmin<
   }
 
   const requestedId = requestedVillageId?.trim() || null;
-  const isDemoActor = isDemoUserAccountId(actor.id);
-  const actorVillageId = actor.villageId?.trim() || null;
-
-  return villages.filter((v) => {
-    if (isDemoActor && v.is_demo !== true) {
-      return false;
-    }
-    if (!isDemoActor && v.is_demo === true) {
-      return false;
-    }
-    if (actorVillageId && v.id !== actorVillageId) {
-      return false;
-    }
-    if (requestedId && v.id !== requestedId) {
-      return false;
-    }
-    return true;
-  });
+  return villages.filter(v => (!requestedId || v.id === requestedId) &&
+    checkVillageStaffAccess({
+      user: actor,
+      targetVillageId: v.id,
+      targetVillageIsDemo: v.is_demo,
+      requiredRole: "admin",
+    }).ok);
 }
 
 export function canAccessHiddenEvidenceVillages(
@@ -1105,7 +1102,7 @@ async function fetchVillageSnapshot(
   const includeHidden = options.includeHidden ?? false;
   const supabase = includeHidden
     ? getSupabaseAdmin()
-    : await createSupabaseServerClient();
+    : createPublicClient();
 
   const { data: villagesData, error: villagesError } = await supabase
     .from("villages")
@@ -1295,6 +1292,7 @@ export async function getVillageSnapshot(
     villageId: options?.villageId,
   })
     .then((data) => {
+      if (inflightPublicSnapshots.get(cacheKey) !== promise) return data;
       publicSnapshotCache.set(cacheKey, {
         expiresAt: Date.now() + PUBLIC_SNAPSHOT_TTL_MS,
         data,
@@ -1312,7 +1310,7 @@ export async function getVillageSnapshot(
 
 export async function getProjectVillage(code: string, options: SnapshotOptions = {}) {
   if (options.villageId || options.includeHidden) return getVillageSnapshot(options);
-  const client = await createSupabaseServerClient();
+  const client = createPublicClient();
   const { data, error } = await client.from("projects").select("village_id")
     .eq("code", code.trim().toUpperCase()).maybeSingle();
   if (error) throw new Error("Desa pemilik proyek belum bisa diperiksa.");

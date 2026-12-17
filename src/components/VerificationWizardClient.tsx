@@ -24,13 +24,14 @@ import {
   RefreshCw,
   SlidersHorizontal,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   applyManualBlackoutToPhoto,
+  hasPrivacyMask,
   processFieldPhotoFromSource,
   type CapturedFieldPhoto,
 } from "@/lib/camera";
-import { warmupPersonPrivacyEngine } from "@/lib/person-privacy";
+import { useFieldCamera } from "./useFieldCamera";
 import {
   projectGeofence,
 } from "@/lib/geo";
@@ -60,6 +61,7 @@ import {
   PHYSICAL_STATE_OPTIONS,
   MISMATCH_OPTIONS,
   buildScenarioGeo,
+  evidenceLocation,
 } from "./cek/wizard-options";
 
 interface VerificationWizardClientProps {
@@ -113,7 +115,6 @@ export function VerificationWizardClient({
   const [checkedPhotos, setCheckedPhotos] = useState(false);
   const [faceBlurEnabled, setFaceBlurEnabled] = useState<boolean>(true);
   const [showTechMeta, setShowTechMeta] = useState<boolean>(false);
-  const [cameraActive, setCameraActive] = useState<boolean>(false);
   const [captureError, setCaptureError] = useState<string | null>(null);
   const [cameraUnavailableMsg, setCameraUnavailableMsg] = useState<string | null>(
     null,
@@ -123,10 +124,11 @@ export function VerificationWizardClient({
     null,
   );
   const [detailPhoto, setDetailPhoto] = useState<CapturedFieldPhoto | null>(null);
+  const [photoGeo, setPhotoGeo] = useState<GeoSnapshot | null>(null);
   const [signPresent, setSignPresent] = useState<boolean | null>(null);
   const peer = peerId ? project.publicVerifications.find(v => v.id === peerId) : undefined;
   const [peerVerdict, setPeerVerdict] = useState<PeerVerdict | null>(null);
-  const resolution = project.findings.find(f => f.id === resolutionId);
+  const resolution = resolutionId ? project.findings.find(f => f.id === resolutionId) : undefined;
   const [resolutionVerdict, setResolutionVerdict] = useState<"teratasi" | "masih_ada" | null>(null);
   const [observedVolume, setObservedVolume] = useState<string>("");
 
@@ -140,56 +142,14 @@ export function VerificationWizardClient({
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [staleClaimError, setStaleClaimError] = useState<string | null>(null);
-  const [rateLimitState, setRateLimitState] = useState<{
-    readonly active: boolean;
-    readonly message: string;
-    readonly retrySeconds: number;
-  }>({ active: false, message: "", retrySeconds: 0 });
+  const [rateLimitMessage, setRateLimitMessage] = useState<string | null>(null);
   const [submittedResult, setSubmittedResult] =
     useState<SubmittedResult | null>(null);
   const targetProgressUpdateId = project.latestPhoto?.id ?? null;
 
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-
-  const stopWebcamStream = useCallback(() => {
-    if (streamRef.current) {
-      for (const track of streamRef.current.getTracks()) {
-        track.stop();
-      }
-      streamRef.current = null;
-    }
-    if (videoRef.current) {
-      videoRef.current.srcObject = null;
-    }
-    setCameraActive(false);
-  }, []);
-
-  useEffect(() => {
-    if (cameraActive && videoRef.current && streamRef.current) {
-      videoRef.current.srcObject = streamRef.current;
-      void videoRef.current.play().catch(() => {});
-    }
-  }, [cameraActive]);
-
-  useEffect(() => {
-    return () => {
-      stopWebcamStream();
-    };
-  }, [stopWebcamStream]);
-
-  useEffect(() => {
-    if (!rateLimitState.active || rateLimitState.retrySeconds <= 0) {
-      return;
-    }
-    const timer = window.setInterval(() => {
-      setRateLimitState((prev) => ({
-        ...prev,
-        retrySeconds: prev.retrySeconds > 0 ? prev.retrySeconds - 1 : 0,
-      }));
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [rateLimitState.active, rateLimitState.retrySeconds]);
+  const isResident = user?.role === "warga" || user?.role === "warga_baru";
+  const { videoRef, cameraOpen: cameraActive, opening, start, stop: stopWebcamStream } =
+    useFieldCamera(isResident && !blockedReason && step === 2 ? user.id : undefined, setCameraUnavailableMsg);
 
   const activeGeo: GeoSnapshot = useMemo(() => {
     if (scenario === "live_gps" && liveGeo) {
@@ -222,6 +182,9 @@ export function VerificationWizardClient({
       mismatchReason === "belum_dikerjakan"
     ) {
       return "Pilihan 'Sudah selesai' tidak sejalan dengan alasan 'Belum dikerjakan di lapangan'. Periksa kembali kondisi fisik atau alasan ketidaksesuaian Anda.";
+    }
+    if (physicalState === "belum_ada" && verdict === "sesuai" && project.latestProgressPct === null) {
+      return "Belum ada pekerjaan yang bisa dibandingkan dengan rencana. Periksa kembali kondisi dan penilaian Anda.";
     }
     if (physicalState === "belum_ada" && verdict === "sesuai" &&
         (project.latestProgressPct !== 0 || (project.latestPhoto?.completedVolume ?? 0) > 0)) {
@@ -289,9 +252,10 @@ export function VerificationWizardClient({
     setScenario(next);
     setGeoMessage(null);
     setSubmitError(null);
-    setRateLimitState({ active: false, message: "", retrySeconds: 0 });
+    setRateLimitMessage(null);
     if (next === "s6_no_camera") {
       stopWebcamStream();
+      setPhotoGeo(null);
       setCapturedPhoto(null);
       setDetailPhoto(null);
       setExamples({ wide: false, detail: false });
@@ -305,6 +269,8 @@ export function VerificationWizardClient({
 
   function handleRequestRealGps() {
     setGeoMessage(null);
+    setLiveGeo(null);
+    setScenario("live_gps");
     if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
       setScenario("s1_denied");
       setGeoMessage("Peramban ini tidak mendukung pembacaan GPS perangkat.");
@@ -319,14 +285,14 @@ export function VerificationWizardClient({
         setLiveGeo({
           lat: latitude,
           lng: longitude,
-          gpsAccuracyM: Math.round(accuracy),
+          gpsAccuracyM: Math.ceil(accuracy),
           distanceM: check.distanceM,
           withinGeofence: check.withinGeofence,
         });
         setScenario("live_gps");
         setGeoLoading(false);
         setGeoMessage(
-          `GPS perangkat terbaca (${check.distanceM} m dari titik proyek, akurasi ±${Math.round(accuracy)} m).`,
+          `GPS perangkat terbaca (${check.distanceM} m dari titik proyek, akurasi ±${Math.ceil(accuracy)} m).`,
         );
       },
       (err) => {
@@ -350,47 +316,15 @@ export function VerificationWizardClient({
     );
   }
 
-  async function handleStartWebcam() {
+  function handleStartWebcam() {
     setCameraUnavailableMsg(null);
-    warmupPersonPrivacyEngine();
-    if (scenario === "s6_no_camera") {
-      setScenario("normal");
-    }
-    if (
-      typeof navigator === "undefined" ||
-      !navigator.mediaDevices ||
-      typeof navigator.mediaDevices.getUserMedia !== "function"
-    ) {
-      setCameraUnavailableMsg(
-        "API kamera peramban tidak tersedia pada perangkat atau konteks ini.",
-      );
-      return;
-    }
-
-    try {
-      stopWebcamStream();
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment" },
-        audio: false,
-      });
-      streamRef.current = stream;
-      setCameraActive(true);
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play().catch(() => {});
-      }
-    } catch {
-      stopWebcamStream();
-      setCameraUnavailableMsg(
-        "Kamera tidak dapat dibuka atau izin kamera ditolak oleh pengguna.",
-      );
-    }
+    if (scenario === "s6_no_camera") setScenario("normal");
+    void start();
   }
 
   async function handleCaptureFromWebcam() {
-    if (!videoRef.current) {
-      return;
-    }
+    const video = videoRef.current;
+    if (!video) return;
     setCapturing(true);
     setCaptureError(null);
     setCameraUnavailableMsg(null);
@@ -405,13 +339,15 @@ export function VerificationWizardClient({
           throw new Error("Lokasi berubah atau GPS belum akurat. Kembali ke lokasi proyek dan coba lagi.");
         }
       }
-      if (!videoRef.current) return;
+      if (videoRef.current !== video) return;
       const processed = await processFieldPhotoFromSource({
-        source: videoRef.current,
+        source: video,
         projectCode: project.code,
         distanceLabel: captureGeo.distanceM + " m",
         faceBlurEnabled,
       });
+      if (videoRef.current !== video) return;
+      setPhotoGeo(photoGeo ? evidenceLocation(photoGeo, captureGeo) : captureGeo);
       if (capturedPhoto) {
         setDetailPhoto(processed);
         stopWebcamStream();
@@ -429,6 +365,7 @@ export function VerificationWizardClient({
 
   async function handleCaptureDemoPhoto() {
     if (!DEMO_TOOLS_ENABLED) return;
+    stopWebcamStream();
     setCapturing(true);
     setCaptureError(null);
     setCameraUnavailableMsg(null);
@@ -452,6 +389,7 @@ export function VerificationWizardClient({
           ? { sx: 0.22, sy: 0.22, sw: 0.56, sh: 0.56 }
           : undefined,
       });
+      setPhotoGeo(photoGeo ? evidenceLocation(photoGeo, activeGeo) : activeGeo);
       setExamples(previous => isSecondPhoto ? { ...previous, detail: true } : { ...previous, wide: true });
       if (capturedPhoto) {
         setDetailPhoto(processed);
@@ -473,9 +411,9 @@ export function VerificationWizardClient({
     event.preventDefault();
     setSubmitError(null);
     setStaleClaimError(null);
-    setRateLimitState({ active: false, message: "", retrySeconds: 0 });
+    setRateLimitMessage(null);
 
-    if (!capturedPhoto || !detailPhoto || !checkedPhotos) {
+    if (!capturedPhoto || !detailPhoto || !checkedPhotos || !photoGeo || !isResident) {
       setSubmitError("Ambil dua foto (gambaran luas dan detail pekerjaan) pada Langkah 2.");
       return;
     }
@@ -510,21 +448,16 @@ export function VerificationWizardClient({
             peerVerificationId: peer?.id,
             peerVerdict: peer ? peerVerdict : undefined,
             photoHash: capturedPhoto.photoHash,
-            lat: activeGeo.lat,
-            lng: activeGeo.lng,
-            gpsAccuracyM: activeGeo.gpsAccuracyM,
-            faceBlurApplied:
-              faceBlurEnabled ||
-              capturedPhoto.faceBlur.method !== "off" ||
-              capturedPhoto.faceBlur.manualStrokes > 0 ||
-              detailPhoto.faceBlur.method !== "off" ||
-              detailPhoto.faceBlur.manualStrokes > 0,
+            lat: photoGeo.lat,
+            lng: photoGeo.lng,
+            gpsAccuracyM: photoGeo.gpsAccuracyM,
+            faceBlurApplied: [capturedPhoto, detailPhoto].some(hasPrivacyMask),
             simulateRateLimit: scenario === "s5_rate_limit" ? true : undefined,
           }),
         },
       );
 
-      const payload = (await response.json()) as {
+      const payload = (await response.json().catch(() => ({}))) as {
         readonly error?: string;
         readonly code?: string;
         readonly verification?: CitizenVerification;
@@ -536,20 +469,12 @@ export function VerificationWizardClient({
         payload.code === "RATE_LIMIT" ||
         payload.code === "DEVICE_RATE_LIMIT"
       ) {
-        setRateLimitState({
-          active: true,
-          message:
-            payload.error ??
-            `Batas ${MAX_VERIFICATIONS_PER_HOUR} laporan per jam tercapai.`,
-          retrySeconds: 300,
-        });
+        setRateLimitMessage(payload.error ??
+          `Batas ${MAX_VERIFICATIONS_PER_HOUR} laporan per jam tercapai. Coba lagi nanti.`);
         return;
       }
 
-      if (
-        response.status === 409 ||
-        payload.code === "STALE_PROGRESS_CLAIM"
-      ) {
+      if (response.status === 409 || payload.code === "STALE_PROGRESS_CLAIM") {
         setStaleClaimError(
           payload.error ??
             "Klaim progres terbaru proyek berubah saat Anda mengambil foto. Muat ulang agar penilaian terikat pada klaim terbaru.",
@@ -557,6 +482,10 @@ export function VerificationWizardClient({
         return;
       }
 
+      if (response.status === 401) {
+        setSubmitError("Sesi berakhir. Masuk lagi di tab lain dengan akun yang sama, lalu kembali dan kirim ulang.");
+        return;
+      }
       if (!response.ok || !payload.verification || !payload.project) {
         setSubmitError(
           payload.error ?? "Gagal mengirim laporan verifikasi lapangan.",
@@ -594,7 +523,9 @@ export function VerificationWizardClient({
     );
   }, [submittedResult]);
 
-  const blocked = blockedReason ?? (resolution && isNewAccount ? "Cek perbaikan memerlukan akun warga berusia minimal 7 hari." : undefined);
+  const blocked = user && !isResident
+    ? "Hanya akun warga yang bisa mengirim penilaian. Ganti akun sebelum mengambil foto."
+    : blockedReason ?? (resolution && isNewAccount ? "Cek perbaikan memerlukan akun warga berusia minimal 7 hari." : undefined);
   if (blocked && !submittedResult) {
     return (
       <section className="mx-auto max-w-xl px-5 py-16">
@@ -860,7 +791,7 @@ export function VerificationWizardClient({
                 </p>
               </div>
               <span className="shrink-0 self-start whitespace-nowrap rounded-full border border-line-soft bg-surface px-4 py-2 text-xs font-semibold text-navy tabular sm:self-auto">
-                Jarak tercatat {activeGeo.distanceM} m
+                Jarak tercatat {photoGeo?.distanceM ?? activeGeo.distanceM} m
               </span>
             </div>
 
@@ -928,7 +859,7 @@ export function VerificationWizardClient({
                     <div className="mt-4 flex flex-wrap gap-3">
                       <button
                         type="button"
-                        onClick={handleStartWebcam}
+                        onClick={handleStartWebcam} aria-busy={opening}
                         className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong bg-white px-4 text-xs font-semibold text-navy hover:bg-surface"
                       >
                         <RefreshCw size={14} aria-hidden="true" />
@@ -1043,17 +974,17 @@ export function VerificationWizardClient({
                     <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
                       <button
                         type="button"
-                        disabled={capturing}
-                        onClick={handleStartWebcam}
+                        disabled={capturing || opening}
+                        onClick={handleStartWebcam} aria-busy={opening}
                         className="inline-flex min-h-11 items-center gap-2 rounded-full bg-navy px-5 text-sm font-semibold text-white transition-colors hover:bg-navy-soft disabled:opacity-60"
                       >
                         <Camera size={16} aria-hidden="true" />
-                        <span>Buka Kamera Perangkat</span>
+                        <span>{opening ? "Membuka kamera..." : "Buka Kamera Perangkat"}</span>
                       </button>
                       {DEMO_TOOLS_ENABLED ? (
                       <button
                         type="button"
-                        disabled={capturing}
+                        disabled={capturing || opening}
                         onClick={handleCaptureDemoPhoto}
                         className="inline-flex min-h-11 items-center gap-2 rounded-full border border-sage-deep bg-sage px-5 text-sm font-semibold text-field-green-dark transition-colors hover:bg-sage-deep disabled:opacity-60"
                       >
@@ -1131,6 +1062,7 @@ export function VerificationWizardClient({
                   <button
                     type="button"
                     onClick={() => {
+                      setPhotoGeo(null);
                       setCapturedPhoto(null);
                       setDetailPhoto(null);
                       setExamples({ wide: false, detail: false });
@@ -1177,6 +1109,11 @@ export function VerificationWizardClient({
               <h2 className="text-xl font-bold tracking-tight text-navy">
                 Penilaian kondisi lapangan
               </h2>
+              {photoGeo && <p className="mt-2 text-sm text-navy">
+                Jarak terjauh saat memotret {photoGeo.distanceM} m · Akurasi GPS ±{photoGeo.gpsAccuracyM} m.
+                {(!photoGeo.withinGeofence || photoGeo.gpsAccuracyM > LOW_GPS_ACCURACY_M) &&
+                  " Laporan ini hanya menjadi catatan karena lokasi atau akurasi salah satu foto di luar batas."}
+              </p>}
               {(examples.wide || examples.detail) && <p role="status" className="mt-2 text-sm font-semibold text-status-amber">
                 Simulasi. {examples.wide && examples.detail ? "Kedua foto memakai satu ilustrasi." : examples.wide ? "Foto pertama memakai ilustrasi." : "Foto kedua memakai potongan ilustrasi."} Objek pada ilustrasi bisa berbeda dari proyek.
               </p>}
@@ -1288,10 +1225,11 @@ export function VerificationWizardClient({
                     className="float-left mr-3 size-5 accent-navy"
                   />
                   <span className="block text-sm font-bold text-navy">
-                    Sesuai laporan desa
+                    {project.latestProgressPct === null ? "Sesuai rencana" : "Sesuai laporan desa"}
                   </span>
                   <span className="mt-1 block text-xs text-muted">
-                    Progres fisik di lokasi wajar dan sebanding dengan laporan desa.
+                    {project.latestProgressPct === null ? "Pekerjaan yang terlihat sesuai dengan rencana proyek."
+                      : "Progres fisik di lokasi wajar dan sebanding dengan laporan desa."}
                   </span>
                 </label>
 
@@ -1311,10 +1249,11 @@ export function VerificationWizardClient({
                     className="float-left mr-3 size-5 accent-navy"
                   />
                   <span className="block text-sm font-bold text-navy">
-                    Tidak sesuai laporan
+                    {project.latestProgressPct === null ? "Tidak sesuai rencana" : "Tidak sesuai laporan"}
                   </span>
                   <span className="mt-1 block text-xs text-muted">
-                    Ada selisih nyata antara kondisi di lapangan dan catatan laporan.
+                    {project.latestProgressPct === null ? "Lokasi, pekerjaan, atau kualitas berbeda dari rencana."
+                      : "Ada selisih nyata antara kondisi di lapangan dan catatan laporan."}
                   </span>
                 </label>
               </div>
@@ -1460,7 +1399,7 @@ export function VerificationWizardClient({
                 className="mt-6 rounded-[20px] border border-status-amber-border bg-status-amber-bg p-5"
               >
                 <h3 className="text-base font-bold text-status-amber">
-                  Klaim progres proyek telah berubah
+                  Penilaian belum bisa disimpan
                 </h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-navy">
                   {staleClaimError}
@@ -1472,13 +1411,13 @@ export function VerificationWizardClient({
                     className="inline-flex min-h-11 items-center gap-2 rounded-full bg-navy px-5 text-xs font-semibold text-white hover:bg-navy-soft"
                   >
                     <RefreshCw size={14} aria-hidden="true" />
-                    <span>Muat ulang klaim terbaru</span>
+                    <span>Muat ulang progres dan status penilaian</span>
                   </button>
                 </div>
               </div>
             ) : null}
 
-            {rateLimitState.active ? (
+            {rateLimitMessage ? (
               <div
                 role="alert"
                 className="mt-6 rounded-[20px] border border-status-amber-border bg-status-amber-bg p-5"
@@ -1487,13 +1426,7 @@ export function VerificationWizardClient({
                   Batas pengiriman sementara tercapai
                 </h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-navy">
-                  {rateLimitState.message}
-                </p>
-                <p className="mt-2 text-xs font-semibold text-navy tabular">
-                  Perkiraan jeda aman:{" "}
-                  {Math.floor(rateLimitState.retrySeconds / 60)} menit{" "}
-                  {String(rateLimitState.retrySeconds % 60).padStart(2, "0")}{" "}
-                  detik lagi.
+                  {rateLimitMessage}
                 </p>
                 <div className="mt-4 flex flex-wrap gap-3">
                   {DEMO_TOOLS_ENABLED ? (

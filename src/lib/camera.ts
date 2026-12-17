@@ -38,6 +38,10 @@ export interface CapturedFieldPhoto {
   readonly manualStrokes?: readonly ManualBlackoutStroke[];
 }
 
+export function hasPrivacyMask({ faceBlur }: Pick<CapturedFieldPhoto, "faceBlur">) {
+  return faceBlur.facesBlurred > 0 || faceBlur.manualStrokes > 0;
+}
+
 export interface AttachedResponsePhoto {
   readonly dataUrl: string;
   readonly baseDataUrl: string;

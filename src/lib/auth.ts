@@ -567,11 +567,12 @@ function normalizeProfileRole(role: unknown): UserRole {
 }
 
 export function profileRowToUser(row: ProfileRow, nowMs = Date.now()): DemoUser {
+  const role = normalizeProfileRole(row.role);
   return {
     id: row.id,
-    name: row.display_name,
+    name: isStaffRole(role) ? row.display_name : anonymousCitizenLabel(row.id),
     email: row.email ?? "",
-    role: normalizeProfileRole(row.role),
+    role,
     roleLabel: row.role_label,
     accountAgeDays: Math.max(0, Math.floor((nowMs - Date.parse(row.created_at)) / MS_PER_DAY)),
     villageId: row.village_id ?? null,

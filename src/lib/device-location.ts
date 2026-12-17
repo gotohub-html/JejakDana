@@ -15,7 +15,7 @@ export function readDeviceLocation(): Promise<DeviceLocation> {
         resolve({
           lat: position.coords.latitude,
           lng: position.coords.longitude,
-          accuracyM: Math.round(position.coords.accuracy),
+          accuracyM: Math.ceil(position.coords.accuracy),
         }),
       (err) =>
         reject(

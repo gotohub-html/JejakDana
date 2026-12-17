@@ -25,6 +25,15 @@ export interface GeoSnapshot {
   readonly withinGeofence: boolean;
 }
 
+// Satu laporan menyimpan satu lokasi. Gunakan jarak terjauh dan akurasi terburuk dari kedua foto.
+export function evidenceLocation(wide: GeoSnapshot, detail: GeoSnapshot): GeoSnapshot {
+  const useWide = wide.withinGeofence === detail.withinGeofence
+    ? wide.distanceM > detail.distanceM
+    : !wide.withinGeofence;
+  const farther = useWide ? wide : detail;
+  return { ...farther, gpsAccuracyM: Math.max(wide.gpsAccuracyM, detail.gpsAccuracyM) };
+}
+
 export interface SubmittedResult {
   readonly verification: CitizenVerification;
   readonly project: ComputedProject;

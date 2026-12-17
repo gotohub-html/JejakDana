@@ -158,7 +158,7 @@ export function LangkahLokasi({
                 Izin lokasi belum diaktifkan
               </h3>
               <p className="mt-1 text-sm leading-relaxed text-navy">
-                JejakDana memerlukan lokasi sekali saat pengecekan untuk menghitung jarak Anda dari proyek. Koordinat hanya dipakai untuk pengecekan jarak dan tidak melacak riwayat perjalanan Anda.
+                JejakDana memeriksa lokasi saat Anda memulai dan setiap kali memotret. Lokasi bukti disimpan untuk verifikasi. Publik hanya melihat jarak dari proyek.
               </p>
               <div className="mt-3.5 flex flex-wrap gap-3">
                 <button
@@ -269,7 +269,7 @@ export function LangkahLokasi({
             Menunggu pembacaan lokasi perangkat
           </h3>
           <p className="mt-1 text-sm leading-relaxed text-muted">
-            Berdirilah di dekat lokasi proyek, lalu ketuk tombol <strong className="font-semibold text-navy">Gunakan lokasi saya</strong> di atas untuk menghitung jarak Anda ke lokasi pekerjaan.
+            Lokasi diperiksa lagi saat memotret dan disimpan bersama bukti. Publik hanya melihat jarak dari proyek. Berdirilah di dekat lokasi proyek, lalu ketuk tombol <strong className="font-semibold text-navy">Gunakan lokasi saya</strong> di atas untuk menghitung jarak Anda ke lokasi pekerjaan.
           </p>
         </div>
       ) : null}
