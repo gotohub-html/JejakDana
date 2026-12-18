@@ -22,7 +22,7 @@ Tim peserta memberikan dua kode petugas yang berbeda melalui kanal privat. Jika 
 
 **Untuk berganti peran**, buka menu akun dan pilih **Keluar**. Gunakan profil peramban yang berbeda jika ingin melihat beberapa peran sekaligus. Tab dalam profil yang sama berbagi sesi.
 
-### 1. Warga — periksa kondisi lapangan
+### 1. Warga periksa kondisi lapangan
 
 1. Buka [Cek CM-08](https://jejakdana-eight.vercel.app/proyek/CM-08/cek) atau [pilih proyek lain](https://jejakdana-eight.vercel.app/lapor). Akun contoh dipakai bersama. Jika proyek sudah dinilai, ikuti saran proyek lain atau tunggu pembaruan progres desa.
 2. Periksa posisi pada peta. Dalam mode simulasi, pilih lokasi di dalam radius lalu **Lanjut ke kamera**.
@@ -30,13 +30,13 @@ Tim peserta memberikan dua kode petugas yang berbeda melalui kanal privat. Jika 
 4. Isi kondisi pekerjaan, keberadaan papan proyek dan penilaian terhadap laporan desa. Untuk demonstrasi tanpa mengubah data, berhenti sebelum mengirim.
 5. Buka [draf pengaduan CM-01](https://jejakdana-eight.vercel.app/proyek/CM-01/lapor). Coba sunting, salin atau unduh draf sebagai berkas TXT. Aplikasi memeriksa ulang data proyek sebelum ekspor.
 
-### 2. Perangkat desa — laporkan progres dan jawab temuan
+### 2. Perangkat desa laporkan progres dan jawab temuan
 
 1. Pilih **Ganti proyek** dan cari proyek yang ingin diperiksa.
 2. Di bagian progres, lihat lokasi, kontrol sensor foto dan isian volume atau persentase pekerjaan. Periksa riwayat sebelum memasukkan koreksi.
 3. Buka **Termin pencairan** untuk melihat tahap pembayaran. Buka **Hak jawab resmi** untuk meninjau temuan, menulis tanggapan atau melampirkan foto perbaikan.
 
-### 3. Admin — tinjau laporan warga
+### 3. Admin tinjau laporan warga
 
 1. Gunakan **Cari laporan**, lalu saring berdasarkan proyek, penilaian atau status terbit.
 2. Buka laporan untuk memeriksa foto utama, foto detail jika tersedia, dan catatan warga.
