@@ -679,8 +679,10 @@ const publicSnapshotCache = new Map<
   { readonly expiresAt: number; readonly data: VillageSnapshot }
 >();
 const inflightPublicSnapshots = new Map<string, Promise<VillageSnapshot>>();
+const pendingProjectReads = new Map<string, Promise<VillageSnapshot | null>>();
 
 export function invalidatePublicSnapshotCache(): void {
+  pendingProjectReads.clear();
   publicSnapshotCache.clear();
   inflightPublicSnapshots.clear();
 }
@@ -1316,16 +1318,25 @@ export async function getProjectContext(code: string) {
 
 export async function getProjectVillage(code: string, options: SnapshotOptions = {}) {
   if (options.villageId || options.includeHidden) return getVillageSnapshot(options);
+  const normalized = code.trim().toUpperCase();
   if (!options.fresh) {
-    const normalized = code.trim().toUpperCase();
     const cached = publicSnapshotCache.get("__default__");
     if (cached && Date.now() < cached.expiresAt && cached.data.projects.some(p => p.code === normalized)) {
       return cached.data;
     }
   }
-  const project = await getProjectContext(code);
-  if (!project) return null;
-  return publicVillageSnapshot({ ...options, villageId: project.village.id }, project.village);
+  // Hanya gabungkan pembacaan publik yang masih berjalan. Permintaan baru tetap melewati cache jika fresh.
+  const key = (options.fresh ? "fresh:" : "public:") + normalized;
+  const pending = pendingProjectReads.get(key);
+  if (pending) return pending;
+  const read = getProjectContext(normalized).then(project => {
+    if (!project) return null;
+    return publicVillageSnapshot({ fresh: options.fresh, villageId: project.village.id }, project.village);
+  }).finally(() => {
+    if (pendingProjectReads.get(key) === read) pendingProjectReads.delete(key);
+  });
+  pendingProjectReads.set(key, read);
+  return read;
 }
 
 export async function getProjectSnapshot(
