@@ -17,12 +17,12 @@ export function ReportProjectPicker({ projects }: { projects: readonly ReportPro
   );
   return (
     <div className="mt-6">
-      <label className="relative block">
-        <span className="sr-only">Cari proyek</span>
+      <label htmlFor="lapor-cari" className="mb-2 block text-sm font-semibold">Cari proyek</label>
+      <div className="relative">
         <Search size={18} aria-hidden="true" className="absolute left-3 top-3.5 text-muted" />
-        <input type="search" value={query} className="jd-input" placeholder="Kode, nama, lokasi, atau tahun"
+        <input id="lapor-cari" type="search" value={query} className="jd-input" placeholder="Kode, nama, lokasi, atau tahun"
           onChange={event => { setQuery(event.target.value); setOpen(null); }} />
-      </label>
+      </div>
       <p className="my-4 text-sm text-muted" role="status">
         {visible.length ? visible.length + " proyek · Semua tahun" : "Proyek belum ditemukan. Coba kode proyek atau nama dusun."}
       </p>

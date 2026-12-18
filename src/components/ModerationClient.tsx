@@ -101,6 +101,10 @@ export function ModerationClient({
   }, []);
 
   useEffect(() => {
+    setProjects(initialProjects);
+  }, [initialProjects]);
+
+  useEffect(() => {
     if (!toast) {
       return;
     }
@@ -265,9 +269,7 @@ export function ModerationClient({
     entry: VerificationEntry,
     nextModeration: ModerationStatus,
   ) {
-    if (!isAdmin) {
-      return;
-    }
+    if (!isAdmin || pendingId !== null) return;
 
     const customReason = (reasonDrafts[entry.verification.id] ?? "").trim();
     if (nextModeration === "disembunyikan" && !customReason) {
@@ -302,6 +304,10 @@ export function ModerationClient({
       };
 
       if (!res.ok || !data.project) {
+        if (res.status === 409) {
+          setConfirmHideId(null);
+          router.refresh();
+        }
         setToast({
           kind: "error",
           id: `${entry.verification.id}-${Date.now()}`,
@@ -613,7 +619,7 @@ export function ModerationClient({
               >
                 <div className="grid gap-5 lg:grid-cols-12">
                   <div className="order-2 lg:order-none lg:col-span-3">
-                    <div className="relative overflow-hidden rounded-[20px] border border-line-soft bg-surface">
+                    <a href={v.photoUrl} target="_blank" rel="noreferrer" className="relative block overflow-hidden rounded-xl border border-line-soft bg-surface">
                       <IllustrationTag src={v.photoUrl} />
                       <img
                         src={v.photoUrl}
@@ -623,12 +629,13 @@ export function ModerationClient({
                           isHidden ? "opacity-70" : ""
                         }`}
                       />
-                    </div>
+                      <span className="inline-flex min-h-11 items-center px-3 text-sm font-semibold text-field-green-dark underline">Periksa foto utama</span>
+                    </a>
                     {v.detailPhotoUrl && (
                       <a href={v.detailPhotoUrl} target="_blank" rel="noreferrer" className="mt-3 block">
                         <img src={v.detailPhotoUrl} loading="lazy" alt={"Foto detail pekerjaan " + p.code}
                           className="h-32 w-full rounded-[20px] border border-line object-cover sm:h-44" />
-                        <span className="inline-flex min-h-11 items-center text-xs font-semibold text-field-green-dark underline">Periksa foto detail</span>
+                        <span className="inline-flex min-h-11 items-center text-sm font-semibold text-field-green-dark underline">Periksa foto detail</span>
                       </a>
                     )}
                   </div>
@@ -649,7 +656,7 @@ export function ModerationClient({
                         <span className="font-bold text-navy">
                           {v.userLabel}
                         </span>
-                        <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-muted tabular">
+                        <span className="text-muted tabular">
                           Usia akun {v.accountAgeDays} hari
                         </span>
                         <span className="text-muted tabular">
@@ -680,7 +687,7 @@ export function ModerationClient({
                           {isHidden ? "Disembunyikan" : "Terbit"}
                         </span>
 
-                        <span className="rounded-full border border-line bg-surface px-3 py-0.5 text-xs text-muted tabular">
+                        <span className="text-sm text-muted tabular">
                           {v.distanceM} m,{" "}
                           {v.withinGeofence ? "dalam radius" : "luar radius"}
                         </span>
@@ -807,7 +814,7 @@ export function ModerationClient({
                             <div className="mt-2.5 flex flex-wrap gap-2">
                               <button
                                 type="button"
-                                disabled={!isAdmin || isBusy}
+                                disabled={!isAdmin || pendingId !== null}
                                 onClick={() =>
                                   handleModerationChange(entry, "disembunyikan")
                                 }
@@ -856,7 +863,7 @@ export function ModerationClient({
 
                         <button
                           type="button"
-                          disabled={!isAdmin || isBusy}
+                          disabled={!isAdmin || pendingId !== null}
                           onClick={() => handleModerationChange(entry, "terbit")}
                           className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-sage-deep bg-sage px-5 text-xs font-semibold text-field-green-dark transition-colors hover:bg-sage-deep disabled:cursor-not-allowed disabled:opacity-50"
                         >

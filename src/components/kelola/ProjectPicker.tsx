@@ -102,7 +102,7 @@ export function ProjectPicker({ projects, selectedCode, disabled, onSelect }: Pr
               value={pickerQuery}
               onChange={(e) => setPickerQuery(e.target.value)}
               placeholder="Cari kode, nama proyek, atau lokasi..."
-              className="min-h-11 w-full rounded-full border border-line-strong bg-surface py-2 pl-9 pr-11 text-xs text-navy placeholder:text-subtle focus:border-field-green focus:bg-white"
+              className="min-h-11 w-full rounded-xl border border-control-border bg-surface py-2 pl-9 pr-11 text-sm text-navy placeholder:text-subtle focus:border-field-green-dark focus:bg-white"
             />
             {pickerQuery.length > 0 ? (
               <button

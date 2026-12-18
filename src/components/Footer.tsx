@@ -9,11 +9,15 @@ import { BrandLogo } from "./BrandHeader";
 import { LoginLink } from "./LoginLink";
 import { StampChip } from "./StatusBadge";
 
-export function Footer({ village }: { village?: { name: string; fiscalYear: number; isDemo: boolean } }) {
+export function Footer({ village, allowReset = false }: {
+  village?: { name: string; fiscalYear: number; isDemo: boolean };
+  allowReset?: boolean;
+}) {
   const router = useRouter();
   const { user } = useSyncedSession();
   const [resetting, setResetting] = useState(false);
   const [resetDone, setResetDone] = useState(false);
+  const [resetError, setResetError] = useState(false);
 
   useEffect(() => {
     if (!resetDone) {
@@ -28,18 +32,21 @@ export function Footer({ village }: { village?: { name: string; fiscalYear: numb
   }, [resetDone]);
 
   async function handleResetDemo() {
+    if (resetting || !window.confirm("Kembalikan data demo ke kondisi awal? Perubahan dan foto latihan akan dihapus.")) return;
     setResetting(true);
     setResetDone(false);
+    setResetError(false);
     try {
       const res = await fetch("/api/village", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "reset" }),
       });
-      if (res.ok) {
-        setResetDone(true);
-        router.refresh();
-      }
+      if (!res.ok || !(await res.json()).reset) throw new Error();
+      setResetDone(true);
+      router.refresh();
+    } catch {
+      setResetError(true);
     } finally {
       setResetting(false);
     }
@@ -57,9 +64,7 @@ export function Footer({ village }: { village?: { name: string; fiscalYear: numb
               aria-hidden="true"
               className="hidden h-6 w-px shrink-0 bg-line sm:block"
             />
-            <p className="text-sm text-muted">
-              Transparansi APBDes untuk Desa yang Lebih Baik
-            </p>
+            {village && <p className="text-sm text-muted">{village.name} · APBDes {village.fiscalYear}</p>}
             {village?.isDemo && <StampChip label="DATA DEMO" />}
           </div>
 
@@ -113,9 +118,9 @@ export function Footer({ village }: { village?: { name: string; fiscalYear: numb
               <LoginLink
                 className="inline-flex min-h-11 items-center whitespace-nowrap py-2 font-semibold text-navy transition-colors hover:text-field-green-dark"
               >
-                {user ? "Ganti Peran / Akun" : "Masuk"}
+                {user ? "Ganti akun" : "Masuk"}
               </LoginLink>
-              {DEMO_TOOLS_ENABLED && user?.role === "admin" ? (
+              {allowReset && DEMO_TOOLS_ENABLED && user?.role === "admin" ? (
                 <button
                   type="button"
                   disabled={resetting}
@@ -137,12 +142,7 @@ export function Footer({ village }: { village?: { name: string; fiscalYear: numb
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-5 text-xs text-muted">
-          {village && <p>{village.name} · Tahun Anggaran {village.fiscalYear}</p>}
-          <p className="whitespace-nowrap text-sm font-semibold text-navy">
-            Data yang bisa dibuktikan.
-          </p>
-        </div>
+        {resetError && <p role="alert" className="text-sm text-status-red">Reset belum dapat dikonfirmasi. Muat ulang untuk memeriksa data sebelum mencoba lagi.</p>}
       </div>
     </footer>
   );

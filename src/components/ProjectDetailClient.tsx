@@ -525,31 +525,21 @@ export function ProjectPhotoGallery({
               <button
                 type="button"
                 onClick={() => setLightboxIndex(safeIndex)}
-                aria-label={`Perbesar foto klaim progres ${activeFrame.progressPct}% ${projectTitle}`}
                 className="relative block h-full w-full cursor-zoom-in text-left"
               >
                 <IllustrationTag src={activeFrame.photoUrl} />
                 <img
                   src={activeFrame.photoUrl}
-                  alt={
-                    isIllustrationPhoto(activeFrame.photoUrl)
-                      ? "Foto ilustrasi, bukan foto proyek ini"
-                      : `Foto progres ${projectTitle} ${activeFrame.progressPct}%`
-                  }
+                  alt=""
                   className="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.01]"
                 />
+                <span className="absolute right-2 top-2 inline-flex items-center gap-1.5 rounded-lg bg-navy/90 px-3 py-2 text-xs font-semibold text-white">
+                  <Maximize2 size={13} aria-hidden="true" />
+                  Perbesar foto <span className="sr-only">progres {activeFrame.progressPct}% {projectTitle}</span>
+                </span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => setLightboxIndex(safeIndex)}
-                className="absolute right-4 top-4 inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-semibold text-white transition-colors jejak-glass-dark hover:bg-navy/80"
-              >
-                <Maximize2 size={13} aria-hidden="true" />
-                <span>Perbesar foto</span>
-              </button>
-
-              <div className="pointer-events-none absolute bottom-4 left-4 inline-flex max-w-[calc(100%-2rem)] items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-white tabular jejak-glass-dark">
+              <div className="pointer-events-none absolute bottom-2 left-2 inline-flex max-w-[calc(100%-1rem)] items-center gap-2 rounded-lg bg-navy/90 px-3 py-2 text-xs font-semibold text-white tabular">
                 <span
                   aria-hidden="true"
                   className={`h-2 w-2 shrink-0 rounded-full ${
@@ -816,7 +806,7 @@ export function CitizenVerificationList({
                 <button
                   type="button"
                   onClick={() => setLightboxIndex(index)}
-                  aria-label={`Perbesar foto penilaian ${v.userLabel}`}
+                  aria-label={`Perbesar foto ${isIllustrationPhoto(v.photoUrl) ? "ilustrasi " : ""}penilaian ${v.userLabel}`}
                   className="group relative h-16 w-20 shrink-0 cursor-zoom-in overflow-hidden rounded-xl border border-line bg-surface transition-colors hover:border-field-green"
                 >
                   {isIllustrationPhoto(v.photoUrl) && (
@@ -989,7 +979,7 @@ export function OfficialResponseList({
                 <button
                   type="button"
                   onClick={() => setLightboxIndex(photoIdx)}
-                  aria-label={`Perbesar foto lampiran hak jawab ${projectCode}`}
+                  aria-label={`Perbesar foto ${isIllustration ? "ilustrasi " : ""}lampiran hak jawab ${projectCode}`}
                   className="group relative h-32 w-full max-w-[220px] shrink-0 cursor-zoom-in overflow-hidden rounded-xl border border-line bg-surface transition-colors hover:border-field-green"
                 >
                   <IllustrationTag src={resp.photoUrl} position="bottom-left" />

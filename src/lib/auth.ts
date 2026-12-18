@@ -432,6 +432,11 @@ export function isDemoLoginEnabled(): boolean {
   return process.env.JEJAKDANA_ALLOW_DEMO_LOGIN?.trim() === "true";
 }
 
+export function isDemoResetEnabled(): boolean {
+  return process.env.ALLOW_DEMO_RESET === "true" &&
+    isDemoLoginEnabled() && process.env.VERCEL_ENV !== "production";
+}
+
 export function findDemoUserByRole(role: UserRole): DemoUser {
   const found = DEMO_USERS.find((u) => u.role === role);
   if (found) {

@@ -5,7 +5,7 @@ import { Footer } from "@/components/Footer";
 import { VerificationWizardClient } from "@/components/VerificationWizardClient";
 import { getSessionUser } from "@/lib/auth";
 import { isCurrentReport } from "@/lib/work-progress";
-import { getProjectVillage, hasSubmittedClaim, reportedOriginalMismatch } from "@/lib/store";
+import { getProjectVillage, hasSubmittedClaim, nextUnratedProject, reportedOriginalMismatch } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }) {
@@ -44,11 +44,7 @@ export default async function ProjectCheckPage({
   if (alreadySubmitted && village && sessionUser) {
     const candidates = village.projects.filter(p => p.code !== project.code && p.fiscalYear === village.village.fiscalYear)
       .sort((a, b) => (b.gapPoints ?? -1) - (a.gapPoints ?? -1));
-    const suggestions = candidates.slice(0, 3);
-    const submitted = await Promise.all(suggestions.map(candidate =>
-      hasSubmittedClaim(candidate.code, candidate.latestPhoto?.id ?? null, sessionUser.id)));
-    const available = suggestions.find((_, index) => !submitted[index]);
-    if (available) nextProject = { code: available.code, title: available.title };
+    nextProject = await nextUnratedProject(candidates, sessionUser.id);
   }
   return (
     <div className="flex min-h-svh flex-col bg-canvas text-navy">

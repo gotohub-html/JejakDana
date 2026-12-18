@@ -57,13 +57,13 @@ export function ProjectListSection({
     <section id="daftar-proyek" tabIndex={-1} className="mx-auto max-w-[1440px] px-4 py-9 sm:px-6 lg:px-10 lg:py-16 xl:px-12">
       <div className="grid items-center gap-4 lg:grid-cols-[1fr_minmax(24rem,44%)]">
         <h2 className="text-2xl font-bold tracking-tight sm:text-4xl">Daftar proyek desa</h2>
-        <div className="flex min-w-0 gap-2">
+        <div className="flex min-w-0 items-end gap-2">
           <label className="relative min-w-0 flex-1">
-            <span className="sr-only">Cari proyek</span>
-            <Search aria-hidden size={17} className="absolute left-3 top-3.5 text-muted"/>
-            <input type="search" id="daftar-cari-proyek" className="jd-input pl-10" placeholder="Nama, kode, atau lokasi" value={searchQuery} onChange={e => onSearchChange(e.target.value)} />
+            <span className="mb-2 block text-sm font-semibold">Cari proyek</span>
+            <Search aria-hidden size={17} className="absolute bottom-3.5 left-3 text-muted"/>
+            <input type="search" id="daftar-cari-proyek" className="jd-input" placeholder="Nama atau kode" value={searchQuery} onChange={e => onSearchChange(e.target.value)} />
           </label>
-          <button type="button" className="jd-secondary" aria-expanded={expanded} aria-controls="filter-proyek" onClick={() => setExpanded(!expanded)}>
+          <button type="button" className="jd-secondary h-[46px]" aria-expanded={expanded} aria-controls="filter-proyek" onClick={() => setExpanded(!expanded)}>
             <SlidersHorizontal size={16} aria-hidden />Filter
           </button>
         </div>
