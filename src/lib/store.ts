@@ -1098,15 +1098,16 @@ export function assembleScopedVillageSnapshot(
 
 async function fetchVillageSnapshot(
   options: SnapshotOptions,
+  owner?: VillageRow,
 ): Promise<VillageSnapshot> {
   const includeHidden = options.includeHidden ?? false;
   const supabase = includeHidden
     ? getSupabaseAdmin()
     : createPublicClient();
 
-  const { data: villagesData, error: villagesError } = await supabase
-    .from("villages")
-    .select("*");
+  const { data: villagesData, error: villagesError } = owner
+    ? { data: [owner], error: null }
+    : await supabase.from("villages").select("*");
   if (villagesError) {
     throw new Error(`Gagal memuat data desa: ${villagesError.message}`);
   }
@@ -1269,14 +1270,14 @@ async function fetchVillageSnapshot(
  * Mode publik (`includeHidden: false`) memakai anon client + view `public_verifications`
  * dan `project_summary` sehingga `user_id` serta koordinat bukti warga tidak pernah diakses.
  */
-export async function getVillageSnapshot(
-  options?: SnapshotOptions,
-): Promise<VillageSnapshot> {
-  const includeHidden = options?.includeHidden ?? false;
-  if (includeHidden || options?.fresh) {
-    return fetchVillageSnapshot(options ?? { includeHidden: true });
-  }
-  const cacheKey = options?.villageId?.trim() || "__default__";
+export async function getVillageSnapshot(options: SnapshotOptions = {}): Promise<VillageSnapshot> {
+  if (options.includeHidden) return fetchVillageSnapshot(options);
+  return publicVillageSnapshot(options);
+}
+
+async function publicVillageSnapshot(options: SnapshotOptions, owner?: VillageRow) {
+  if (options.fresh) return fetchVillageSnapshot(options, owner);
+  const cacheKey = options.villageId?.trim() || "__default__";
   const cached = publicSnapshotCache.get(cacheKey);
   if (cached && Date.now() < cached.expiresAt) {
     return cached.data;
@@ -1285,10 +1286,7 @@ export async function getVillageSnapshot(
   if (inflight) {
     return inflight;
   }
-  const promise = fetchVillageSnapshot({
-    includeHidden: false,
-    villageId: options?.villageId,
-  })
+  const promise = fetchVillageSnapshot(options, owner)
     .then((data) => {
       if (inflightPublicSnapshots.get(cacheKey) !== promise) return data;
       publicSnapshotCache.set(cacheKey, {
@@ -1306,13 +1304,28 @@ export async function getVillageSnapshot(
   return promise;
 }
 
+export async function getProjectContext(code: string) {
+  const { data, error } = await createPublicClient().from("projects")
+    .select("title, villages(*)")
+    .eq("code", code.trim().toUpperCase())
+    .maybeSingle<{ title: string; villages: VillageRow | null }>();
+  if (error) throw new Error("Desa pemilik proyek belum bisa diperiksa.");
+  if (data && !data.villages) throw new Error("Data desa yang diminta belum tersedia.");
+  return data?.villages ? { title: data.title, village: data.villages } : null;
+}
+
 export async function getProjectVillage(code: string, options: SnapshotOptions = {}) {
   if (options.villageId || options.includeHidden) return getVillageSnapshot(options);
-  const client = createPublicClient();
-  const { data, error } = await client.from("projects").select("village_id")
-    .eq("code", code.trim().toUpperCase()).maybeSingle();
-  if (error) throw new Error("Desa pemilik proyek belum bisa diperiksa.");
-  return data ? getVillageSnapshot({ ...options, villageId: data.village_id }) : null;
+  if (!options.fresh) {
+    const normalized = code.trim().toUpperCase();
+    const cached = publicSnapshotCache.get("__default__");
+    if (cached && Date.now() < cached.expiresAt && cached.data.projects.some(p => p.code === normalized)) {
+      return cached.data;
+    }
+  }
+  const project = await getProjectContext(code);
+  if (!project) return null;
+  return publicVillageSnapshot({ ...options, villageId: project.village.id }, project.village);
 }
 
 export async function getProjectSnapshot(

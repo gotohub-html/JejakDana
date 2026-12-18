@@ -2,7 +2,7 @@ import { BrandHeader } from "@/components/BrandHeader";
 import { Footer } from "@/components/Footer";
 import { LoginClient } from "@/components/LoginClient";
 import { getSessionUser, isDemoLoginEnabled, safeNextPath } from "@/lib/auth";
-import { getProjectSnapshot } from "@/lib/store";
+import { getProjectContext } from "@/lib/store";
 import { DEMO_USERS } from "@/lib/seed-data";
 
 export const dynamic = "force-dynamic";
@@ -16,21 +16,24 @@ export default async function MasukPage({
     readonly galat?: string | string[];
   }>;
 }) {
-  const [user, resolvedSearchParams] = await Promise.all([
-    getSessionUser(),
-    searchParams,
-  ]);
-
-  const { next } = resolvedSearchParams;
+  const { next, galat } = await searchParams;
   const safeNext = safeNextPath(Array.isArray(next) ? next[0] : next);
   const projectCode = safeNext.match(/^\/proyek\/([\w-]+)\/cek(?:[?#]|$)/)?.[1];
-  const project = projectCode ? await getProjectSnapshot(projectCode) : null;
-  const demoLoginEnabled = isDemoLoginEnabled() && project?.villageInfo?.isDemo !== false;
+  const [user, project] = await Promise.all([
+    getSessionUser(),
+    projectCode ? getProjectContext(projectCode) : null,
+  ]);
+  const village = project ? {
+    name: project.village.name,
+    fiscalYear: project.village.fiscal_year,
+    isDemo: project.village.is_demo,
+  } : undefined;
+  const demoLoginEnabled = isDemoLoginEnabled() && village?.isDemo !== false;
 
   return (
     <div className="flex min-h-svh flex-col bg-canvas text-navy">
       <BrandHeader
-        village={project?.villageInfo}
+        village={village}
         initialUser={user}
         initialDemoLoginEnabled={demoLoginEnabled}
       />
@@ -42,15 +45,11 @@ export default async function MasukPage({
             demoUsers={demoLoginEnabled ? DEMO_USERS : []}
             nextPath={safeNext}
             verificationProject={project?.title}
-            authError={
-              typeof resolvedSearchParams.galat === "string"
-                ? resolvedSearchParams.galat
-                : undefined
-            }
+            authError={typeof galat === "string" ? galat : undefined}
           />
         </div>
       </main>
-      <Footer village={project?.villageInfo} />
+      <Footer village={village} />
     </div>
   );
 }
