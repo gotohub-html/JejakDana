@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { NextRequest, NextResponse } from "next/server";
 import {
   checkSessionRevocationStatus,
@@ -10,6 +10,7 @@ import {
   getSessionCheckResult,
   getSessionUser,
   isDemoLoginEnabled,
+  isDemoResetEnabled,
   isDemoUserId,
   isSessionRevoked,
   isSessionRevokedPersistent,
@@ -32,6 +33,7 @@ import {
   resetMemoryDeviceRateLimitForTests,
 } from "../rate-limit";
 import { DEMO_USERS } from "../seed-data";
+import { moderationPatchSchema } from "../schemas";
 
 interface StoredCookie {
   readonly value: string;
@@ -62,6 +64,8 @@ function createMemoryCookieStore(): {
 }
 
 const ENV_KEYS = [
+  "ALLOW_DEMO_RESET",
+  "VERCEL_ENV",
   "JEJAKDANA_OFFICIAL_CODE",
   "JEJAKDANA_ADMIN_CODE",
   "JEJAKDANA_ALLOW_DEMO_LOGIN",
@@ -72,6 +76,14 @@ const ENV_KEYS = [
 ] as const;
 
 type EnvOverrides = Partial<Record<(typeof ENV_KEYS)[number], string | undefined>>;
+
+// Jangan baca atau tulis sesi dan kuota ke Supabase dari mesin pengembang.
+const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+beforeEach(() => { delete process.env.SUPABASE_SERVICE_ROLE_KEY; });
+afterEach(() => {
+  if (serviceKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  else process.env.SUPABASE_SERVICE_ROLE_KEY = serviceKey;
+});
 
 async function withEnv(
   overrides: EnvOverrides,
@@ -1144,6 +1156,22 @@ describe("Temuan #1: resolusi desa pendaftaran warga tanpa seed", () => {
 });
 
 describe("Temuan #4: mode demo opt-in eksplisit dan transisi aktif ke nonaktif", () => {
+  test("reset perlu izin eksplisit dan login demo, serta selalu mati di produksi", async () => {
+    const demo = { ALLOW_DEMO_RESET: "true", JEJAKDANA_ALLOW_DEMO_LOGIN: "true", VERCEL_ENV: undefined };
+    await withEnv(demo, () => { expect(isDemoResetEnabled()).toBe(true); });
+    await withEnv({ ...demo, VERCEL_ENV: "production" }, () => { expect(isDemoResetEnabled()).toBe(false); });
+    await withEnv({ ...demo, ALLOW_DEMO_RESET: undefined }, () => { expect(isDemoResetEnabled()).toBe(false); });
+    await withEnv({ ...demo, JEJAKDANA_ALLOW_DEMO_LOGIN: undefined }, () => { expect(isDemoResetEnabled()).toBe(false); });
+  });
+
+  test("moderasi mewajibkan alasan saat menyembunyikan laporan", () => {
+    const hide = { moderation: "disembunyikan" };
+    expect(moderationPatchSchema.safeParse(hide).success).toBe(false);
+    expect(moderationPatchSchema.safeParse({ ...hide, moderationReason: "   " }).success).toBe(false);
+    expect(moderationPatchSchema.safeParse({ ...hide, moderationReason: "Nomor kendaraan terlihat" }).success).toBe(true);
+    expect(moderationPatchSchema.safeParse({ moderation: "terbit" }).success).toBe(true);
+  });
+
   test("isDemoLoginEnabled hanya aktif jika JEJAKDANA_ALLOW_DEMO_LOGIN === 'true'", async () => {
     await withEnv({ JEJAKDANA_ALLOW_DEMO_LOGIN: undefined }, () => {
       expect(isDemoLoginEnabled()).toBe(false);

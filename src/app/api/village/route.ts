@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isDemoLoginEnabled, requireVerifiedSession } from "@/lib/auth";
+import { isDemoResetEnabled, requireVerifiedSession } from "@/lib/auth";
 import {
   NonDemoResetForbiddenError,
   getVillageSnapshot,
@@ -20,12 +20,8 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as {
     readonly action?: string;
   };
-  if (body.action === "reset") {
-    if (
-      process.env.ALLOW_DEMO_RESET !== "true" ||
-      !isDemoLoginEnabled() ||
-      process.env.VERCEL_ENV === "production"
-    ) {
+  if (body?.action === "reset") {
+    if (!isDemoResetEnabled()) {
       return NextResponse.json(
         {
           error: "Reset data demo dimatikan di server ini.",

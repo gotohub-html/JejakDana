@@ -7,6 +7,9 @@ import {
 // Foto sudah dikompres di klien (target < 500 KB); 900 ribu karakter base64 kira-kira 650 KB.
 export const MAX_PHOTO_DATA_URL_LENGTH = 900_000;
 
+// Simpan batas atas ketidakpastian agar 100,1 m tidak tercatat sebagai 100 m.
+const gpsAccuracySchema = z.number().min(0).max(5000).transform(Math.ceil);
+
 const photoDataUrlSchema = (requiredMessage: string) =>
   z
     .string()
@@ -70,7 +73,7 @@ export const verificationSubmitSchema = z
       .nullable(),
     lat: z.number().min(-90).max(90),
     lng: z.number().min(-180).max(180),
-    gpsAccuracyM: z.number().min(0).max(5000),
+    gpsAccuracyM: gpsAccuracySchema,
     faceBlurApplied: z.boolean().default(false),
     simulateRateLimit: z.boolean().optional(),
   })
@@ -135,7 +138,7 @@ export const progressSubmitSchema = z.object({
     .default("0000000000000000"),
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),
-  gpsAccuracyM: z.number().min(0).max(5000),
+  gpsAccuracyM: gpsAccuracySchema,
   faceBlurApplied: z.boolean().default(false),
   decreaseReason: z.string().trim().max(300).optional(),
 }).refine(data => (data.completedVolume === undefined) !== (data.progressPct === undefined), {
@@ -159,7 +162,8 @@ export const officialResponseSchema = z.object({
 export const moderationPatchSchema = z.object({
   moderation: z.enum(["terbit", "disembunyikan"]),
   moderationReason: z.string().trim().max(240).optional(),
-});
+}).refine(data => data.moderation !== "disembunyikan" || !!data.moderationReason,
+  { message: "Isi alasan sebelum menyembunyikan laporan.", path: ["moderationReason"] });
 
 export const sessionPostSchema = z.object({
   role: z.enum(["warga", "warga_baru", "perangkat_desa", "admin"]).optional(),

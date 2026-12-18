@@ -5,11 +5,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { IllustrationTag } from "@/components/IllustrationTag";
-import { isIllustrationPhoto } from "@/lib/illustration";
+import { Meteran } from "./Meteran";
 import type { VillageSnapshot } from "@/lib/store";
 import type { Filters, ProjectSummary } from "@/lib/project-index";
 import {
-  formatRupiahMillion,
   formatCompactMillion,
   type BadgeKind,
   type VillageFieldKey,
@@ -61,12 +60,8 @@ export function HomeClient({ snapshot }: HomeClientProps) {
     current[0] ??
     null;
 
-  const heroPhotoDate = spotlightProject?.latestPhoto
-    ? spotlightProject.latestPhoto.capturedAtLabel
-        .split(" ")
-        .slice(0, 3)
-        .join(" ")
-    : null;
+  const photo = spotlightProject?.latestPhoto?.photoUrl || spotlightProject?.heroImage;
+  const flagged = snapshot.summary2026.badgeCounts.perlu_tindak_lanjut;
 
   const realizationLabel = `${snapshot.summary2026.realizationPct
     .toFixed(1)
@@ -76,88 +71,16 @@ export function HomeClient({ snapshot }: HomeClientProps) {
     <>
       <section
         id="beranda"
-        className="relative z-20 bg-canvas pt-3 pb-10 sm:pt-4 lg:pb-12"
+        className="mx-auto grid max-w-[1440px] items-center gap-7 px-4 py-6 sm:px-6 sm:py-9 md:grid-cols-2 md:gap-8 lg:gap-16 lg:px-10 lg:py-12 xl:px-12"
       >
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 xl:px-12">
-          <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl bg-navy px-5 py-6 sm:min-h-[420px] sm:p-10 lg:min-h-[480px] lg:p-14">
-            <Image
-              src="/images/field-treemap.webp"
-              alt={
-                isIllustrationPhoto("/images/field-treemap.webp")
-                  ? "Foto ilustrasi, bukan foto proyek ini"
-                  : "Jalan desa yang sedang dicor"
-              }
-              fill
-              sizes="100vw"
-              priority
-              loading="eager"
-              className="object-cover"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-10 bg-navy/70 md:bg-gradient-to-r md:from-navy/95 md:to-navy/20"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-56 bg-gradient-to-t from-navy/90 to-transparent"
-            />
-
-            <IllustrationTag src="/images/field-treemap.webp" position="top-right" />
-
-            <div className="relative z-20 my-auto flex flex-col justify-between gap-6 pt-8 sm:py-6 md:flex-row md:items-end">
-              <div className="max-w-[600px]">
-                <h1 className="text-4xl font-bold leading-[1.06] tracking-[-0.03em] text-white sm:text-5xl lg:text-[56px] xl:text-[62px]">
-                  Dari angka di baliho ke bukti di lapangan.
-                </h1>
-
-                <p className="mt-4 max-w-[500px] text-base leading-relaxed text-white">
-                  {snapshot.village.name} · APBDes {fiscalYear}. Bandingkan dana yang
-                  sudah cair dengan foto pekerjaan dan catatan warga.
-                </p>
-
-                <div className="mt-7 flex flex-wrap items-center gap-3">
-                  <a
-                    href="#daftar-proyek"
-                    className="inline-flex min-h-12 items-center rounded-xl bg-canvas px-5 text-sm font-semibold text-navy transition hover:bg-sage"
-                  >
-                    Lihat proyek desa
-                  </a>
-
-                  <a
-                    href="#cara-mengecek"
-                    className="inline-flex min-h-12 items-center px-1 text-sm font-semibold text-white underline underline-offset-4"
-                  >
-                    Cara mengecek
-                  </a>
-                </div>
-              </div>
-
-              {spotlightProject ? (
-                <div className="relative z-20 border-t border-white/40 pt-4 md:w-72 md:shrink-0 md:self-end">
-                  <Link
-                    href={`/proyek/${spotlightProject.code}`}
-                    className="group block text-white"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm tabular">
-                        {spotlightProject.code}
-                        {heroPhotoDate ? `, ${heroPhotoDate}` : ""}
-                      </p>
-                      <p className="mt-1 text-base font-semibold underline underline-offset-4">
-                        {spotlightProject.title}
-                      </p>
-                      <p className="mt-1 text-sm tabular">
-                        Cair {spotlightProject.disbursedPct}% · Fisik{" "}
-                        {spotlightProject.latestProgressPct === null ? "belum dilaporkan" : spotlightProject.latestProgressPct + "%"}
-                      </p>
-                    </div>
-                  </Link>
-                </div>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="mx-auto mt-5 max-w-[760px]">
+        <div className="min-w-0">
+          <h1 className="text-balance text-[clamp(2rem,4.2vw,3.75rem)] font-bold leading-[1.1] tracking-[-0.04em]">
+            Proyek {snapshot.village.name}
+          </h1>
+          <p className="mt-3 max-w-lg leading-relaxed text-muted">
+            Bandingkan dana yang sudah cair dengan progres yang dilaporkan desa dan foto dari warga.
+          </p>
+          <div className="mt-5 max-w-lg lg:mt-8">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -189,8 +112,8 @@ export function HomeClient({ snapshot }: HomeClientProps) {
                     role="searchbox"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Kode atau nama"
-                    className="jd-input pl-10"
+                    placeholder="Kode, nama, lokasi"
+                    className="jd-input"
                   />
                 </div>
 
@@ -202,70 +125,50 @@ export function HomeClient({ snapshot }: HomeClientProps) {
                 </button>
               </div>
             </form>
+            <div className="mt-1 flex flex-wrap gap-x-5">
+              <a href="#daftar-proyek" className="jd-link">Lihat proyek desa</a>
+              <a href="#cara-mengecek" className="jd-link">Cara mengecek</a>
+            </div>
           </div>
         </div>
+        {spotlightProject ? (
+          <Link href={`/proyek/${spotlightProject.code}`}
+            className="group block min-w-0 overflow-hidden rounded-2xl bg-navy text-white">
+            {photo && (
+              <div className="relative h-32 sm:h-48 xl:h-60">
+                <Image src={photo} alt="" fill priority unoptimized={photo.startsWith("/api/")} fetchPriority="high"
+                  sizes="(min-width: 768px) 46vw, 100vw" className="object-cover" />
+                <IllustrationTag src={photo} position="top-right" />
+              </div>
+            )}
+            <div className="p-4 sm:p-6">
+              <p className="text-sm text-on-navy">
+                {spotlightProject.code} · {spotlightProject.locationLabel}
+              </p>
+              <h2 className="mb-4 mt-1 text-xl font-bold underline decoration-white/50 underline-offset-4 group-hover:decoration-white sm:text-2xl">
+                {spotlightProject.title}
+              </h2>
+              <Meteran tone="dark" disbursedPct={spotlightProject.disbursedPct} progressPct={spotlightProject.latestProgressPct} />
+            </div>
+          </Link>
+        ) : <p className="text-muted">Belum ada proyek untuk tahun anggaran {fiscalYear}. Gunakan pencarian untuk melihat tahun lain.</p>}
       </section>
 
-      <section className="relative z-10 bg-canvas">
-        <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 lg:px-10 lg:py-16 xl:px-12">
-          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-            <div className="lg:col-span-3">
-              <p className="text-xs font-semibold text-muted">
-                APBDes {snapshot.village.fiscalYear}
-              </p>
-              <p className="mt-1 text-sm font-semibold text-navy">
-                {snapshot.village.name}
-              </p>
-            </div>
-
-            <div className="lg:col-span-9">
-              <h2 className="text-2xl font-bold leading-[1.24] tracking-[-0.02em] text-navy sm:text-3xl lg:text-[36px]">
-                Berapa dana yang sudah sampai ke proyek?
-              </h2>
-            </div>
-          </div>
-
-          <div className="mt-10 grid grid-cols-2 gap-6 border-t border-line pt-8 lg:grid-cols-4 lg:gap-8">
-            <div>
-              <p className="font-kpi text-3xl font-bold tracking-tight text-navy sm:text-4xl tabular">
-                {formatRupiahMillion(snapshot.village.totalBudgetMillion)}
-              </p>
-              <p className="mt-1.5 text-sm text-muted">
-                Total pagu anggaran desa
-              </p>
-            </div>
-
-            <div>
-              <p className="font-kpi text-3xl font-bold tracking-tight text-field-green-dark sm:text-4xl tabular">
-                {realizationLabel}
-              </p>
-              <p className="mt-1.5 text-sm text-muted">
-                Cair {formatCompactMillion(snapshot.summary2026.totalDisbursedMillion)} dari pagu proyek {formatCompactMillion(snapshot.summary2026.totalBudgetMillion)}
-              </p>
-            </div>
-
-            <div>
-              <p className="font-kpi text-3xl font-bold tracking-tight text-navy sm:text-4xl tabular">
-                {snapshot.summary2026.projectCount} proyek
-              </p>
-              <p className="mt-1.5 text-sm text-muted">
-                Terpetakan pada tahun anggaran {fiscalYear}
-              </p>
-            </div>
-
-            <div>
-              <button
-                type="button"
-                onClick={handleJumpToFlaggedProjects}
-                className="font-kpi inline-flex min-h-11 items-center text-left text-3xl font-bold tracking-tight text-status-red underline decoration-status-red/45 underline-offset-4 transition-colors hover:text-status-red-hover sm:text-4xl tabular"
-              >
-                {snapshot.summary2026.badgeCounts.perlu_tindak_lanjut} proyek
-              </button>
-              <p className="mt-0.5 text-sm text-muted">
-                Perlu tindak lanjut, lihat di daftar
-              </p>
-            </div>
-          </div>
+      <section className="mx-auto max-w-[1440px] px-4 pb-7 sm:px-6 lg:px-10 lg:pb-10 xl:px-12">
+        <div className="grid items-center gap-2 border-t border-line pt-5 md:grid-cols-[1fr_auto] md:gap-x-8">
+          <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Pencairan dana proyek {fiscalYear}</h2>
+          <p className="text-sm leading-relaxed text-muted md:col-start-1">
+            {snapshot.summary2026.totalBudgetMillion > 0 ? <>
+              <strong className="font-kpi text-lg text-field-green-dark">{realizationLabel}</strong> sudah cair
+              ({formatCompactMillion(snapshot.summary2026.totalDisbursedMillion)} dari {formatCompactMillion(snapshot.summary2026.totalBudgetMillion)}) untuk {current.length} proyek.
+            </> : "Pagu proyek belum tersedia."}
+          </p>
+          {flagged > 0 && (
+            <button type="button" onClick={handleJumpToFlaggedProjects}
+              className="min-h-11 justify-self-start text-left font-semibold text-status-red underline underline-offset-4 hover:text-status-red-hover md:col-start-2 md:row-span-2 md:row-start-1">
+              {flagged} proyek perlu tindak lanjut
+            </button>
+          )}
         </div>
       </section>
 

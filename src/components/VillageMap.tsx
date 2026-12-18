@@ -379,7 +379,7 @@ function StaticVillageMapFallback({
                 left: `${project.mapX}%`,
                 top: `${project.mapY}%`,
               }}
-              className={`pointer-events-auto group absolute -translate-x-1/2 -translate-y-full before:absolute before:left-1/2 before:top-1/2 before:h-11 before:w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[''] focus-visible:z-40 focus-visible:outline-white ${
+              className={`pointer-events-auto group absolute flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-full items-end justify-center focus-visible:z-40 focus-visible:outline-white ${
                 isSelected ? "z-30" : "z-20"
               }`}
             >
@@ -726,7 +726,7 @@ export function VillageMap({
               </div>
 
               <div className="flex flex-col gap-5 lg:col-span-7">
-                <div className="relative h-[320px] overflow-hidden rounded-[22px] border border-line-strong bg-white sm:h-[420px] lg:h-full lg:min-h-[560px]">
+                <div className="relative h-[392px] overflow-hidden rounded-2xl border border-line-strong bg-white sm:h-[420px] lg:h-full lg:min-h-[560px]">
                   {useStaticFallback ? (
                     <StaticVillageMapFallback
                       projects={visibleProjects}
@@ -792,7 +792,7 @@ export function VillageMap({
               </button>
               {statusSelect("Status proyek di peta", "col-span-2")}
             </div>
-            <div className="flex min-h-[max(50dvh,15rem)] flex-1 gap-4 md:p-3">
+            <div className="flex min-h-[max(50dvh,24rem)] flex-1 gap-4 md:p-3">
               <div className="relative min-w-0 flex-1 overflow-hidden bg-surface md:rounded-xl">
                 {useStaticFallback ? (
                   <StaticVillageMapFallback

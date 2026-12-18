@@ -1112,9 +1112,7 @@ async function fetchVillageSnapshot(
   }
 
   const allVillages = (villagesData ?? []) as VillageRow[];
-  if (allVillages.length === 0) {
-    return buildEmptySnapshot();
-  }
+  if (allVillages.length === 0) throw new Error("Data desa belum tersedia.");
 
   let primaryVillage: VillageRow;
   let targetVillageIds: readonly string[];
@@ -1136,7 +1134,7 @@ async function fetchVillageSnapshot(
       defaultVillageId: process.env.JEJAKDANA_DEFAULT_VILLAGE_ID?.trim() || null,
     });
     if (!selected) {
-      return buildEmptySnapshot();
+      throw new Error("Data desa yang diminta belum tersedia.");
     }
     primaryVillage = selected;
     targetVillageIds = [selected.id];
@@ -1337,6 +1335,20 @@ export async function hasSubmittedClaim(code: string, claim: string | null, user
   const { data, error } = await (claim ? query.eq("progress_update_id", claim) : query.is("progress_update_id", null)).limit(1);
   if (error) throw new Error("Gagal memeriksa riwayat penilaian warga.");
   return !!data?.length;
+}
+
+// Satu kueri untuk semua kandidat. Riwayat lama tidak mengunci progres yang baru.
+export async function nextUnratedProject(projects: readonly ComputedProject[], userId: string) {
+  if (!projects.length) return;
+  const { data, error } = await getSupabaseAdmin().from("verifications")
+    .select("progress_update_id, projects!inner(code)")
+    .eq("user_id", userId)
+    .in("projects.code", projects.map(p => p.code))
+    .returns<{ progress_update_id: string | null; projects: { code: string } }[]>();
+  if (error) return;
+  const available = projects.find(p => !data.some(row =>
+    row.projects.code === p.code && row.progress_update_id === (p.latestPhoto?.id ?? null)));
+  if (available) return { code: available.code, title: available.title };
 }
 
 export async function reportedOriginalMismatch(code: string, claim: string | null, userId: string) {
@@ -2180,16 +2192,21 @@ export async function moderateCitizenVerification(params: {
       ? params.moderationReason || "Disembunyikan oleh admin moderasi"
       : null;
 
-  const { error: updateErr } = await admin
+  const { data: changed, error: updateErr } = await admin
     .from("verifications")
     .update({
       moderation: params.moderation,
       moderation_reason: moderationReason,
     })
-    .eq("id", params.verificationId);
+    .eq("id", params.verificationId)
+    .eq("moderation", params.moderation === "terbit" ? "disembunyikan" : "terbit")
+    .select("id");
 
   if (updateErr) {
     throw new Error(`Gagal memperbarui moderasi laporan: ${updateErr.message}`);
+  }
+  if (!changed?.length) {
+    return { ok: false, status: 409, error: "Status laporan sudah berubah. Periksa daftar terbaru." };
   }
 
   invalidatePublicSnapshotCache();

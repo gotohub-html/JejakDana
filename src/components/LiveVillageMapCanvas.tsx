@@ -31,7 +31,8 @@ export interface LiveVillageMapCanvasProps {
 }
 
 const DEFAULT_VILLAGE_CENTER: [number, number] = [110.4381, -7.0512];
-const INITIAL_FIT_PADDING = { top: 76, bottom: 64, left: 52, right: 64 };
+// Sisakan ruang untuk pilihan peta, tinggi pin, dan atribusi di tepi bawah.
+const INITIAL_FIT_PADDING = { top: 118, bottom: 82, left: 36, right: 62 };
 const GEOFENCE_OUTER_RADIUS_M = 120;
 const INNER_SOURCE_ID = "selected-geofence-inner";
 const OUTER_SOURCE_ID = "selected-geofence-outer";
@@ -216,6 +217,8 @@ export function LiveVillageMapCanvas({
   const [isNearViewport, setIsNearViewport] = useState<boolean>(eagerMap);
   const [mapLoaded, setMapLoaded] = useState<boolean>(false);
   const [isMoved, setIsMoved] = useState<boolean>(false);
+  const movedRef = useRef(false);
+  movedRef.current = isMoved;
   const [tileError, setTileError] = useState<boolean>(false);
 
   const shouldInitialize = eagerMap || isNearViewport;
@@ -396,12 +399,17 @@ export function LiveVillageMapCanvas({
       if (typeof ResizeObserver !== "undefined" && mapContainerRef.current) {
         resizeObserver = new ResizeObserver(() => {
           createdMap.resize();
+          if (movedRef.current) return;
+          const bounds = computeBoundsFromCoords(projectsRef.current);
+          if (bounds) createdMap.fitBounds(bounds, { padding: INITIAL_FIT_PADDING, maxZoom: 16, duration: 0 });
         });
         resizeObserver.observe(mapContainerRef.current);
       }
     }
 
-    void initMap();
+    void initMap().catch(() => {
+      if (!cancelled) onWebGLFallbackRef.current?.();
+    });
 
     return () => {
       cancelled = true;
@@ -460,6 +468,7 @@ export function LiveVillageMapCanvas({
 
     const nextCode = selected?.code ?? null;
     if (selected && nextCode !== previousSelectedCodeRef.current) {
+      setIsMoved(true);
       map.easeTo({
         center: [selected.lng, selected.lat],
         zoom: Math.max(map.getZoom(), 15.8),
@@ -470,6 +479,7 @@ export function LiveVillageMapCanvas({
   }, [selected, mapLoaded]);
 
   useEffect(() => {
+    const pinFocused = markersRef.current.some(marker => marker.getElement() === document.activeElement);
     for (const marker of markersRef.current) {
       marker.remove();
     }
@@ -497,6 +507,7 @@ export function LiveVillageMapCanvas({
         .addTo(map);
 
       nextMarkers.push(marker);
+      if (pinFocused && selected?.code === project.code) element.focus({ preventScroll: true });
     }
 
     markersRef.current = nextMarkers;

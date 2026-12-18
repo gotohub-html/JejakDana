@@ -194,7 +194,6 @@ export function OfficialPanelClient({
   const [caption, setCaption] = useState<string>("");
   const [decreaseReason, setDecreaseReason] = useState<string>("");
   const [isUploading, setIsUploading] = useState<boolean>(false);
-  const [uploadProgressBar, setUploadProgressBar] = useState<number>(0);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadOutcome, setUploadOutcome] = useState<UploadOutcome | null>(
     null,
@@ -425,11 +424,6 @@ export function OfficialPanelClient({
     }
     setUploadError(null);
     setIsUploading(true);
-    setUploadProgressBar(25);
-
-    const timer = window.setInterval(() => {
-      setUploadProgressBar((prev) => (prev < 85 ? prev + 15 : prev));
-    }, 120);
 
     try {
       const res = await fetch(
@@ -467,7 +461,6 @@ export function OfficialPanelClient({
       }
 
       const outcome = data as UploadOutcome;
-      setUploadProgressBar(100);
       setProjects((prev) =>
         prev.map((p) =>
           p.code === outcome.project.code ? outcome.project : p,
@@ -484,7 +477,6 @@ export function OfficialPanelClient({
     } catch {
       setUploadError("Terjadi gangguan jaringan saat mengunggah progres.");
     } finally {
-      window.clearInterval(timer);
       setIsUploading(false);
     }
   }
@@ -717,26 +709,9 @@ export function OfficialPanelClient({
       {activeTab === "progres" ? (
         <section className="mt-6 space-y-6">
           {isUploading ? (
-            <div className="rounded-[24px] bg-navy p-6 text-white">
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="text-base font-bold">
-                  Mengunggah bukti progres lapangan
-                </h3>
-                <span className="text-sm font-semibold tabular">
-                  {uploadProgressBar}%
-                </span>
-              </div>
-              <p className="mt-1.5 text-xs text-on-navy">
-                Menyimpan foto bertanda koordinat, waktu, dan sidik gambar
-                untuk proyek {selectedProject.code}.
-              </p>
-              <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-navy-soft">
-                <div
-                  className="h-full rounded-full bg-field-green motion-safe:transition-[width] motion-safe:duration-150"
-                  style={{ width: `${uploadProgressBar}%` }}
-                />
-              </div>
-            </div>
+            <p role="status" className="rounded-xl bg-sage p-4 font-semibold text-navy">
+              Menyimpan foto dan progres {selectedProject.code}. Tunggu konfirmasi sebelum menutup halaman.
+            </p>
           ) : null}
 
           {uploadOutcome ? (
@@ -913,7 +888,7 @@ export function OfficialPanelClient({
                         : "bg-status-amber-bg text-status-amber"
                     }`}
                   >
-                    {coords ? `GPS ${coords.distanceM} m` : "GPS dibaca saat memotret"}
+                    {coords ? `${DEMO_TOOLS_ENABLED ? "Simulasi GPS" : "GPS"} · ${coords.distanceM} m` : "GPS dibaca saat memotret"}
                   </span>
                 </div>
 
@@ -926,7 +901,7 @@ export function OfficialPanelClient({
                     disabled={!isOfficialRole}
                     checked={faceBlurEnabled}
                     onChange={(e) => setFaceBlurEnabled(e.target.checked)}
-                    className="h-4 w-4 accent-field-green disabled:cursor-not-allowed"
+                    className="size-5 shrink-0 accent-field-green-dark disabled:cursor-not-allowed"
                   />
                 </label>
 
@@ -1031,7 +1006,7 @@ export function OfficialPanelClient({
                   >
                     <span className="inline-flex items-center gap-2">
                       <SlidersHorizontal size={14} className="text-muted" />
-                      <span>Opsi simulasi uji (Demo)</span>
+                      <span>Atur simulasi</span>
                     </span>
                     <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted tabular">
                       <span>

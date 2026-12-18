@@ -41,7 +41,8 @@ function getRoleDestination(role: UserRole, nextPath: string): string {
   switch (role) {
     case "warga":
     case "warga_baru":
-      return nextPath !== "/" ? nextPath : "/#daftar-proyek";
+      return nextPath === "/" || nextPath.startsWith("/kelola") || nextPath.startsWith("/admin")
+        ? "/#daftar-proyek" : nextPath;
     case "perangkat_desa":
       return nextPath.startsWith("/kelola") ? nextPath : "/kelola";
     case "admin":
@@ -234,7 +235,7 @@ export function LoginClient({
           <div className="min-w-0">
             {currentUser ? (
               <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[20px] border border-sage-border bg-sage px-5 py-4">
-                <div className="flex items-start gap-3">
+                <div className="flex min-w-0 items-start gap-3 [overflow-wrap:anywhere]">
                   <UserCheck size={20} className="mt-0.5 shrink-0 text-field-green-dark" aria-hidden="true" />
                   <div>
                     <p className="text-sm font-bold text-navy">
@@ -296,7 +297,7 @@ export function LoginClient({
               </h2>
               {sentTo ? (
                 <div role="status" className="mt-3 rounded-[20px] border border-sage-border bg-sage p-4 text-sm leading-relaxed text-navy">
-                  <p className="font-semibold">Tautan masuk sudah dikirim ke {sentTo}.</p>
+                  <p className="font-semibold [overflow-wrap:anywhere]">Tautan masuk sudah dikirim ke {sentTo}.</p>
                   <p className="mt-1">
                     Buka tautan di peramban dan perangkat yang sama dengan yang Anda gunakan sekarang. Jika email belum masuk, periksa folder spam.
                   </p>
@@ -335,7 +336,7 @@ export function LoginClient({
                   </button>
                 </form>
               )}
-              {isDemoLoginActive ? (
+              {isDemoLoginActive && !wantsStaffPage && !currentUser ? (
                 <div className="mt-4">
                   <p className="text-sm text-muted">
                     Akun contoh dipakai bersama. Jika sudah ada penilaian, pilih proyek lain atau masuk dengan email sendiri.
@@ -345,11 +346,11 @@ export function LoginClient({
                     type="button"
                     disabled={loadingTarget !== null}
                     onClick={() => handleSwitchRole("warga")}
-                    className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-navy underline underline-offset-4 disabled:opacity-60"
+                    className="jd-secondary mt-3 w-full disabled:opacity-60"
                   >
                     {loadingTarget === "warga"
                       ? "Membuka sesi..."
-                      : "Coba tanpa email dengan akun contoh Warga #701"}
+                      : "Coba sebagai Warga #701"}
                   </button>
                 </div>
               ) : null}
@@ -368,7 +369,7 @@ export function LoginClient({
                 className="mb-6 rounded-[20px] border border-line bg-canvas p-5"
               >
               <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-navy">
-                Akun demo dan kode akses demo
+                {wantsStaffPage ? "Masuk sebagai petugas demo" : "Pilihan akun demo lainnya"}
               </summary>
               <p className="mt-3 text-sm leading-relaxed text-muted">
                 Panel ini khusus untuk lingkungan demo. Akun perangkat desa dan admin non-demo menggunakan tautan masuk email individu yang terdaftar di server.
@@ -382,7 +383,7 @@ export function LoginClient({
                 autoComplete="off"
                 value={accessCode}
                 onChange={(e) => setAccessCode(e.target.value)}
-                className="mt-2 min-h-11 w-full rounded-xl border border-line bg-canvas px-3.5 text-sm text-navy"
+                className="jd-input mt-2"
               />
 
               <div className="mt-5 grid gap-3">

@@ -13,6 +13,14 @@ const evidence = { ...photo, progressUpdateId: claim, detailPhotoDataUrl: photo.
   physicalState: "masih_dikerjakan", verdict: "sesuai", signPresent: true };
 
 describe("Volume kumulatif", () => {
+  test("akurasi GPS di batas kuorum konsisten untuk warga dan perangkat desa", () => {
+    for (const gpsAccuracyM of [99.9, 100, 100.1]) {
+      const expected = gpsAccuracyM > 100 ? 101 : 100;
+      expect(verificationSubmitSchema.parse({ ...evidence, gpsAccuracyM }).gpsAccuracyM).toBe(expected);
+      expect(progressSubmitSchema.parse({ ...photo, caption: "Progres jalan", progressPct: 30, gpsAccuracyM }).gpsAccuracyM).toBe(expected);
+    }
+  });
+
   test("pengukuran, angka desimal dan koreksi kecil", () => {
     expect(volumePct(target, 180)).toBe(30);
     expect(measuredProgress(project.latestPhoto!)).toBe("180 m dari 600 m");
