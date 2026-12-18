@@ -1,26 +1,63 @@
 # JejakDana
 
-Web app transparansi Dana Desa. Perangkat desa memotret progres proyek di lokasi, warga mengecek langsung di lapangan, dan setiap rupiah yang sudah cair disandingkan dengan pekerjaan yang benar-benar terlihat.
+[Buka JejakDana](https://jejakdana-eight.vercel.app/) · [Panduan juri](#panduan-juri) · [Instalasi lokal](#menjalankan-di-komputer-sendiri)
 
-Karya untuk Techcomfest 2027, Web Application Competition, Sub-Tema 1 (Smart Governance & Public Service).
+JejakDana membantu warga membandingkan dana yang sudah cair dengan progres fisik yang dilaporkan desa. Di halaman proyek, warga bisa melihat foto dari waktu ke waktu, menambahkan bukti lapangan, lalu mengikuti jawaban desa sampai perbaikan diperiksa kembali.
 
-> Semua desa, proyek, angka, dan foto di aplikasi ini adalah **data demo**. Desa Contoh Makmur adalah desa fiktif. Foto bertanda "Foto ilustrasi" bukan bukti lapangan sungguhan.
+Karya Tim Bismillah untuk Techcomfest 2027, Web Application Competition, Sub-Tema 1 (Smart Governance & Public Service).
 
-## Masalah yang dijawab
+> **Data latihan.** Desa Contoh Makmur adalah desa fiktif. Gunakan foto ilustrasi selama demo, hindari data pribadi, dan jangan kirim draf latihan ke kanal pengaduan resmi.
 
-Desa wajib mengumumkan realisasi APBDes, biasanya lewat baliho atau infografis. Tetapi warga tidak punya cara praktis untuk memeriksa apakah "Rp150 juta untuk jalan RT 3" benar-benar dikerjakan, sesuai volume, dan sebanding dengan dana yang sudah dicairkan.
+## Panduan juri
 
-Dashboard anggaran sudah banyak. JejakDana menambahkan satu lapisan: **verifikasi lapangan dua arah**. Klaim perangkat desa diuji dengan bukti warga, memakai aturan yang sulit dikalahkan oleh suara bayaran.
+Mulai dari [Jalan Rabat Beton RT 03 (CM-01)](https://jejakdana-eight.vercel.app/proyek/CM-01). Bandingkan batang **Dana cair** dan **Fisik**, lalu periksa riwayat foto, pencairan per termin dan tindak lanjut warga. Halaman ini bisa dibuka tanpa masuk.
 
-JejakDana menyajikan dugaan yang terdokumentasi, bukan vonis. Pemeriksaan resmi tetap di Inspektorat, Ombudsman, atau aparat yang berwenang.
+| Akun dan tautan langsung | Cara masuk | Halaman tujuan |
+| --- | --- | --- |
+| [Warga #701](https://jejakdana-eight.vercel.app/masuk) | Pilih **Coba sebagai Warga #701**. Tidak perlu email atau kode. | Daftar proyek |
+| [Perangkat Desa](https://jejakdana-eight.vercel.app/masuk?next=%2Fkelola) | Di bagian **Masuk sebagai petugas demo**, isi **Kode akses petugas** untuk perangkat desa. Pilih **Buka Panel Perangkat**. | Panel Perangkat Desa |
+| [Admin Moderasi](https://jejakdana-eight.vercel.app/masuk?next=%2Fadmin%2Fmoderasi) | Isi **Kode akses petugas** untuk admin. Pilih **Buka Moderasi**. | Moderasi laporan warga |
 
-## Cara kerjanya
+Tim peserta memberikan dua kode petugas yang berbeda melalui kanal privat. Jika membuka halaman masuk biasa, perluas **Pilihan akun demo lainnya** untuk menemukan kedua kartu petugas.
+
+**Untuk berganti peran**, buka menu akun dan pilih **Keluar**. Gunakan profil peramban yang berbeda jika ingin melihat beberapa peran sekaligus. Tab dalam profil yang sama berbagi sesi.
+
+### 1. Warga — periksa kondisi lapangan
+
+1. Buka [Cek CM-08](https://jejakdana-eight.vercel.app/proyek/CM-08/cek) atau [pilih proyek lain](https://jejakdana-eight.vercel.app/lapor). Akun contoh dipakai bersama. Jika proyek sudah dinilai, ikuti saran proyek lain atau tunggu pembaruan progres desa.
+2. Periksa posisi pada peta. Dalam mode simulasi, pilih lokasi di dalam radius lalu **Lanjut ke kamera**.
+3. Pilih **Pakai ilustrasi untuk latihan**, lalu **Pakai potongan ilustrasi**. Tinjau kedua gambar, centang konfirmasi dan pilih **Lanjut ke penilaian**.
+4. Isi kondisi pekerjaan, keberadaan papan proyek dan penilaian terhadap laporan desa. Untuk demonstrasi tanpa mengubah data, berhenti sebelum mengirim.
+5. Buka [draf pengaduan CM-01](https://jejakdana-eight.vercel.app/proyek/CM-01/lapor). Coba sunting, salin atau unduh draf sebagai berkas TXT. Aplikasi memeriksa ulang data proyek sebelum ekspor.
+
+### 2. Perangkat desa — laporkan progres dan jawab temuan
+
+1. Pilih **Ganti proyek** dan cari proyek yang ingin diperiksa.
+2. Di bagian progres, lihat lokasi, kontrol sensor foto dan isian volume atau persentase pekerjaan. Periksa riwayat sebelum memasukkan koreksi.
+3. Buka **Termin pencairan** untuk melihat tahap pembayaran. Buka **Hak jawab resmi** untuk meninjau temuan, menulis tanggapan atau melampirkan foto perbaikan.
+
+### 3. Admin — tinjau laporan warga
+
+1. Gunakan **Cari laporan**, lalu saring berdasarkan proyek, penilaian atau status terbit.
+2. Buka laporan untuk memeriksa foto utama, foto detail jika tersedia, dan catatan warga.
+3. Untuk melihat alur moderasi tanpa mengubah status, isi alasan, buka konfirmasi **Sembunyikan**, lalu pilih **Batal**. Laporan tersembunyi dapat dipulihkan melalui **Terbitkan kembali**.
+
+Perubahan yang dikonfirmasi pada akun demo dapat terlihat oleh juri lain. Jika dua moderator mengubah status yang sama secara bersamaan, aplikasi menolak keputusan yang sudah kedaluwarsa dan memuat ulang daftar.
+
+## Fitur dan aturan penilaian
+
+- **Anggaran dan pencarian.** Telusuri alokasi APBDes per bidang, cari berdasarkan kode, nama atau lokasi, lalu pilih tahun, status dan urutan proyek.
+- **Peta dan bukti.** Buka peta lengkap, pilih penanda, ganti tampilan peta atau satelit, dan bandingkan foto progres dengan penilaian warga.
+- **Sinyal pemeriksaan.** JejakDana menandai selisih pencairan dan progres, lokasi ganda, harga satuan tinggi, kemiripan foto serta pola suara akun baru. Gunakan sinyal ini sebagai petunjuk untuk memeriksa bukti.
+- **Bantuan AI opsional.** Jika diaktifkan, AISubs dapat menjelaskan kondisi proyek, merapikan catatan warga dan membantu menyusun permohonan klarifikasi. Periksa saran sebelum menggunakannya.
+
+### Dari laporan desa ke tindak lanjut warga
 
 1. **Perangkat desa mengunggah progres.** Foto diambil dari kamera HP di lokasi (tanpa galeri), lokasinya dicocokkan dengan titik atau ruas proyek, dan waktunya dicatat server.
 2. **Warga mengecek di lapangan.** Warga berdiri dalam radius 50 m dari titik proyek atau bagian terdekat pada ruas yang terdaftar, mengambil dua foto (gambaran luas dan detail pekerjaan), menjawab apakah papan proyek terpasang, lalu menilai sesuai atau tidak sesuai.
-3. **Lencana berubah otomatis.** Proyek jadi merah ("Perlu tindak lanjut") kalau minimal 3 akun berbeda yang berumur 7 hari atau lebih menilai "tidak sesuai" dengan dua foto dari dalam radius. Penilaian biasa tidak menutup temuan. Setiap pembaruan membuka putaran baru dengan hitungan sendiri. Temuan lama tetap terhubung ke bukti dan jawaban desa pada putaran asal. Jawaban desa menandai temuan sebagai menunggu cek ulang. Ketika moderasi mengurangi jumlah bukti sah hingga kurang dari tiga, temuan masuk peninjauan.
+3. **Lencana berubah otomatis.** Proyek jadi merah ("Perlu tindak lanjut") kalau minimal 3 akun berbeda yang berumur 7 hari atau lebih menilai "tidak sesuai" dengan dua foto dalam radius 50 m dan akurasi GPS maksimal 100 m. Penilaian biasa tidak menutup temuan. Setiap pembaruan membuka putaran baru dengan hitungan sendiri. Temuan lama tetap terhubung ke bukti dan jawaban desa pada putaran asal. Jawaban desa menandai temuan sebagai menunggu cek ulang. Ketika moderasi mengurangi jumlah bukti sah hingga kurang dari tiga, temuan masuk peninjauan.
 4. **Desa punya hak jawab.** Perangkat desa bisa menulis tanggapan resmi yang tampil di samping laporan warga.
-5. **Warga bisa melapor ke kanal resmi.** Aplikasi menyusun draf laporan siap salin untuk LAPOR!.
+5. **Warga bisa melapor ke kanal resmi.** Aplikasi menyiapkan draf. Pengguna sendiri yang memutuskan apakah akan mengirimkannya melalui SP4N-LAPOR! di luar mode latihan.
 
 ### Penutupan lewat cek perbaikan warga
 
@@ -39,46 +76,35 @@ Di halaman proyek, pilih **Cek ulang temuan** untuk membandingkan pengamatan den
 
 Perkiraan warga memakai nilai tengah volume dari minimal tiga akun berbeda pada pembaruan terbaru. Hanya laporan terbit dalam radius 50 m, akurasi GPS maksimal 100 m, dan usia akun minimal tujuh hari saat mengirim yang dihitung. Perkiraan ini ditampilkan terpisah dari laporan desa dan dana cair. Pilihan cek ulang tidak memberi suara tambahan untuk status merah.
 
-## Peran
-
-| Peran | Bisa melakukan | Cara masuk |
-| --- | --- | --- |
-| Pengunjung | Melihat anggaran, peta, daftar proyek, dan detail bukti | Tanpa login |
-| Warga | Mengecek proyek di lapangan | Tautan sekali pakai lewat email, atau akun contoh Warga #701 |
-| Perangkat desa | Unggah progres, tandai termin cair, tulis hak jawab | Tautan email akun perangkat desa (non-demo), atau akun demo + kode petugas |
-| Admin | Menyembunyikan atau memulihkan laporan yang melanggar | Tautan email akun admin (non-demo), atau akun demo + kode petugas |
-
-Nama dan email warga tidak pernah tampil ke publik. Yang tampil hanya label anonim (misalnya Warga #3F9A2) dan usia akun.
-
 ## Teknologi
 
 - Next.js 15 (App Router) dan React 19, TypeScript
 - Tailwind CSS 4
-- Supabase: Postgres dengan RLS, Storage untuk foto bukti, Auth untuk login email warga
+- Supabase dengan Postgres dengan RLS, Storage untuk foto bukti, Auth untuk login email warga
 - zod untuk validasi di setiap route handler
 - GSAP untuk gerak, otomatis mati kalau pengguna memilih "kurangi gerakan"
 - MapLibre GL JS dengan peta dasar OpenStreetMap dan citra Esri untuk peta proyek interaktif
 - Bun untuk instalasi paket dan tes
+- Vercel dengan wilayah fungsi `sin1`. Dalam satu proses server, permintaan publik yang beririsan untuk proyek dan mode baca yang sama dapat berbagi pembacaan data. Perubahan data membatalkan penggunaan ulang pembacaan lama.
 
 Fitur peramban yang dipakai: `getUserMedia` untuk kamera, Geolocation API dengan akurasi tinggi, dan canvas untuk kompresi, sensor blok hitam penuh berbasis perangkat (`@mediapipe/tasks-vision`) plus kuas sensor manual, sidik gambar dHash, serta cap waktu dan lokasi pada foto.
 
 ## Menjalankan di komputer sendiri
 
-Butuh [Bun](https://bun.sh) dan satu proyek Supabase.
+Siapkan Node.js, [Bun](https://bun.sh) dan proyek Supabase terpisah untuk pengembangan.
 
 ```bash
 git clone https://github.com/gotohub-html/JejakDana.git
 cd JejakDana
 bun install
-cp .env.local.example .env.local   # lalu isi nilainya
-bun run dev
+cp .env.local.example .env.local
 ```
 
-Buka http://localhost:3000.
+Siapkan database dan isi variabel di bawah, lalu jalankan `bun run dev` dan buka [localhost:3000](http://localhost:3000). Jangan masukkan `.env.local` ke Git.
 
 ### Menyiapkan database
 
-Di Supabase SQL Editor, jalankan berurutan:
+Untuk database baru, jalankan berkas berikut secara berurutan di Supabase SQL Editor.
 
 1. `supabase/migrations/0001_init_jejakdana.sql`
 2. `supabase/migrations/0002_summary_latest_claim.sql`
@@ -107,17 +133,21 @@ Migrasi mengatur bucket Storage `evidence-photos` menjadi privat. Semua foto buk
 | `JEJAKDANA_SESSION_SECRET` | Minimal 32 karakter acak (`openssl rand -hex 32`). Wajib di produksi |
 | `JEJAKDANA_OFFICIAL_CODE` | Kode akses khusus untuk masuk sebagai perangkat desa |
 | `JEJAKDANA_ADMIN_CODE` | Kode akses khusus untuk masuk sebagai admin moderasi (harus berbeda dari kode perangkat) |
-| `JEJAKDANA_ALLOW_DEMO_LOGIN` | `true` hanya untuk demo lokal agar akun demo dan kode demo dapat dipakai (`false` atau kosong di produksi untuk memblokir seluruh login dan sesi demo) |
+| `JEJAKDANA_ALLOW_DEMO_LOGIN` | `true` hanya pada lingkungan demonstrasi, termasuk situs penjurian. Gunakan `false` untuk layanan desa dengan data nyata |
 | `JEJAKDANA_DEFAULT_VILLAGE_ID` | Opsional. ID desa bawaan untuk pendaftaran warga email baru saat ada lebih dari satu desa (jika kosong, desa non-demo tunggal dipilih otomatis atau dibiarkan `null` bila multi-desa) |
-| `ALLOW_DEMO_RESET` | `true` hanya untuk laptop sendiri. Mengizinkan admin mereset data demo |
-| `NEXT_PUBLIC_DEMO_TOOLS` | `true` hanya untuk merekam video demo. Memunculkan GPS dan foto simulasi |
+| `ALLOW_DEMO_RESET` | `true` untuk reset oleh admin secara lokal. Reset dinonaktifkan di Vercel Production |
+| `NEXT_PUBLIC_DEMO_TOOLS` | `true` untuk menampilkan simulasi GPS dan foto latihan pada situs demo. Nonaktifkan pada layanan nyata |
+| `AISUBS_API_KEY`, `AISUBS_MODEL` | Opsional. Kunci server dan model untuk bantuan penulisan |
+| `JEJAKDANA_AI_EXPLAIN`, `JEJAKDANA_AI_NOTE`, `JEJAKDANA_AI_DRAFT` | Aktifkan masing-masing dengan `true` untuk penjelasan proyek, catatan warga atau draf klarifikasi |
+
+Di Vercel, simpan kedua kode petugas sebagai **Secret** pada lingkungan demo yang dituju. Kode yang sama untuk kedua peran membuat keduanya ditolak. Setelah mengubah variabel, lakukan redeploy dan uji kembali ketiga tautan masuk di atas.
 
 ### Login email warga
 
-Di dasbor Supabase, buka **Authentication > URL Configuration**:
+Buka **Authentication > URL Configuration** pada dasbor Supabase dan sesuaikan kedua URL dengan domain instalasi.
 
-- **Site URL**: domain produksi, misalnya `https://jejakdana.vercel.app`
-- **Redirect URLs**: `https://jejakdana.vercel.app/auth/callback**` dan `http://localhost:3000/auth/callback**`
+- **Site URL**: domain produksi, misalnya `https://jejakdana-eight.vercel.app`
+- **Redirect URLs**: `https://jejakdana-eight.vercel.app/auth/callback**` dan `http://localhost:3000/auth/callback**`
 
 Pengirim email bawaan Supabase hanya bisa mengirim beberapa email per jam. Pasang SMTP sendiri (misalnya Resend atau Brevo) sebelum aplikasi dinilai.
 
@@ -154,6 +184,7 @@ Untuk moderator lintas desa (`role = 'admin'`), isi `village_id` dengan `null` (
 | --- | --- |
 | `bun run dev` | Server pengembangan |
 | `bun run build` | Build produksi |
+| `bun run start` | Jalankan hasil build produksi |
 | `bun run typecheck` | Cek tipe TypeScript |
 | `bun test` | Tes unit di `src/lib/__tests__` |
 
@@ -165,10 +196,14 @@ src/
     api/               Semua penulisan data lewat sini, dengan service role
     auth/callback/     Tujuan tautan login email
     proyek/[code]/     Detail proyek, cek lapangan, draf laporan
+    masuk/             Login demo dan tautan email
+    lapor/             Pemilihan proyek untuk laporan
     kelola/            Panel perangkat desa
     admin/moderasi/    Moderasi laporan warga
   components/          Komponen antarmuka
     cek/               Bagian wizard cek lapangan warga
+    masuk/             Login demo dan tautan email
+    lapor/             Pemilihan proyek untuk laporan
     kelola/            Tab panel perangkat desa
   lib/                 Logika domain: lencana, geofence, kamera, sesi, akses data
 supabase/
@@ -180,9 +215,9 @@ anti-slop/             Catatan audit desain dan kode
 
 ## Keamanan dan privasi
 
-- RLS aktif di semua tabel. Klien hanya membaca lewat view publik. Semua penulisan lewat route handler di server.
+- Supabase menerapkan Row Level Security (RLS). Server membaca data publik dengan klien anonim dan memeriksa peran sebelum menyimpan perubahan.
 - View `public_verifications` menutup id akun, sidik foto, dan koordinat bukti warga. Publik hanya melihat jarak dan status dalam radius.
-- Waktu foto dan tanggal termin cair memakai jam server, bukan jam perangkat.
+- Server mencatat waktu foto dan tanggal pencairan termin.
 - Maksimal 5 laporan per jam per akun (dijaga atomik di database), 15 unggahan per jam per perangkat, satu suara per akun per klaim progres, dan ukuran foto dibatasi.
 - Tidak ada KTP atau nomor identitas yang disimpan.
 
@@ -191,7 +226,3 @@ anti-slop/             Catatan audit desain dan kode
 - Radius lokasi, kamera perangkat, dan kuorum warga adalah sinyal pendukung untuk mempersempit manipulasi, bukan jaminan mutlak keberadaan fisik atau kebenaran di lapangan. GPS bisa dipalsukan dan warga bisa dibayar.
 - Sensor tubuh dan wajah otomatis berupaya menutup orang pada foto dengan blok hitam pekat, namun pantulan cermin/kaca atau sudut tertentu bisa terlewat sehingga tersedia kuas sensor manual sebelum foto dikirim. Pengguna tetap diminta tidak memotret wajah orang.
 - Peta proyek memakai koordinat desa serta ubin peta eksternal (OpenStreetMap dan Esri) yang bergantung pada akurasi GPS perangkat dan koneksi jaringan.
-
-## Tim
-
-Tim Bismillah, JejakDana, Techcomfest 2027.
