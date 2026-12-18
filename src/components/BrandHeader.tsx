@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
-  emitSessionChanged,
+  startDemoSession,
   performClientLogout,
   useSyncedSession,
 } from "@/lib/session-events";
@@ -55,30 +55,6 @@ export function formatShortUserName(user: DemoUser): string {
 
 const SESSION_SWITCH_ERROR = "Gagal mengganti sesi masuk. Coba lagi.";
 
-export async function switchDemoRoleSession(
-  role: "warga",
-): Promise<DemoUser | null> {
-  try {
-    const res = await fetch("/api/auth/session", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ role }),
-    });
-    if (!res.ok) {
-      return null;
-    }
-    const data = (await res.json()) as { readonly user?: DemoUser | null };
-    const nextUser = data.user ?? null;
-    if (!nextUser) {
-      return null;
-    }
-    emitSessionChanged(nextUser);
-    return nextUser;
-  } catch {
-    return null;
-  }
-}
-
 export async function clearDemoRoleSession(): Promise<boolean> {
   const result = await performClientLogout();
   return result.ok;
@@ -102,13 +78,13 @@ function useDemoSwitchAndLogout({
     setBusyAction(role);
     setSessionError(null);
     try {
-      const nextUser = await switchDemoRoleSession(role);
+      const { user: nextUser, error } = await startDemoSession(role);
       if (nextUser) {
         onSessionChange(nextUser);
         onSuccess();
         router.refresh();
       } else {
-        setSessionError(SESSION_SWITCH_ERROR);
+        setSessionError(error ?? SESSION_SWITCH_ERROR);
       }
     } finally {
       setBusyAction(null);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { DemoUser } from "@/lib/types";
+import type { DemoUser, UserRole } from "@/lib/types";
 
 export const SESSION_EVENT_NAME = "jejakdana:session-changed";
 
@@ -39,6 +39,31 @@ export function emitSessionChanged(user: DemoUser | null): void {
   window.dispatchEvent(
     new CustomEvent<DemoUser | null>(SESSION_EVENT_NAME, { detail: user }),
   );
+}
+
+export async function startDemoSession(role: UserRole, accessCode?: string) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12_000);
+  try {
+    const response = await fetch("/api/auth/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ role, accessCode }),
+      signal: controller.signal,
+    });
+    const data: { user?: DemoUser; error?: string } = await response.json();
+    if (!response.ok || !data.user) {
+      return { error: data.error || "Gagal membuka sesi demo. Coba lagi." };
+    }
+    emitSessionChanged(data.user);
+    return { user: data.user };
+  } catch {
+    return { error: controller.signal.aborted
+      ? "Server belum merespons. Periksa koneksi lalu coba masuk lagi."
+      : "Koneksi terganggu. Coba masuk lagi." };
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 export async function performClientLogout(): Promise<ClientLogoutResult> {

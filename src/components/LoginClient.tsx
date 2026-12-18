@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, LogOut, RefreshCw, UserCheck } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import {
-  emitSessionChanged,
+  startDemoSession,
   performClientLogout,
   useSyncedSession,
 } from "@/lib/session-events";
@@ -65,7 +65,10 @@ export function LoginClient({
     demoLoginEnabled: sessionDemo,
   } = useSyncedSession(initialUser, demoLoginEnabled);
   const isDemoLoginActive = demoLoginEnabled && sessionDemo;
-  const [loadingTarget, setLoadingTarget] = useState<string | null>(null);
+  const [loadingTarget, setLoadingTarget] = useState<string | null>("initializing");
+  const [navigating, startNavigation] = useTransition();
+  useEffect(() => setLoadingTarget(null), []);
+  const busy = loadingTarget !== null || navigating;
   const [errorMsg, setErrorMsg] = useState<string | null>(
     authError ? (AUTH_ERROR_MESSAGES[authError] ?? null) : null,
   );
@@ -118,27 +121,14 @@ export function LoginClient({
     setErrorMsg(null);
     setNoticeMsg(null);
     try {
-      const response = await fetch("/api/auth/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(isStaff ? { role, accessCode } : { role }),
-      });
-      const payload = (await response.json().catch(() => ({}))) as {
-        readonly user?: DemoUser;
-        readonly error?: string;
-      };
-      if (!response.ok || !payload.user) {
-        setErrorMsg(payload.error ?? "Gagal mengganti peran demo.");
+      const { error } = await startDemoSession(role, isStaff ? accessCode : undefined);
+      if (error) {
+        setErrorMsg(error);
         return;
       }
       setAccessCode("");
-      setCurrentUser(payload.user);
-      emitSessionChanged(payload.user);
-      const destination = getRoleDestination(role, nextPath);
-      router.push(destination);
-      router.refresh();
-    } catch {
-      setErrorMsg("Gagal menghubungi server sesi demo.");
+      setNoticeMsg("Sesi aktif. Membuka halaman tujuan…");
+      startNavigation(() => router.replace(getRoleDestination(role, nextPath)));
     } finally {
       setLoadingTarget(null);
     }
@@ -248,7 +238,7 @@ export function LoginClient({
                 </div>
                 <button
                   type="button"
-                  disabled={loadingTarget !== null}
+                  disabled={busy}
                   onClick={handleLogout}
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-canvas px-4 text-xs font-semibold text-navy transition-colors hover:bg-surface disabled:opacity-60"
                 >
@@ -267,7 +257,7 @@ export function LoginClient({
                 {pendingRevocationSync ? (
                   <button
                     type="button"
-                    disabled={loadingTarget !== null}
+                    disabled={busy}
                     onClick={handleSyncRevocation}
                     className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-status-red-border bg-white px-4 text-xs font-semibold text-status-red transition-colors hover:bg-canvas disabled:opacity-60"
                   >
@@ -319,6 +309,7 @@ export function LoginClient({
                   </label>
                   <input
                     id="email-warga"
+                    disabled={busy}
                     type="email"
                     required
                     autoComplete="email"
@@ -329,7 +320,7 @@ export function LoginClient({
                   />
                   <button
                     type="submit"
-                    disabled={loadingTarget !== null}
+                    disabled={busy}
                     className="mt-4 flex min-h-11 w-full items-center justify-center rounded-full bg-navy px-5 text-sm font-semibold text-white transition-colors hover:bg-navy-soft disabled:opacity-60"
                   >
                     {loadingTarget === "email" ? "Mengirim tautan..." : "Kirim tautan"}
@@ -344,7 +335,7 @@ export function LoginClient({
                   </p>
                   <button
                     type="button"
-                    disabled={loadingTarget !== null}
+                    disabled={busy}
                     onClick={() => handleSwitchRole("warga")}
                     className="jd-secondary mt-3 w-full disabled:opacity-60"
                   >
@@ -379,6 +370,7 @@ export function LoginClient({
               </label>
               <input
                 id="staff-code"
+                disabled={busy}
                 type="password"
                 autoComplete="off"
                 value={accessCode}
@@ -431,7 +423,7 @@ export function LoginClient({
                     <button
                       key={card.id}
                       type="button"
-                      disabled={loadingTarget !== null}
+                      disabled={busy}
                       onClick={() => handleSwitchRole(card.role)}
                       className="group flex min-h-11 w-full flex-col rounded-[20px] border border-line bg-canvas p-4 text-left transition-colors hover:border-navy disabled:opacity-60"
                     >

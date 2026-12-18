@@ -19,12 +19,11 @@ export default async function ProjectCheckPage({
   readonly searchParams: Promise<{ temuan?: string | string[]; perbaikan?: string | string[] }>;
   readonly params: Promise<{ readonly code: string }>;
 }) {
-  const [{ code }, sessionUser] = await Promise.all([
-    params,
+  const { code } = await params;
+  const [village, sessionUser] = await Promise.all([
+    getProjectVillage(code),
     getSessionUser(),
   ]);
-
-  const village = await getProjectVillage(code);
   const project = village?.projects.find(p => p.code.toUpperCase() === code.trim().toUpperCase());
   if (!project) {
     notFound();

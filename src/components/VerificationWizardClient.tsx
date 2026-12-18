@@ -35,7 +35,7 @@ import { useFieldCamera } from "./useFieldCamera";
 import {
   projectGeofence,
 } from "@/lib/geo";
-import { emitSessionChanged, useSyncedSession } from "@/lib/session-events";
+import { startDemoSession, useSyncedSession } from "@/lib/session-events";
 import {
   LOW_GPS_ACCURACY_M,
   MAX_VERIFICATIONS_PER_HOUR,
@@ -85,7 +85,7 @@ export function VerificationWizardClient({
 }: VerificationWizardClientProps) {
   const router = useRouter();
   const DEMO_TOOLS_ENABLED = demoConfigured && project.villageInfo?.isDemo === true;
-  const { user, setUser, demoLoginEnabled } = useSyncedSession(initialUser);
+  const { user, demoLoginEnabled } = useSyncedSession(initialUser);
   const [quickLoginLoading, setQuickLoginLoading] = useState<boolean>(false);
   const [quickLoginError, setQuickLoginError] = useState<string | null>(null);
 
@@ -222,27 +222,9 @@ export function VerificationWizardClient({
     setQuickLoginLoading(true);
     setQuickLoginError(null);
     try {
-      const response = await fetch("/api/auth/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role: "warga" }),
-      });
-      const data = (await response.json().catch(() => null)) as {
-        readonly user?: DemoUser;
-        readonly error?: string;
-      } | null;
-
-      if (!response.ok || !data?.user) {
-        setQuickLoginError(
-          data?.error ?? "Gagal masuk cepat sebagai Warga #701.",
-        );
-        return;
-      }
-      setUser(data.user);
-      emitSessionChanged(data.user);
-      router.refresh();
-    } catch {
-      setQuickLoginError("Koneksi terganggu saat mencoba masuk cepat.");
+      const { error } = await startDemoSession("warga");
+      if (error) setQuickLoginError(error);
+      else router.refresh();
     } finally {
       setQuickLoginLoading(false);
     }
