@@ -2,6 +2,10 @@
 
 [Buka JejakDana](https://jejakdana-eight.vercel.app/) · [Panduan juri](#panduan-juri) · [Instalasi lokal](#menjalankan-di-komputer-sendiri)
 
+[![Beranda JejakDana menampilkan proyek Jalan Rabat Beton RT 03 dengan dana cair 70% dan progres fisik 30%](docs/images/jejakdana-beranda.png)](https://jejakdana-eight.vercel.app/)
+
+## Tentang JejakDana
+
 JejakDana membantu warga membandingkan dana yang sudah cair dengan progres fisik yang dilaporkan desa. Di halaman proyek, warga bisa melihat foto dari waktu ke waktu, menambahkan bukti lapangan, lalu mengikuti jawaban desa sampai perbaikan diperiksa kembali.
 
 Karya Tim Bismillah untuk Techcomfest 2027, Web Application Competition, Sub-Tema 1 (Smart Governance & Public Service).
